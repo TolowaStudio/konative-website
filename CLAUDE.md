@@ -52,6 +52,18 @@ Pushing to **Git** updates the Vercel deployment. **DNS at the registrar** is wh
    - `vercel domains inspect konative.com` shows **Valid** configuration.
    - `curl -sL https://konative.com/ | head -c 400` shows real **HTML from this app**, not a one-line `window.location` to `/lander` or a parked domain shell.
 
+### Fleet / OpenMaus verification
+
+The Wenatchee fleet executor sets `NODE_ENV=production`, which makes `npm ci` skip `devDependencies` (including `vitest`, `typescript`, and Tailwind). **Do not use plain `npm ci && npm test` on the fleet host.**
+
+From `web/`:
+
+```bash
+npm run verify:fleet
+```
+
+That runs `NODE_ENV=development npm ci`, then `npm test`. (Full `npm run build` still needs production env vars such as Supabase — run that on a machine with `web/.env.local`.)
+
 ### Custom deploy hooks
 
 - **Pre-merge:** `cd web && npm ci && npm run build`

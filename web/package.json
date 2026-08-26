@@ -33,6 +33,7 @@
     "seed:audience:advisors": "tsx --env-file=.env.local scripts/seed-audience-advisors.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "verify:fleet": "NODE_ENV=development npm ci && npm test",
     "tiles:sync": "node -e \"const{cpSync}=require('fs');cpSync('../tiles/v1','public/tiles/v1',{recursive:true,force:true});console.log('tiles synced');\""
   },
   "dependencies": {
