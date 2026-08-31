@@ -49,6 +49,9 @@ only rate-limit and server failures. GraphQL errors fail the run.
 node --test scripts/test-konative-crm-campaign-audit.mjs
 node --test scripts/test-konative-enrichment-cost-report.mjs
 node --test scripts/test-konative-twenty-evidence-writer.mjs
+node --test scripts/test-konative-twenty-company-repair.mjs
+node --test scripts/test-konative-first-send-readiness.mjs
+node --test scripts/test-konative-tribal-broadband-prospects.mjs
 ```
 
 ## Reviewed BrowserOS evidence writer

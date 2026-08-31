@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "efforts": {
+    "konative-revenue-adoption-prep": {
+      "title": "Konative data repair and first-send readiness preparation",
+      "created_at": "2026-08-31T22:50:00.000Z",
+      "owner": "jerameyjames",
+      "items": [
+        {
+          "title": "Fail-closed v2 Twenty repair dry-run runner",
+          "state": "verified",
+          "paths": [
+            "config/konative-company-repair-v2.json",
+            "scripts/konative-twenty-company-repair.mjs",
+            "scripts/test-konative-twenty-company-repair.mjs",
+            "docs/ops/konative-company-repair-v2.md"
+          ],
+          "history": [
+            {
+              "state": "planned",
+              "at": "2026-08-31T22:40:00.000Z"
+            },
+            {
+              "state": "built",
+              "at": "2026-08-31T22:48:00.000Z",
+              "evidence": "local dry-run plans 4 creates, 7 normalizations, 27 reassignments, 5 quarantines; --apply refused"
+            },
+            {
+              "state": "verified",
+              "at": "2026-08-31T22:50:00.000Z",
+              "evidence": "node --test scripts/test-konative-twenty-company-repair.mjs plus live27 hashes matched via manifest method; no Twenty write"
+            }
+          ],
+          "evidence": "dry-run receipt /Users/jerameyjames/.local/state/motion/konative-audits/2026-08-31-cursor-prep/repair/company-repair-dry-run-receipt.json; writes_performed []"
+        },
+        {
+          "title": "First-send gate reporter with campaign_ready remaining false",
+          "state": "verified",
+          "paths": [
+            "config/konative-first-send-gates-v0.1.0.json",
+            "scripts/konative-first-send-readiness.mjs",
+            "scripts/test-konative-first-send-readiness.mjs",
+            "docs/ops/konative-first-send-readiness.md"
+          ],
+          "history": [
+            {
+              "state": "planned",
+              "at": "2026-08-31T22:40:00.000Z"
+            },
+            {
+              "state": "built",
+              "at": "2026-08-31T22:48:00.000Z"
+            },
+            {
+              "state": "verified",
+              "at": "2026-08-31T22:50:00.000Z",
+              "evidence": "605 eligible / 164 cohort / 21 queued / 0 campaign-ready against the 2026-08-31 asserted audit CSVs"
+            }
+          ],
+          "evidence": "private report /Users/jerameyjames/.local/state/motion/konative-audits/2026-08-31-cursor-prep/readiness/first-send-readiness.json"
+        },
+        {
+          "title": "Public-source tribal broadband prospect dataset and acquisition queue",
+          "state": "verified",
+          "paths": [
+            "config/konative-tribal-broadband-prospects-v0.1.0.json",
+            "scripts/konative-tribal-broadband-prospects.mjs",
+            "scripts/test-konative-tribal-broadband-prospects.mjs",
+            "docs/ops/konative-tribal-broadband-prospects.md"
+          ],
+          "history": [
+            {
+              "state": "planned",
+              "at": "2026-08-31T22:40:00.000Z"
+            },
+            {
+              "state": "built",
+              "at": "2026-08-31T22:48:00.000Z"
+            },
+            {
+              "state": "verified",
+              "at": "2026-08-31T22:50:00.000Z",
+              "evidence": "13 source-cited organization records, 0 invented personal emails, live FR fetch blocked, 4-step acquisition queue"
+            }
+          ],
+          "evidence": "live_fetch_status=blocked; no 574-entity roster invented"
+        }
+      ]
+    }
+  }
+}

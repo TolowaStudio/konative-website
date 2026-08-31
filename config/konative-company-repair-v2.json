@@ -1,0 +1,259 @@
+{
+  "spec_version": "konative-company-repair-v2.0.0",
+  "observed_date": "2026-08-31",
+  "authority": "TOL-462",
+  "mode": "NO_WRITE",
+  "source_proposal": "outputs/konative-live-company-resolution-and-repair-v2-2026-08-31.md",
+  "audit_root": "/Users/jerameyjames/.local/state/motion/konative-audits/2026-08-31-resumed-asserted",
+  "notes": [
+    "Company-relationship repair is not commercial classification, cohort membership, or campaign authority.",
+    "Zero-person duplicate UUIDs named in v2 prose (Chippewa Cree rmtlc.org collision; Shoshone-Bannock .org duplicate) are not published as UUIDs and remain unmatched.",
+    "The six people outside the 605-person extract are included by person ID and current merged-company UUID only."
+  ],
+  "expected": {
+    "company_universe": 3878,
+    "people_universe": 7650,
+    "technically_eligible": 605,
+    "working_cohort": 164,
+    "unsafe_queued": 21,
+    "campaign_ready": 0,
+    "corrupt_companies": 5,
+    "creates": 4,
+    "normalizations": 7,
+    "reassignments": 27,
+    "merged_quarantines": 5,
+    "candidate_membership_sha256": "ddda0e74e59316dc74d3c92f3ef9779c817874f8e73c3b8a3e40e25a93e551f7",
+    "working_cohort_membership_sha256_before": "87fe413c875113cdcda8f33e9874db252aa5bab63b5c7ddea86e81fda8dbb94e",
+    "working_cohort_membership_sha256_after": "57088a75c4e6243bbbef9588767eea3452760e44e3dd970bfd1c7d8897c79026",
+    "eligible_relationship_sha256_before": "d6e7399bb33ccd7e13a7f7b79659848354c998de6fac22d06f53462aea121ac6",
+    "eligible_relationship_sha256_after": "2b27eecae5cc3482f6bafc84b7bccee2984ea7a1ec1ed2cba08b145961d44496",
+    "working_relationship_sha256_before": "99b3c09e5e16ccb18d4c3e1d959dde5e79d5c3918acf58e8dc5c99caccea29fb",
+    "working_relationship_sha256_after": "fcf655a3567139a1c968437ba73414e81dfaea6186ca86065d03ba274a872ea2",
+    "live27_before_relationship_sha256": "e47384ed39ffb5f396f0da7faa63545b9fc05f8c80659f60a4a5f4a6e6dc1aa2",
+    "live27_proposed_candidate_key_sha256": "65c13741d2c2a976431163fa953955ecf41d1a1fa8e6bcdfce6a8856b5411a82",
+    "resolved_eligible21_candidate_key_sha256": "e3af4ab5a2ef993791229fb5974edd9ddc4a68369afedc266003ece89c0c7344"
+  },
+  "corrupt_companies": [
+    {
+      "id": "dd75a06f-00ee-44c2-aad3-79654df716c2",
+      "corrupt_identity": "Southern Ute + Spirit Lake",
+      "live_relationship_count": 6,
+      "proposed_split": "2 Southern Ute; 4 Spirit Lake"
+    },
+    {
+      "id": "c7f11425-a585-481a-b231-8afef165ccab",
+      "corrupt_identity": "CSKT + Yakama",
+      "live_relationship_count": 6,
+      "proposed_split": "1 CSKT; 4 Yakama Nation; 1 Yakama Nation Networks"
+    },
+    {
+      "id": "a35c9631-8792-41af-a6e2-60c11fd49777",
+      "corrupt_identity": "Lumbee + Lummi",
+      "live_relationship_count": 7,
+      "proposed_split": "6 Lummi tribal government; 1 Lummi Nation Connect; 0 Lumbee"
+    },
+    {
+      "id": "60371f63-20cc-468d-a9dd-a0407097c4b3",
+      "corrupt_identity": "Chippewa Cree + Chitimacha",
+      "live_relationship_count": 5,
+      "proposed_split": "2 Chippewa Cree; 3 Chitimacha"
+    },
+    {
+      "id": "08a0d541-9398-4910-9b3e-8896d3e26c42",
+      "corrupt_identity": "Shoalwater Bay + Shoshone-Bannock",
+      "live_relationship_count": 3,
+      "proposed_split": "1 Shoalwater Bay; 2 Shoshone-Bannock"
+    }
+  ],
+  "organizations": [
+    {
+      "candidate_key": "org_v1_d9fc357b6ca5381b4d672eec",
+      "legal_name": "Southern Ute Indian Tribe",
+      "root_domain": "southernute-nsn.gov",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "9f20a81b-14d6-4779-b815-2c52e0e35654",
+      "existing_relationship_count": 1,
+      "normalization": "propose official domain southernute-nsn.gov only after merged-domain collision is cleared"
+    },
+    {
+      "candidate_key": "org_v1_bb8db185fdc67d07d9467e56",
+      "legal_name": "Spirit Lake Tribe",
+      "root_domain": "spiritlakenation.com",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "851d85bc-6edc-408f-bdc6-5e05042c8885",
+      "existing_relationship_count": 2,
+      "normalization": "confirm clean exact domain; review ICP separately from identity"
+    },
+    {
+      "candidate_key": "org_v1_275bc2575c0e7708fd5bd569",
+      "legal_name": "Confederated Salish and Kootenai Tribes",
+      "root_domain": "cskt.org",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "754f21a9-51af-4ed7-ba77-2db5d216a124",
+      "existing_relationship_count": 5,
+      "normalization": "confirm exact domain; display-name change from Cskt requires separate approval"
+    },
+    {
+      "candidate_key": "org_v1_2c8412a641dfa2ba6c1c03ce",
+      "legal_name": "Confederated Tribes and Bands of the Yakama Nation",
+      "root_domain": "yakama.com",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "create",
+      "existing_uuid": null,
+      "existing_relationship_count": 0,
+      "normalization": "no clean exact identity exists; yakama.com is held by the merged row"
+    },
+    {
+      "candidate_key": "org_v1_dd82e59dc57a2bb76a83d4d4",
+      "legal_name": "Yakama Nation Networks",
+      "root_domain": "ynnetworks.com",
+      "org_type": "TRIBAL_ENTERPRISE",
+      "resolution": "create",
+      "existing_uuid": null,
+      "existing_relationship_count": 0,
+      "normalization": "separate tribal enterprise; do not collapse into Yakama government"
+    },
+    {
+      "candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3",
+      "legal_name": "Lummi Tribe of the Lummi Reservation",
+      "root_domain": "lummi-nsn.gov",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "create",
+      "existing_uuid": null,
+      "existing_relationship_count": 0,
+      "normalization": "no clean government identity exists; Lummi Gaming must not be reused"
+    },
+    {
+      "candidate_key": "org_v1_c2977a70d9cc57ce007bd17b",
+      "legal_name": "Lummi Nation Connect",
+      "root_domain": "lumminationconnect.com",
+      "org_type": "TRIBAL_ENTERPRISE",
+      "resolution": "create",
+      "existing_uuid": null,
+      "existing_relationship_count": 0,
+      "normalization": "separate broadband operating identity"
+    },
+    {
+      "candidate_key": "org_v1_dd00056bb7806b7659d4c799",
+      "legal_name": "Chippewa Cree Indians of the Rocky Boy's Reservation",
+      "root_domain": "chippewa-cree.org",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "75b90d52-ea3f-4e01-9c33-647f13182e5f",
+      "existing_relationship_count": 1,
+      "normalization": "exact official domain; normalize current domain-as-name after approval"
+    },
+    {
+      "candidate_key": "org_v1_360d29034a9beaea91b4347f",
+      "legal_name": "Chitimacha Tribe of Louisiana",
+      "root_domain": "chitimacha.gov",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "644ed985-9ed2-4ecd-af7b-899eb35dcfe2",
+      "existing_relationship_count": 0,
+      "normalization": "propose current chitimacha.gov only after merged-domain collision is cleared"
+    },
+    {
+      "candidate_key": "org_v1_13416425925c0d6b8b211424",
+      "legal_name": "Shoalwater Bay Indian Tribe",
+      "root_domain": "shoalwaterbay-nsn.gov",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "3ba52338-a356-4df8-ad97-992cc98fc992",
+      "existing_relationship_count": 2,
+      "normalization": "confirm clean exact name and domain"
+    },
+    {
+      "candidate_key": "org_v1_ac40cb53053f1cb120547464",
+      "legal_name": "Shoshone-Bannock Tribes",
+      "root_domain": "sbtribes.com",
+      "org_type": "TRIBAL_NATION",
+      "resolution": "reuse",
+      "existing_uuid": "20208bbb-8092-47c7-8a6d-554d6612b442",
+      "existing_relationship_count": 4,
+      "normalization": "confirm clean exact name and domain"
+    }
+  ],
+  "creates": [
+    "org_v1_2c8412a641dfa2ba6c1c03ce",
+    "org_v1_dd82e59dc57a2bb76a83d4d4",
+    "org_v1_6f0ae5841c9c5ae185c025a3",
+    "org_v1_c2977a70d9cc57ce007bd17b"
+  ],
+  "normalizations": [
+    "org_v1_d9fc357b6ca5381b4d672eec",
+    "org_v1_bb8db185fdc67d07d9467e56",
+    "org_v1_275bc2575c0e7708fd5bd569",
+    "org_v1_dd00056bb7806b7659d4c799",
+    "org_v1_360d29034a9beaea91b4347f",
+    "org_v1_13416425925c0d6b8b211424",
+    "org_v1_ac40cb53053f1cb120547464"
+  ],
+  "reassignments": [
+    { "person_id": "a5c0d209-d4f7-4921-a429-70d5f3b7c321", "from_company_id": "dd75a06f-00ee-44c2-aad3-79654df716c2", "to_candidate_key": "org_v1_d9fc357b6ca5381b4d672eec", "in_eligible_extract": false },
+    { "person_id": "b9cab215-e29f-48c2-a66a-53239db99eb1", "from_company_id": "dd75a06f-00ee-44c2-aad3-79654df716c2", "to_candidate_key": "org_v1_d9fc357b6ca5381b4d672eec", "in_eligible_extract": false },
+    { "person_id": "648a83ab-4f11-4691-9a47-ba7a27f183b8", "from_company_id": "dd75a06f-00ee-44c2-aad3-79654df716c2", "to_candidate_key": "org_v1_bb8db185fdc67d07d9467e56", "in_eligible_extract": true },
+    { "person_id": "85701318-d61e-4948-8972-e8c5be4e69a4", "from_company_id": "dd75a06f-00ee-44c2-aad3-79654df716c2", "to_candidate_key": "org_v1_bb8db185fdc67d07d9467e56", "in_eligible_extract": true },
+    { "person_id": "be9a1c83-1c11-410b-945f-9b7cbdb8582d", "from_company_id": "dd75a06f-00ee-44c2-aad3-79654df716c2", "to_candidate_key": "org_v1_bb8db185fdc67d07d9467e56", "in_eligible_extract": true },
+    { "person_id": "e32e264f-5491-4f9d-b348-47230580ce08", "from_company_id": "dd75a06f-00ee-44c2-aad3-79654df716c2", "to_candidate_key": "org_v1_bb8db185fdc67d07d9467e56", "in_eligible_extract": true },
+    { "person_id": "59a220b7-1dcc-4b8c-8701-b07605b0dd34", "from_company_id": "c7f11425-a585-481a-b231-8afef165ccab", "to_candidate_key": "org_v1_275bc2575c0e7708fd5bd569", "in_eligible_extract": true },
+    { "person_id": "0e945793-ead9-45a4-b96f-a4b809493797", "from_company_id": "c7f11425-a585-481a-b231-8afef165ccab", "to_candidate_key": "org_v1_2c8412a641dfa2ba6c1c03ce", "in_eligible_extract": false },
+    { "person_id": "2a0e42f6-c292-4f8c-9961-9592ba2e4177", "from_company_id": "c7f11425-a585-481a-b231-8afef165ccab", "to_candidate_key": "org_v1_2c8412a641dfa2ba6c1c03ce", "in_eligible_extract": true },
+    { "person_id": "a12ac020-0a9f-4561-b09a-dc389630e2fd", "from_company_id": "c7f11425-a585-481a-b231-8afef165ccab", "to_candidate_key": "org_v1_2c8412a641dfa2ba6c1c03ce", "in_eligible_extract": true },
+    { "person_id": "d41b3b58-1e06-4c21-927a-346354e9f3ec", "from_company_id": "c7f11425-a585-481a-b231-8afef165ccab", "to_candidate_key": "org_v1_2c8412a641dfa2ba6c1c03ce", "in_eligible_extract": false },
+    { "person_id": "1794973a-479f-470c-b0c4-939a4ea45077", "from_company_id": "c7f11425-a585-481a-b231-8afef165ccab", "to_candidate_key": "org_v1_dd82e59dc57a2bb76a83d4d4", "in_eligible_extract": true },
+    { "person_id": "4026e0bf-1900-4074-acaa-aee7bfd18d27", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3", "in_eligible_extract": true },
+    { "person_id": "8b18c6a9-cfa4-4adb-b861-b027da1d3981", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3", "in_eligible_extract": true },
+    { "person_id": "a0bc4639-6255-4603-9c3f-bd3b0468d493", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3", "in_eligible_extract": false },
+    { "person_id": "a0cb142e-f7c7-444a-b604-a0eb6107804c", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3", "in_eligible_extract": true },
+    { "person_id": "bc0a1021-bd71-4d21-a604-e69d25a45fae", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3", "in_eligible_extract": true },
+    { "person_id": "ec69f9aa-cbdb-41be-a70b-f8fa5274d83e", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_6f0ae5841c9c5ae185c025a3", "in_eligible_extract": true },
+    { "person_id": "df3b07a2-4c04-466a-8514-9f2ecb697228", "from_company_id": "a35c9631-8792-41af-a6e2-60c11fd49777", "to_candidate_key": "org_v1_c2977a70d9cc57ce007bd17b", "in_eligible_extract": true },
+    { "person_id": "22ac7adb-d45c-4987-b4a4-97ad4fedc52a", "from_company_id": "60371f63-20cc-468d-a9dd-a0407097c4b3", "to_candidate_key": "org_v1_dd00056bb7806b7659d4c799", "in_eligible_extract": true },
+    { "person_id": "a7e4c24c-92c5-449b-b37b-ba18a225be05", "from_company_id": "60371f63-20cc-468d-a9dd-a0407097c4b3", "to_candidate_key": "org_v1_dd00056bb7806b7659d4c799", "in_eligible_extract": true },
+    { "person_id": "8e700f50-033e-477b-8a6d-99654e57a0be", "from_company_id": "60371f63-20cc-468d-a9dd-a0407097c4b3", "to_candidate_key": "org_v1_360d29034a9beaea91b4347f", "in_eligible_extract": true },
+    { "person_id": "a81e33a1-bc10-4a81-87f0-0aa35d5eb643", "from_company_id": "60371f63-20cc-468d-a9dd-a0407097c4b3", "to_candidate_key": "org_v1_360d29034a9beaea91b4347f", "in_eligible_extract": false },
+    { "person_id": "bed4d2c8-67d9-4064-870f-584c6dac6f35", "from_company_id": "60371f63-20cc-468d-a9dd-a0407097c4b3", "to_candidate_key": "org_v1_360d29034a9beaea91b4347f", "in_eligible_extract": true },
+    { "person_id": "9a916b59-5026-4986-af69-f731629dc81b", "from_company_id": "08a0d541-9398-4910-9b3e-8896d3e26c42", "to_candidate_key": "org_v1_13416425925c0d6b8b211424", "in_eligible_extract": true },
+    { "person_id": "875c0a41-1c5b-405a-a198-dd12a993690b", "from_company_id": "08a0d541-9398-4910-9b3e-8896d3e26c42", "to_candidate_key": "org_v1_ac40cb53053f1cb120547464", "in_eligible_extract": true },
+    { "person_id": "acb5eb3a-6d21-4175-a642-c983ee2f2558", "from_company_id": "08a0d541-9398-4910-9b3e-8896d3e26c42", "to_candidate_key": "org_v1_ac40cb53053f1cb120547464", "in_eligible_extract": true }
+  ],
+  "quarantines": {
+    "merged_companies": [
+      "dd75a06f-00ee-44c2-aad3-79654df716c2",
+      "c7f11425-a585-481a-b231-8afef165ccab",
+      "a35c9631-8792-41af-a6e2-60c11fd49777",
+      "60371f63-20cc-468d-a9dd-a0407097c4b3",
+      "08a0d541-9398-4910-9b3e-8896d3e26c42"
+    ],
+    "unresolved_zero_person_duplicates": [
+      {
+        "description": "Chippewa Cree zero-person record with wrong rmtlc.org domain",
+        "uuid": null,
+        "status": "mismatch_uuid_unpublished"
+      },
+      {
+        "description": "Shoshone-Bannock zero-person legacy .org duplicate",
+        "uuid": null,
+        "status": "mismatch_uuid_unpublished"
+      }
+    ],
+    "do_not_delete": true
+  },
+  "cohort_delta": {
+    "enter": ["Albert Croy", "Alonzo Coby"],
+    "leave": ["James Graham", "David Rivas, Jr."],
+    "note": "Cohort membership is not campaign authority. None of these people becomes campaign-ready."
+  },
+  "forbidden": [
+    "twenty_mutation",
+    "campaign_state_change",
+    "suppression_clear",
+    "send",
+    "queue_write",
+    "delete_merged_companies"
+  ]
+}

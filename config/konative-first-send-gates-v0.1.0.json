@@ -1,0 +1,106 @@
+{
+  "policy_version": "konative-first-send-gates-v0.1.0",
+  "observed_date": "2026-08-31",
+  "universe": {
+    "people": 7650,
+    "technically_eligible": 605,
+    "working_cohort": 164,
+    "unsafe_queued": 21,
+    "campaign_ready": 0
+  },
+  "rule": "campaign_ready remains false unless every gate is evidenced. A large contact pool is not permission or readiness to send.",
+  "gates": [
+    {
+      "id": "identity",
+      "blocker": "identity_unresolved",
+      "pass_requires": "stable person UUID and company UUID"
+    },
+    {
+      "id": "relationship_integrity",
+      "blocker": "relationship_integrity_unverified",
+      "pass_requires": "person is not on a concatenated company and v2 repair is not pending for that person"
+    },
+    {
+      "id": "suppression",
+      "blocker": "suppression_check_not_run",
+      "pass_requires": "Mailgun or equivalent suppression/DNC evidence dated and named"
+    },
+    {
+      "id": "prior_contact",
+      "blocker": "prior_contact_not_checked",
+      "pass_requires": "CRM outreachStatus plus mailbox search showing no prior unanswered thread"
+    },
+    {
+      "id": "jurisdiction",
+      "blocker": "jurisdiction_policy_not_run",
+      "pass_requires": "named jurisdiction policy decision for the recipient organization"
+    },
+    {
+      "id": "sender_reply_authentication",
+      "blocker": "sender_reply_not_authenticated",
+      "pass_requires": "authenticated Konative From and Reply-To mailboxes; SPF/DKIM/DMARC evidence"
+    },
+    {
+      "id": "cost",
+      "blocker": "cost_receipt_missing",
+      "pass_requires": "provider cost receipt for the exact batch, not an estimate"
+    },
+    {
+      "id": "copy_approval",
+      "blocker": "copy_not_approved",
+      "pass_requires": "Jeramey approval of the exact subject and body for the named recipient"
+    },
+    {
+      "id": "exact_recipient_approval",
+      "blocker": "exact_recipient_not_approved",
+      "pass_requires": "Jeramey approval naming the exact recipient IDs; cohort size is not approval"
+    }
+  ],
+  "inherited_audit_blockers_still_open": [
+    "campaign_segment_not_approved",
+    "public_role_current_requires_browseros",
+    "evidence_freshness_not_verified",
+    "personalization_claims_not_reviewed",
+    "human_approval_missing"
+  ],
+  "global_evidence": {
+    "sender_reply_authentication": { "status": "missing", "evidence": null },
+    "suppression": { "status": "missing", "evidence": null },
+    "cost": { "status": "missing", "evidence": null },
+    "copy_approval": { "status": "missing", "approver": null, "approved_copy_ids": [] },
+    "exact_recipient_approval": { "status": "missing", "approved_person_ids": [] },
+    "jurisdiction": { "status": "missing", "policy": null }
+  },
+  "known_relationship_holds": [
+    "a5c0d209-d4f7-4921-a429-70d5f3b7c321",
+    "b9cab215-e29f-48c2-a66a-53239db99eb1",
+    "648a83ab-4f11-4691-9a47-ba7a27f183b8",
+    "85701318-d61e-4948-8972-e8c5be4e69a4",
+    "be9a1c83-1c11-410b-945f-9b7cbdb8582d",
+    "e32e264f-5491-4f9d-b348-47230580ce08",
+    "59a220b7-1dcc-4b8c-8701-b07605b0dd34",
+    "0e945793-ead9-45a4-b96f-a4b809493797",
+    "2a0e42f6-c292-4f8c-9961-9592ba2e4177",
+    "a12ac020-0a9f-4561-b09a-dc389630e2fd",
+    "d41b3b58-1e06-4c21-927a-346354e9f3ec",
+    "1794973a-479f-470c-b0c4-939a4ea45077",
+    "4026e0bf-1900-4074-acaa-aee7bfd18d27",
+    "8b18c6a9-cfa4-4adb-b861-b027da1d3981",
+    "a0bc4639-6255-4603-9c3f-bd3b0468d493",
+    "a0cb142e-f7c7-444a-b604-a0eb6107804c",
+    "bc0a1021-bd71-4d21-a604-e69d25a45fae",
+    "ec69f9aa-cbdb-41be-a70b-f8fa5274d83e",
+    "df3b07a2-4c04-466a-8514-9f2ecb697228",
+    "22ac7adb-d45c-4987-b4a4-97ad4fedc52a",
+    "a7e4c24c-92c5-449b-b37b-ba18a225be05",
+    "8e700f50-033e-477b-8a6d-99654e57a0be",
+    "a81e33a1-bc10-4a81-87f0-0aa35d5eb643",
+    "bed4d2c8-67d9-4064-870f-584c6dac6f35",
+    "9a916b59-5026-4986-af69-f731629dc81b",
+    "875c0a41-1c5b-405a-a198-dd12a993690b",
+    "acb5eb3a-6d21-4175-a642-c983ee2f2558"
+  ],
+  "role_mailbox_not_personal": [
+    "gm@"
+  ]
+}
