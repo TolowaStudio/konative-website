@@ -64,9 +64,12 @@
           "state": "verified",
           "paths": [
             "config/konative-tribal-broadband-prospects-v0.1.0.json",
+            "config/konative-federal-indian-entities-2026-01899.json",
+            "config/konative-ntia-tbcp-awardees-observed-2026-08-31.json",
             "scripts/konative-tribal-broadband-prospects.mjs",
             "scripts/test-konative-tribal-broadband-prospects.mjs",
-            "docs/ops/konative-tribal-broadband-prospects.md"
+            "docs/ops/konative-tribal-broadband-prospects.md",
+            "docs/ops/konative-browseros-tribal-enrichment-receipt.md"
           ],
           "history": [
             {
@@ -81,9 +84,14 @@
               "state": "verified",
               "at": "2026-08-31T22:50:00.000Z",
               "evidence": "13 source-cited organization records, 0 invented personal emails, live FR fetch blocked, 4-step acquisition queue"
+            },
+            {
+              "state": "verified",
+              "at": "2026-08-31T23:55:00.000Z",
+              "evidence": "BrowserOS Neo acquired FR 2026-01899 (575 official / 577 listing rows); 16 contact-enriched orgs; campaign_ready 0"
             }
           ],
-          "evidence": "live_fetch_status=blocked; no 574-entity roster invented"
+          "evidence": "live_fetch_status=acquired_via_browseros_neo; official_count=575; contact_enriched=16; remaining_ntia_queue=238; campaign_ready=0"
         }
       ]
     }

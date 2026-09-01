@@ -1,0 +1,2811 @@
+{
+  "dataset_version": "konative-ntia-tbcp-awardees-observed-2026-08-31",
+  "observed_date": "2026-08-31",
+  "mode": "PUBLIC_SOURCE_ONLY",
+  "acquired_via": "browseros_neo",
+  "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity/award-recipients",
+  "program_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity",
+  "counts": {
+    "unique_organizations": 251,
+    "by_kind": {
+      "tribe_or_tribal_government": 216,
+      "consortium": 6,
+      "economic_development_or_enterprise": 13,
+      "utility_telecom": 11,
+      "state_native_entity": 2,
+      "education_affiliate": 3
+    }
+  },
+  "organizations": [
+    {
+      "key": "agdaagux-tribe-of-king-cove",
+      "organization": "Agdaagux Tribe of King Cove",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Agdaagux Tribe of King Cove (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/agdaagux-tribe-king-cove-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ahtna-intertribal-resource-commission",
+      "organization": "Ahtna Intertribal Resource Commission",
+      "organization_kind": "consortium",
+      "ntia_listing": "Ahtna Intertribal Resource Commission (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-3",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ak-chin-indian-community",
+      "organization": "Ak-Chin Indian Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ak-Chin Indian Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-2",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "alabama-coushatta-tribe-of-texas",
+      "organization": "Alabama-Coushatta Tribe of Texas",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Alabama-Coushatta Tribe of Texas (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-1",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "alaska-federation-of-natives",
+      "organization": "Alaska Federation of Natives",
+      "organization_kind": "consortium",
+      "ntia_listing": "Alaska Federation of Natives (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-federation-natives-broadband-use-and-adoption-consortium-tribal-broadband-connectivity",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "alaska-village-initiative",
+      "organization": "Alaska Village Initiative",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Alaska Village Initiative (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-native-tribal-telecom-consortium-bringing-affordable-broadband-rural-alaska",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "alaska-village-initiatives",
+      "organization": "Alaska Village Initiatives",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Alaska Village Initiatives (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/alaska-village-initiatives-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "aleut-community-of-st-paul-island-tribal-government",
+      "organization": "Aleut Community of St. Paul Island Tribal Government",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Aleut Community of St. Paul Island Tribal Government (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/aleut-community-st-paul-island-fiber-future-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "alutiiq-tribe-of-old-harbor",
+      "organization": "Alutiiq Tribe of Old Harbor",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Alutiiq Tribe of Old Harbor (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/microwave-telecommunications-upgrade",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "atautchikun-llc",
+      "organization": "Atautchikun, LLC",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Atautchikun, LLC (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/atautchikun-llc-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bad-river-band-of-lake-superior-chippewa-indians",
+      "organization": "Bad River Band of Lake Superior Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Bad River Band of Lake Superior Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-and-education-promoting-broadband-adoption-and-use",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bay-mills-indian-community",
+      "organization": "Bay Mills Indian Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Bay Mills Indian Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/bay-mills-indian-community-tribal-broadband-project-2021",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "benhti-economic-development-corporation",
+      "organization": "Benhti Economic Development Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Benhti Economic Development Corporation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/benhti-broadband-network-design-engineering-and-permitting",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bethel-native-corporation",
+      "organization": "Bethel Native Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Bethel Native Corporation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-0",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "big-sandy-rancheria-band-of-western-mono-indians",
+      "organization": "Big Sandy Rancheria Band of Western Mono Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Big Sandy Rancheria Band of Western Mono Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/big-sandy-tribal-broadband",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "big-valley-band-of-pomo-indians",
+      "organization": "Big Valley Band of Pomo Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Big Valley Band of Pomo Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/big-valley-rancheria-tribal-broadband-infrastructure-deployment",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bishop-indian-tribal-council",
+      "organization": "Bishop Indian Tribal Council",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Bishop Indian Tribal Council (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/bishop-paiute-tribe-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bishop-paiute-tribe",
+      "organization": "Bishop Paiute Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Bishop Paiute Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ntia-broadband-infrastructure-pre-construction-planning-and-preparation-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "blackfeet-tribe-of-the-blackfeet-indian-reservation",
+      "organization": "Blackfeet Tribe of the Blackfeet Indian Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Blackfeet Tribe of the Blackfeet Indian Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/blackfeet-tribe-blackfeet-indian-reservation",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "blue-lake-rancheria-blr-california",
+      "organization": "Blue Lake Rancheria (BLR), California",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Blue Lake Rancheria (BLR), California (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/blr-broadband-planning-design-and-stage-1-deployment",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bois-forte-band-of-chippewa-indians",
+      "organization": "Bois Forte Band of Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Bois Forte Band of Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "bridgeport-indian-colony",
+      "organization": "Bridgeport Indian Colony",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Bridgeport Indian Colony (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/bridgeport-indian-colony-tribal-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "burns-paiute-tribe",
+      "organization": "Burns Paiute Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Burns Paiute Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/burns-paiute-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "cabazon-band-of-mission-indians",
+      "organization": "Cabazon Band of Mission Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Cabazon Band of Mission Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cabazon-housing-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "california-rural-indian-health-board-inc",
+      "organization": "California Rural Indian Health Board Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "California Rural Indian Health Board Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/crihb-fort-bidwell-tribal-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "calista-corporation",
+      "organization": "Calista Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Calista Corporation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-fiber-optic-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "catawba-indian-nation",
+      "organization": "Catawba Indian Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Catawba Indian Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/catawba-nation-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "central-council-tlingit-haida-indian-tribes-of-alaska",
+      "organization": "Central Council Tlingit & Haida Indian Tribes of Alaska",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Central Council Tlingit & Haida Indian Tribes of Alaska (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tlingit-haida-regional-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "cherokee-nation",
+      "organization": "Cherokee Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Cherokee Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-4",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "cheyenne-river-sioux-tribe-telephone-authority",
+      "organization": "Cheyenne River Sioux Tribe Telephone Authority",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Cheyenne River Sioux Tribe Telephone Authority (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cheyenne-river-sioux-tribe-telephone-authority-broadband-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chickahominy-indian-tribe",
+      "organization": "Chickahominy Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chickahominy Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cit-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chickahominy-indian-tribe-eastern-division",
+      "organization": "Chickahominy Indian Tribe - Eastern Division",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chickahominy Indian Tribe - Eastern Division (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/chickahominy-indian-tribe-eastern-division-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chickasaw-nation",
+      "organization": "Chickasaw Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chickasaw Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/chickasaw-nation-broadband-infrastructure-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chilkoot-indian-association",
+      "organization": "Chilkoot Indian Association",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chilkoot Indian Association (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/chilkoot-indian-association-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chippewa-cree-tribe",
+      "organization": "Chippewa Cree Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chippewa Cree Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cct-broadband-deployment",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chitimacha-tribe-of-louisiana",
+      "organization": "Chitimacha Tribe of Louisiana",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chitimacha Tribe of Louisiana (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/chitimacha-tribe-louisiana-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "choctaw-nation-of-oklahoma",
+      "organization": "Choctaw Nation of Oklahoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Choctaw Nation of Oklahoma (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/choctaw-nation-oklahoma-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "choggiung-limited",
+      "organization": "Choggiung Limited",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Choggiung Limited (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/choggiung-limited-ntia-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "chugachmiut",
+      "organization": "Chugachmiut",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Chugachmiut (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/chugachmiut-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "citizen-potawatomi-nation",
+      "organization": "Citizen Potawatomi Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Citizen Potawatomi Nation (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/citizen-potawatomi-nation-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "cocopah-indian-tribe",
+      "organization": "Cocopah Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Cocopah Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cocopah-indian-tribe",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "colorado-river-indian-tribes",
+      "organization": "Colorado River Indian Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Colorado River Indian Tribes (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/colorado-river-indian-tribes-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "colusa-indian-community-council",
+      "organization": "Colusa Indian Community Council",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Colusa Indian Community Council (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/colusa-indian-community-council-ntia-broadband-infrastructure",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "comanche-nation",
+      "organization": "Comanche Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Comanche Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/comanche-nation-broadband-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-salish-and-kootenai-tribes",
+      "organization": "Confederated Salish and Kootenai Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Salish and Kootenai Tribes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-5",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-tribes-and-bands-of-the-yakama-nation",
+      "organization": "Confederated Tribes and Bands of the Yakama Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Tribes and Bands of the Yakama Nation (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/confederated-tribes-and-bands-yakama-nation-tbcp-ii",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-tribes-of-siletz-indians",
+      "organization": "Confederated Tribes of Siletz Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Tribes of Siletz Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-network-planning-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-tribes-of-the-colville-reservation",
+      "organization": "Confederated Tribes of the Colville Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Tribes of the Colville Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/colville-tribes-ntia-broadband-expansion",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-tribes-of-the-grand-ronde-community-of-oregon",
+      "organization": "Confederated Tribes of the Grand Ronde Community of Oregon",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Tribes of the Grand Ronde Community of Oregon (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/grand-ronde-tribal-broadband-infrastructure-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-tribes-of-the-umatilla-reservation",
+      "organization": "Confederated Tribes of the Umatilla Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Tribes of the Umatilla Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ctuir-tribal-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "confederated-tribes-of-warm-springs",
+      "organization": "Confederated Tribes of Warm Springs",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Confederated Tribes of Warm Springs (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/warm-springs-reservation-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "coushatta-tribe-of-louisiana",
+      "organization": "Coushatta Tribe of Louisiana",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Coushatta Tribe of Louisiana (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/coushatta-tribal-broadband-feasibility-and-design-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "cow-creek-band-of-umpqua-tribe-of-indians",
+      "organization": "Cow Creek Band of Umpqua Tribe of Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Cow Creek Band of Umpqua Tribe of Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/adoption-and-use-broadband-through-deployment-25-ghz-spectrum",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "cowlitz-indian-tribe",
+      "organization": "Cowlitz Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Cowlitz Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cowlitz-digital-inclusion-broadband-connectivity-fy2021",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "coyote-valley-band-of-pomo-indians",
+      "organization": "Coyote Valley Band of Pomo Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Coyote Valley Band of Pomo Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/coyote-valley-band-pomo-indians-tribal-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "craig-tribal-association",
+      "organization": "Craig Tribal Association",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Craig Tribal Association (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/craig-tribal-association-tbcp-ii",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "delaware-nation",
+      "organization": "Delaware Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Delaware Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-use-adoption-programs-delaware-nation",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "department-of-hawaiian-home-lands-dhhl",
+      "organization": "Department of Hawaiian Home Lands (DHHL)",
+      "organization_kind": "state_native_entity",
+      "ntia_listing": "Department of Hawaiian Home Lands (DHHL) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-adoption-and-infrastructure-build-out-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "doyon-limited",
+      "organization": "Doyon, Limited",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Doyon, Limited (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-6",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "dry-creek-rancheria-band-of-pomo-indians",
+      "organization": "Dry Creek Rancheria Band of Pomo Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Dry Creek Rancheria Band of Pomo Indians (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/dry-creek-rancheria-band-pomo-indians-tbcp-ii",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "duckwater-shoshone-tribe",
+      "organization": "Duckwater Shoshone Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Duckwater Shoshone Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-7",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "eastern-band-of-cherokee-indians",
+      "organization": "Eastern Band of Cherokee Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Eastern Band of Cherokee Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/eastern-band-cherokee-indians-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "eastern-shawnee-tribe-of-oklahoma",
+      "organization": "Eastern Shawnee Tribe of Oklahoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Eastern Shawnee Tribe of Oklahoma (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/eastern-shawnee-tribe-oklahoma-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ely-shoshone-tribe",
+      "organization": "Ely Shoshone Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ely Shoshone Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ely-shoshone-tribe-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ewiiaapaayp-band-of-kumeyaay-indians",
+      "organization": "Ewiiaapaayp Band of Kumeyaay Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ewiiaapaayp Band of Kumeyaay Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ebki-broadband-infrastructure-pre-construction-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "fallon-paiute-shoshone-tribe",
+      "organization": "Fallon Paiute-Shoshone Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Fallon Paiute-Shoshone Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/fallon-paiute-shoshone-fiber-homes-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "flandreau-santee-sioux-tribe",
+      "organization": "Flandreau Santee Sioux Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Flandreau Santee Sioux Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/flandreau-santee-sioux-tribe-fsst-broadband-adoption-and-sustainability-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "forest-county-potawatomi-community",
+      "organization": "Forest County Potawatomi Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Forest County Potawatomi Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/fcpc-solar-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "fort-belknap-indian-community",
+      "organization": "Fort Belknap Indian Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Fort Belknap Indian Community (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/fort-belknap-indian-community-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "fort-independence-indian-reservation",
+      "organization": "Fort Independence Indian Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Fort Independence Indian Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-8",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "fort-mcdermitt-paiute-and-shoshone-tribe",
+      "organization": "Fort McDermitt Paiute and Shoshone Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Fort McDermitt Paiute and Shoshone Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/fort-mcdermitt-paiute-and-shoshone-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "fort-sill-apache-tribe",
+      "organization": "Fort Sill Apache Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Fort Sill Apache Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "gila-river-indian-community",
+      "organization": "Gila River Indian Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Gila River Indian Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/gila-river-indian-community",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "grand-traverse-band-of-ottawa-and-chippewa-indians",
+      "organization": "Grand Traverse Band of Ottawa and Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Grand Traverse Band of Ottawa and Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ntia-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "guidiville-rancheria-of-california",
+      "organization": "Guidiville Rancheria of California",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Guidiville Rancheria of California (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-connectivity-grant-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "habematolel-pomo-of-upper-lake",
+      "organization": "Habematolel Pomo of Upper Lake",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Habematolel Pomo of Upper Lake (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/habematolel-pomo-upper-lake-broadband-infrastructure-2022",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "haudenosaunee-environmental-task-force",
+      "organization": "Haudenosaunee Environmental Task Force",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Haudenosaunee Environmental Task Force (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/haudenosaunee-environmental-task-force",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "havasupai-tribe-of-the-havasupai-reservation",
+      "organization": "Havasupai Tribe of the Havasupai Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Havasupai Tribe of the Havasupai Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-9",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "hawaii-department-of-hawaiian-home-lands",
+      "organization": "Hawaii Department of Hawaiian Home Lands",
+      "organization_kind": "state_native_entity",
+      "ntia_listing": "Hawaii Department of Hawaiian Home Lands (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/department-hawaiian-home-lands-tbcp-infrastructure-deployment-and-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "healy-lake-village",
+      "organization": "Healy Lake Village",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Healy Lake Village (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/healy-lake-internet-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "hoh-indian-tribe",
+      "organization": "Hoh Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Hoh Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/hoh-indian-tribe-ntia-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "hoonah-indian-association",
+      "organization": "Hoonah Indian Association",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Hoonah Indian Association (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/xunaa-broadband-use-and-adoption",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "hoopa-valley-tribal-council",
+      "organization": "Hoopa Valley Tribal Council",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Hoopa Valley Tribal Council (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/hoopa-valley-tribe-ntia-grant-application-broadband-infrastructure",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "hopi-telecommunications-inc",
+      "organization": "Hopi Telecommunications, Inc.",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Hopi Telecommunications, Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-10",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "huna-totem-corporation",
+      "organization": "Huna Totem Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Huna Totem Corporation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/huna-totem-corporation-broadband-upgrade-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "hydaburg-cooperative-association",
+      "organization": "Hydaburg Cooperative Association",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Hydaburg Cooperative Association (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/hydaburg-cooperative-association-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "igiugig-village",
+      "organization": "Igiugig Village",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Igiugig Village (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/southwest-alaska-long-haul-and-optical-network-salmonet",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "indian-township-tribal-government-passamaquoddy",
+      "organization": "Indian Township Tribal Government (Passamaquoddy)",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Indian Township Tribal Government (Passamaquoddy) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/passamaquoddy-broadband-adoption-and-use",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "inter-tribal-council-inc",
+      "organization": "Inter-Tribal Council Inc.",
+      "organization_kind": "consortium",
+      "ntia_listing": "Inter-Tribal Council Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-project-and-broadband-adoption-and-use-projects",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "inter-tribal-council-of-nevada",
+      "organization": "Inter-Tribal Council of Nevada",
+      "organization_kind": "consortium",
+      "ntia_listing": "Inter-Tribal Council of Nevada (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-11",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "inupiat-community-of-the-arctic-slope",
+      "organization": "Inupiat Community of the Arctic Slope",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Inupiat Community of the Arctic Slope (ICAS)",
+      "ntia_rounds": [
+        "ICAS listing"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/inupiat-community-arctic-slope-icas",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ione-band-of-miwok-indians",
+      "organization": "Ione Band of Miwok Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ione Band of Miwok Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-12",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "iowa-tribe-of-kansas-and-nebraska",
+      "organization": "Iowa Tribe of Kansas and Nebraska",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Iowa Tribe of Kansas and Nebraska (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/iowa-tribe-kansas-and-nebraska-tribal-broadband-adoption-and-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "iowa-tribe-of-oklahoma",
+      "organization": "Iowa Tribe of Oklahoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Iowa Tribe of Oklahoma (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-project-and-broadband-adoption-and-use-projects-0",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "jicarilla-apache-nation-power-authority",
+      "organization": "Jicarilla Apache Nation Power Authority",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Jicarilla Apache Nation Power Authority (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-13",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "karuk-tribe",
+      "organization": "Karuk Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Karuk Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/chimi-chuupheesh-karu-aapunmutiheesh-koovura-communication-let-everyone-speak-and-understand",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kashia-band-of-pomo-indians-of-the-stewarts-point-rancheria",
+      "organization": "Kashia Band of Pomo Indians of the Stewarts Point Rancheria",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Kashia Band of Pomo Indians of the Stewarts Point Rancheria (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-use-adoption-programs-kashia-band-pomo-indians",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kaw-nation",
+      "organization": "Kaw Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Kaw Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-14",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kawerak-inc",
+      "organization": "Kawerak, Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Kawerak, Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/bering-strait-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kenaitze-indian-tribe-ira",
+      "organization": "Kenaitze Indian Tribe (IRA)",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Kenaitze Indian Tribe (IRA) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/kenaitzes-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ketchikan-indian-community",
+      "organization": "Ketchikan Indian Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ketchikan Indian Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-15",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "keweenaw-bay-indian-community",
+      "organization": "Keweenaw Bay Indian Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Keweenaw Bay Indian Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/keweenaw-bay-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kickapoo-traditional-tribe-of-texas",
+      "organization": "Kickapoo Traditional Tribe of Texas",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Kickapoo Traditional Tribe of Texas (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-16",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kickapoo-tribe-in-kansas",
+      "organization": "Kickapoo Tribe in Kansas",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Kickapoo Tribe in Kansas (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-17",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "knik-tribe",
+      "organization": "Knik Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Knik Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/knik-tribe-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "kotzebue-ira",
+      "organization": "Kotzebue IRA",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Kotzebue IRA (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/application-broadband-kotzebue-ira",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "la-jolla-band-of-luiseno-indians",
+      "organization": "La Jolla Band of Luiseno Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "La Jolla Band of Luiseno Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-18",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lac-courte-oreilles-lco-band-of-lake-superior-chippewa-indians",
+      "organization": "Lac Courte Oreilles (LCO) Band of Lake Superior Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lac Courte Oreilles (LCO) Band of Lake Superior Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-feasibility-and-design-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lac-du-flambeau-band-of-lake-superior-chippewa-indians",
+      "organization": "Lac Du Flambeau Band of Lake Superior Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lac Du Flambeau Band of Lake Superior Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-19",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lac-vieux-desert-band-of-lake-superior-chippewa-indians",
+      "organization": "Lac Vieux Desert Band of Lake Superior Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lac Vieux Desert Band of Lake Superior Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/lvd-broadband-infrastructure-use-and-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "leech-lake-band-of-ojibwe",
+      "organization": "Leech Lake Band of Ojibwe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Leech Lake Band of Ojibwe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/leech-lake-band-ojibwe-fiber-and-fixed-wireless-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lone-pine-paiute-shoshone-reservation",
+      "organization": "Lone Pine Paiute-Shoshone Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lone Pine Paiute-Shoshone Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/lppsr-broadband-network",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lower-brule-sioux-tribe",
+      "organization": "Lower Brule Sioux Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lower Brule Sioux Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-20",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lower-elwha-klallam-tribe",
+      "organization": "Lower Elwha Klallam Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lower Elwha Klallam Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/lower-elwha-klallam-tribe-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lower-sioux-indian-community-in-the-state-of-minnesota",
+      "organization": "Lower Sioux Indian Community in the State of Minnesota",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lower Sioux Indian Community in the State of Minnesota (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "lummi-nation",
+      "organization": "Lummi Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Lummi Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-51",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "makah-indian-tribe",
+      "organization": "Makah Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Makah Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/development-portion-long-term-broadband-network",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mashantucket-pequot-tribal-nation",
+      "organization": "Mashantucket Pequot Tribal Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Mashantucket Pequot Tribal Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mashantucket-tribal-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mashpee-wampanoag-tribe",
+      "organization": "Mashpee Wampanoag Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Mashpee Wampanoag Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-21",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "match-e-be-nash-she-wish-band-of-pottawatomi-indians-gun-lake",
+      "organization": "Match-E-Be-Nash-She-Wish Band of Pottawatomi Indians (Gun Lake)",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Match-E-Be-Nash-She-Wish Band of Pottawatomi Indians (Gun Lake) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/gun-lake-tribe-tribal-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "menominee-indian-tribe-of-wisconsin",
+      "organization": "Menominee Indian Tribe of Wisconsin",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Menominee Indian Tribe of Wisconsin (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/menominee-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mescalero-apache-telecom-inc",
+      "organization": "Mescalero Apache Telecom, Inc.",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Mescalero Apache Telecom, Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-22",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "metlakatla-power-and-light",
+      "organization": "Metlakatla Power and Light",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Metlakatla Power and Light (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-23",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mi-kmaq-nation",
+      "organization": "Mi'kmaq Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Mi'kmaq Nation (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/mikmaq-nation-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mille-lacs-band-of-ojibwe",
+      "organization": "Mille Lacs Band of Ojibwe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Mille Lacs Band of Ojibwe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mille-lacs-band-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mississippi-band-of-choctaw-indians",
+      "organization": "Mississippi Band of Choctaw Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Mississippi Band of Choctaw Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-24",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "mohawk-networks-llc",
+      "organization": "Mohawk Networks, LLC",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Mohawk Networks, LLC (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mohawk-broadband-infrastructure-expansion-digital-inclusion",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "muscogee-creek-nation",
+      "organization": "Muscogee (Creek) Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Muscogee (Creek) Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mcn-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nana-regional-corp-inc",
+      "organization": "NANA Regional Corp., Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "NANA Regional Corp., Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-25",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nansemond-indian-nation",
+      "organization": "Nansemond Indian Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Nansemond Indian Nation (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/nansemond-indian-nation-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "narragansett-indian-tribe",
+      "organization": "Narragansett Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Narragansett Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/narragansett-indian-tribe-broadband-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "native-village-of-belkofski",
+      "organization": "Native Village of Belkofski",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Native Village of Belkofski (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/native-village-belkofski-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "native-village-of-chenega-a-k-a-chanega",
+      "organization": "Native Village of Chenega (a/k/a Chanega)",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Native Village of Chenega (a/k/a Chanega) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/chenega-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "native-village-of-false-pass",
+      "organization": "Native Village of False Pass",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Native Village of False Pass (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/native-village-false-pass-tbcp",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "native-village-of-port-lions",
+      "organization": "Native Village of Port Lions",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Native Village of Port Lions (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-26",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "native-village-of-selawik",
+      "organization": "Native Village of Selawik",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Native Village of Selawik (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-27",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "native-village-of-tetlin",
+      "organization": "Native Village of Tetlin",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Native Village of Tetlin (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/native-village-tetlin-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "navajo-tribal-utility-authority",
+      "organization": "Navajo Tribal Utility Authority",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Navajo Tribal Utility Authority (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ntia-tribal-broadband-connectivity-program-0",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nebraska-indian-community-college",
+      "organization": "Nebraska Indian Community College",
+      "organization_kind": "education_affiliate",
+      "ntia_listing": "Nebraska Indian Community College (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-28",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nenana-native-association",
+      "organization": "Nenana Native Association",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Nenana Native Association (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/nenana-native-association-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nez-perce-tribe",
+      "organization": "Nez Perce Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Nez Perce Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/nez-perce-broadband-infrastructure",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nisqually-indian-tribe",
+      "organization": "Nisqually Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Nisqually Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/nisqually-broadband-initiative",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nooksack-indian-tribe",
+      "organization": "Nooksack Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Nooksack Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/nooksack-broadband-access-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "northern-cheyenne-tribe",
+      "organization": "Northern Cheyenne Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Northern Cheyenne Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-29",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "nottawaseppi-huron-band-of-the-potawatomi",
+      "organization": "Nottawaseppi Huron Band of the Potawatomi",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Nottawaseppi Huron Band of the Potawatomi (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/nhbp-tribal-broadband-and-use-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "oglala-sioux-tribe",
+      "organization": "Oglala Sioux Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Oglala Sioux Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/oglala-sioux-tribe-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ohkay-owingeh",
+      "organization": "Ohkay Owingeh",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ohkay Owingeh (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ohkay-owingeh-ntia-broadband-adoption-and-use",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "omaha-tribe-of-nebraska",
+      "organization": "Omaha Tribe of Nebraska",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Omaha Tribe of Nebraska (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/omaha-tribe-ntia-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "oneida-nation",
+      "organization": "Oneida Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Oneida Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/oneida-nation-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "organized-village-of-kasaan",
+      "organization": "Organized Village of Kasaan",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Organized Village of Kasaan (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/organized-village-kasaan-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "osage-nation",
+      "organization": "Osage Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Osage Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/osage-nation-broadband-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "osni-ponca-llc",
+      "organization": "OSNI Ponca, LLC",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "OSNI Ponca, LLC (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-30",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pamunkey-indian-tribe",
+      "organization": "Pamunkey Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pamunkey Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pamunkey-indian-reservation-broadband",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pascua-yaqui-tribe-of-arizona",
+      "organization": "Pascua Yaqui Tribe of Arizona",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pascua Yaqui Tribe of Arizona (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-31",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "passamaquoddy-at-pleasant-point",
+      "organization": "Passamaquoddy at Pleasant Point",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Passamaquoddy at Pleasant Point (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-32",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pauma-band-of-luiseno-indians",
+      "organization": "Pauma Band of Luiseno Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pauma Band of Luiseno Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pauma-ntia-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pawnee-nation-college",
+      "organization": "Pawnee Nation College",
+      "organization_kind": "education_affiliate",
+      "ntia_listing": "Pawnee Nation College (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-pawnee-nation-college",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "penobscot-nation",
+      "organization": "Penobscot Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Penobscot Nation (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/penobscot-nation-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "picuris-pueblo-indian-tribe",
+      "organization": "Picuris Pueblo Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Picuris Pueblo Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-33",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pinoleville-pomo-nation",
+      "organization": "Pinoleville Pomo Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pinoleville Pomo Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pinoleville-pomo-nation-broadband-connectivity-grant",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ponca-tribe-of-oklahoma",
+      "organization": "Ponca Tribe of Oklahoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ponca Tribe of Oklahoma (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ponca-tribal-broadband-infrastructure-adoption-and-use-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "port-gamble-s-klallam-tribe",
+      "organization": "Port Gamble S'Klallam Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Port Gamble S'Klallam Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/port-gamble-sklallam-broadband-complete-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "prairie-band-potawatomi-nation",
+      "organization": "Prairie Band Potawatomi Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Prairie Band Potawatomi Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/prairie-band-potawatomi-nation-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-de-san-felipe",
+      "organization": "Pueblo de San Felipe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo de San Felipe (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/pueblo-san-felipe-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-acoma",
+      "organization": "Pueblo of Acoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Acoma (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pueblo-acoma-tribal-broadband-connectivity-grant",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-isleta",
+      "organization": "Pueblo of Isleta",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Isleta (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/isleta-pueblo-fiber-optic-pathway",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-jemez",
+      "organization": "Pueblo of Jemez",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Jemez (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pueblo-jemez-broadband-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-nambe",
+      "organization": "Pueblo of Nambe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Nambe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pueblo-nambe-broadband-adoption-and-use-broadband-infrastructure-deployment-projects",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-pojoaque",
+      "organization": "Pueblo of Pojoaque",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Pojoaque (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pojoaque-tribal-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-santa-clara",
+      "organization": "Pueblo of Santa Clara",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Santa Clara (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-34",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-tesuque",
+      "organization": "Pueblo of Tesuque",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Tesuque (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pueblo-tesuque-ntia-broadband-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "pueblo-of-zia",
+      "organization": "Pueblo of Zia",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Pueblo of Zia (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/pueblo-zia-fiber-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "qawalangin-tribe-of-unalaska",
+      "organization": "Qawalangin Tribe of Unalaska",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Qawalangin Tribe of Unalaska (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-35",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "quileute-tribe-of-the-quileute-reservation",
+      "organization": "Quileute Tribe of the Quileute Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Quileute Tribe of the Quileute Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/quileute-tribe-final-mile-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "quinault-indian-nation",
+      "organization": "Quinault Indian Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Quinault Indian Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/quinault-broadband-infrastructure-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "red-cliff-band-of-lake-superior-chippewa",
+      "organization": "Red Cliff Band of Lake Superior Chippewa",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Red Cliff Band of Lake Superior Chippewa (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/red-cliff-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "resighini-rancheria",
+      "organization": "Resighini Rancheria",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Resighini Rancheria (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-36",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "rincon-band-of-luiseno-mission-indians-of-rincon-reservation",
+      "organization": "Rincon Band of Luiseno Mission Indians of Rincon Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Rincon Band of Luiseno Mission Indians of Rincon Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/phase-i-broadband-infrastructure-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "rosebud-sioux-tribe",
+      "organization": "Rosebud Sioux Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Rosebud Sioux Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-37",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "round-valley-indian-tribes",
+      "organization": "Round Valley Indian Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Round Valley Indian Tribes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-38",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "sac-fox-nation",
+      "organization": "Sac & Fox Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Sac & Fox Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sac-fox-nation",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "sac-and-fox-tribe-of-the-mississippi-in-iowa",
+      "organization": "Sac and Fox Tribe of the Mississippi in Iowa",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Sac and Fox Tribe of the Mississippi in Iowa (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/meskwaki-broadband-infrastructure",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "saddleback-communications",
+      "organization": "Saddleback Communications",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Saddleback Communications (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/saddleback-communications-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "salamatof-native-association-inc",
+      "organization": "Salamatof Native Association, Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "Salamatof Native Association, Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/salamatof-native-association-long-term-infrastructure-planning",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "salamatof-tribe",
+      "organization": "Salamatof Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Salamatof Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/salamatof-tribe-affordable-broadband-access-and-future-infrastructure-planning",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "samish-indian-nation",
+      "organization": "Samish Indian Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Samish Indian Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/samish-broadband-use-and-inclusivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "san-carlos-apache-tribal-council",
+      "organization": "San Carlos Apache Tribal Council",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "San Carlos Apache Tribal Council (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-39",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "san-ildefonso-services",
+      "organization": "San Ildefonso Services",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "San Ildefonso Services (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/san-ildefonso-services",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "santa-fe-indian-school",
+      "organization": "Santa Fe Indian School",
+      "organization_kind": "education_affiliate",
+      "ntia_listing": "Santa Fe Indian School (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/santa-fe-indian-school-sfis-pueblo-education-network-pen",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "santa-ynez-band-of-mission-indians-aka-chumash-indians",
+      "organization": "Santa Ynez Band of Mission Indians (aka Chumash Indians)",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Santa Ynez Band of Mission Indians (aka Chumash Indians) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-40",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "santee-sioux-nation",
+      "organization": "Santee Sioux Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Santee Sioux Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/santee-sioux-nation-broadband-initiative",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "santo-domingo-kewa-pueblo",
+      "organization": "Santo Domingo (Kewa) Pueblo",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Santo Domingo (Kewa) Pueblo (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-project-santo-domingo-pueblo",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "sauk-suiattle-indian-tribe",
+      "organization": "Sauk-Suiattle Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Sauk-Suiattle Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/information-technology-center",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "sault-sainte-marie-tribe-of-chippewa-indians",
+      "organization": "Sault Sainte Marie Tribe of Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Sault Sainte Marie Tribe of Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sault-tribe-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "scotts-valley-band-of-pomo-indians",
+      "organization": "Scotts Valley Band of Pomo Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Scotts Valley Band of Pomo Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/svbpi-tribal-broadband-adoption-and-use-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "seminole-nation-of-oklahoma",
+      "organization": "Seminole Nation of Oklahoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Seminole Nation of Oklahoma (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/seminole-nation-oklahoma-tribal-broadband-connectivity-program-fiber-home",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "seminole-tribe-of-florida",
+      "organization": "Seminole Tribe of Florida",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Seminole Tribe of Florida (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-use-and-adoption",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "shingle-springs-band-of-miwok-indians",
+      "organization": "Shingle Springs Band of Miwok Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Shingle Springs Band of Miwok Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-41",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "shinnecock-indian-nation",
+      "organization": "Shinnecock Indian Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Shinnecock Indian Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-42",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "shivwits-band-of-paiutes",
+      "organization": "Shivwits Band of Paiutes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Shivwits Band of Paiutes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/shivwits-band-paiutes-fiber-ring-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "shoalwater-bay-indian-tribe-of-the-shoalwater-bay-indian-reservation",
+      "organization": "Shoalwater Bay Indian Tribe of the Shoalwater Bay Indian Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Shoalwater Bay Indian Tribe of the Shoalwater Bay Indian Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/shoalwater-bay-indian-tribes-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "shoshone-bannock-tribes",
+      "organization": "Shoshone Bannock Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Shoshone Bannock Tribes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/shoshone-bannock-tribes-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "shoshone-paiute-tribes-of-the-duck-valley-indian-reservation",
+      "organization": "Shoshone-Paiute Tribes of the Duck Valley Indian Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Shoshone-Paiute Tribes of the Duck Valley Indian Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/na",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "sisseton-wahpeton-oyate-of-the-lake-traverse-reservation",
+      "organization": "Sisseton Wahpeton Oyate of the Lake Traverse Reservation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Sisseton Wahpeton Oyate of the Lake Traverse Reservation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ntia-wireless-funding",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "skagway-traditional-council",
+      "organization": "Skagway Traditional Council",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Skagway Traditional Council (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/create-broadband-affordability-program-skagway-traditional-councils-tribal-citizens-and-households",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "soboba-band-of-luiseno-indians",
+      "organization": "Soboba Band of Luiseno Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Soboba Band of Luiseno Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/soboba-broadband-connectivity",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "sokaogon-chippewa-community",
+      "organization": "Sokaogon Chippewa Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Sokaogon Chippewa Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sokaogon-chippewa-communitys-tribal-broadband-adoption-and-use-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "south-fork-band-council",
+      "organization": "South Fork Band Council",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "South Fork Band Council (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-43",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "southern-california-tribal-chairmen-s-association",
+      "organization": "Southern California Tribal Chairmen's Association",
+      "organization_kind": "consortium",
+      "ntia_listing": "Southern California Tribal Chairmen's Association (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sctca-broadband-collaboration",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "southern-ute-indian-tribe",
+      "organization": "Southern Ute Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Southern Ute Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-44",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "spokane-tribe-of-indians",
+      "organization": "Spokane Tribe of Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Spokane Tribe of Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-45",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "st-croix-chippewa-indians-of-wisconsin",
+      "organization": "St. Croix Chippewa Indians of Wisconsin",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "St. Croix Chippewa Indians of Wisconsin (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/st-croix-chippewa-indians-wisconsin-tribal-broadband-connectivity-program-round-lake-2021",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "standing-rock-telecommunications-inc",
+      "organization": "Standing Rock Telecommunications, Inc.",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Standing Rock Telecommunications, Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/standing-rock-tribal-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "stockbridge-munsee-community",
+      "organization": "Stockbridge-Munsee Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Stockbridge-Munsee Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/stockbridge-munsee-community-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "susanville-indian-rancheria",
+      "organization": "Susanville Indian Rancheria",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Susanville Indian Rancheria (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-46",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "swinomish-indian-tribal-community",
+      "organization": "Swinomish Indian Tribal Community",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Swinomish Indian Tribal Community (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/swinomish-reservation-broadband-adoptionuse-and-infrastructure-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "table-mountain-rancheria",
+      "organization": "Table Mountain Rancheria",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Table Mountain Rancheria (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/table-mountain-rancheria-tribal-broadband-connectivity-program-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tanana-chiefs-conference-dene-nana-henash",
+      "organization": "Tanana Chiefs Conference/Dene\u2019Nana\u2019 Henash",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Tanana Chiefs Conference/Dene\u2019Nana\u2019 Henash (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/interior-alaskan-tribal-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "taos-pueblo",
+      "organization": "Taos Pueblo",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Taos Pueblo (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/taos-pueblo-25-ghz-spectrum-development-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "te-moak-battle-mountain-band",
+      "organization": "Te-Moak Battle Mountain Band",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Te-Moak Battle Mountain Band (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/te-moak-battle-mountain-band-tribal-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "te-moak-tribe-of-western-shoshone",
+      "organization": "Te-Moak Tribe of Western Shoshone",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Te-Moak Tribe of Western Shoshone (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/western-shoshone-indians-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "the-klamath-tribes",
+      "organization": "The Klamath Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "The Klamath Tribes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/klamath-tribes-broadband-accessibility-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "the-seneca-nation-of-indians",
+      "organization": "The Seneca Nation of Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "The Seneca Nation of Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/seneca-nation-tribal-broadband-connectivity-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "the-suquamish-tribe",
+      "organization": "The Suquamish Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "The Suquamish Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/suquamish-tribe-port-madison-reservation-broadband-adoption-and-use-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "the-wiyot-tribe",
+      "organization": "The Wiyot Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "The Wiyot Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/wiyot-tribe-ntia-grant-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "three-affiliated-tribes",
+      "organization": "Three Affiliated Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Three Affiliated Tribes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mha-nation-tribal-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tohono-o-odham-utility-authority-inc",
+      "organization": "Tohono O'odham Utility Authority, Inc.",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Tohono O'odham Utility Authority, Inc. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/san-xavier-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tolowa-dee-ni-nation",
+      "organization": "Tolowa Dee-Ni\u2019 Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Tolowa Dee-Ni\u2019 Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tolowa-broadband-infrastructure-improvement-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tonkawa-tribe-of-indians-of-oklahoma",
+      "organization": "Tonkawa Tribe of Indians of Oklahoma",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Tonkawa Tribe of Indians of Oklahoma (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tonkawa-tribe-broadband-connectivity-program-grant",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tulalip-tribes-of-washington",
+      "organization": "Tulalip Tribes of Washington",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Tulalip Tribes of Washington (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/tulalip-tribes-washington-tbcp-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tule-river-indian-tribe-of-the-tule-river-reservation-california",
+      "organization": "Tule River Indian Tribe of The Tule River Reservation, California",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Tule River Indian Tribe of The Tule River Reservation, California (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tule-river-broadband-infrastructure-deployment-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "tunica-biloxi-tribe-of-louisiana",
+      "organization": "Tunica-Biloxi Tribe of Louisiana",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Tunica-Biloxi Tribe of Louisiana (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tunica-biloxi-broadband-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "turtle-mountain-band-of-chippewa-indians",
+      "organization": "Turtle Mountain Band of Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Turtle Mountain Band of Chippewa Indians (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/turtle-mountain-band-chippewa-indians-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "united-urban-indian-council-inc-uuic",
+      "organization": "United Urban Indian Council Inc. (UUIC)",
+      "organization_kind": "economic_development_or_enterprise",
+      "ntia_listing": "United Urban Indian Council Inc. (UUIC) (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-use-and-adoption-1",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "upper-mattaponi-indian-tribe",
+      "organization": "Upper Mattaponi Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Upper Mattaponi Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-use-and-adoption-0",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "upper-skagit-indian-tribe",
+      "organization": "Upper Skagit Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Upper Skagit Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-47",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ute-indian-tribe",
+      "organization": "Ute Indian Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ute Indian Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ute-indian-tribe-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "ute-mountain-ute-tribe",
+      "organization": "Ute Mountain Ute Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Ute Mountain Ute Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ute-mountain-ute-tribe-tribal-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "viejas-band-of-kumeyaay-indians",
+      "organization": "Viejas Band of Kumeyaay Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Viejas Band of Kumeyaay Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/viejas-high-speed-broadband-connectivity-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "village-of-clarks-point",
+      "organization": "Village of Clarks Point",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Village of Clarks Point (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/clarks-point-tribal-member-technology-and-broadband-access-program",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "village-of-dot-lake",
+      "organization": "Village of Dot Lake",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Village of Dot Lake (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/village-dot-lake-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "walker-river-paiute-tribe",
+      "organization": "Walker River Paiute Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Walker River Paiute Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-48",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "white-earth-band-of-chippewa-indians",
+      "organization": "White Earth Band of Chippewa Indians",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "White Earth Band of Chippewa Indians (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/white-earth-ntia-broadband-white-earth-reservation",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "white-mountain-apache-tribe",
+      "organization": "White Mountain Apache Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "White Mountain Apache Tribe (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-49",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "wichita-affiliated-tribes",
+      "organization": "Wichita & Affiliated Tribes",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Wichita & Affiliated Tribes (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/wichita-affiliated-tribes-broadband-infrastructure-deployment-project-and-broadband-use-and-adoption",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "winnebago-tribe-of-nebraska",
+      "organization": "Winnebago Tribe of Nebraska",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Winnebago Tribe of Nebraska (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-50",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "winnemucca-indian-colony-of-nevada",
+      "organization": "Winnemucca Indian Colony of Nevada",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Winnemucca Indian Colony of Nevada (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-deployment",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "yakutat-tlingit-tribe",
+      "organization": "Yakutat Tlingit Tribe",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Yakutat Tlingit Tribe (TBCP II)",
+      "ntia_rounds": [
+        "TBCP I",
+        "TBCP II"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/yakutat-tlingit-tribe-tbcp-use-and-adoption-project",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "yavapai-apache-nation",
+      "organization": "Yavapai-Apache Nation",
+      "organization_kind": "tribe_or_tribal_government",
+      "ntia_listing": "Yavapai-Apache Nation (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/planning-and-development-broadband-distribution-government-commercial-and-residential-areas-yavapai",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "yukon-kuskokwim-delta-tribal-broadband-consortium",
+      "organization": "Yukon-Kuskokwim Delta Tribal Broadband Consortium",
+      "organization_kind": "consortium",
+      "ntia_listing": "Yukon-Kuskokwim Delta Tribal Broadband Consortium (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ykd-tribal-broadband",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    },
+    {
+      "key": "yurok-telecommunications-corp",
+      "organization": "Yurok Telecommunications Corp.",
+      "organization_kind": "utility_telecom",
+      "ntia_listing": "Yurok Telecommunications Corp. (TBCP I)",
+      "ntia_rounds": [
+        "TBCP I"
+      ],
+      "source_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/yurok-tribe-ntia-tbcp",
+      "broadband_activity": "ntia_tbcp_award_listing"
+    }
+  ]
+}
