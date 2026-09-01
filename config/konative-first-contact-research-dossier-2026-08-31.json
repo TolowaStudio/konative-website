@@ -1,0 +1,1132 @@
+{
+  "dataset_version": "konative-first-contact-research-dossier-2026-08-31",
+  "observed_date": "2026-08-31",
+  "mode": "PUBLIC_SOURCE_ONLY_TIER0",
+  "purpose": "Conservative first-25 research dossier drawn from the 238 remaining NTIA contact-enrichment queue. Not a recipient list. Does not change campaign_ready.",
+  "campaign_ready": 0,
+  "is_recipient_list": false,
+  "writes_performed": [],
+  "universe": {
+    "remaining_contact_queue": 238,
+    "already_contact_enriched_not_in_this_dossier": 16,
+    "ntia_tbcp_unique_organizations": 251,
+    "official_federally_recognized_count": 575
+  },
+  "selection": {
+    "method": "deterministic remaining_contact_queue scoring",
+    "inputs": {
+      "kind_score": {
+        "utility_telecom": 100,
+        "consortium": 80,
+        "economic_development_or_enterprise": 60,
+        "state_native_entity": 40,
+        "education_affiliate": 20,
+        "tribe_or_tribal_government": 10
+      },
+      "round_score_per_listed_ntia_round": 5,
+      "infra_name_bonus": 8,
+      "infra_name_pattern": "/telecom|telephone|communications|networks|utility|power|broadband|connect/i",
+      "formula": "kind_score + (ntia_rounds.length * 5) + infra_name_bonus",
+      "tiebreak": "remaining_contact_queue index ascending, then id localeCompare",
+      "universe": "remaining_contact_queue only"
+    },
+    "selected_count": 25,
+    "kind_breakdown": {
+      "utility_telecom": 8,
+      "consortium": 6,
+      "economic_development_or_enterprise": 11
+    }
+  },
+  "rules": [
+    "Facts require an official source URL and an observed date.",
+    "Do not infer a person, direct email, consent, broadband need, tribal recognition, or Konative serviceability.",
+    "FCC Form 499 officer names and agent-for-service mailboxes are not organization contact paths and were not copied into contact fields.",
+    "NTIA BroadbandUSA Contact Us (broadbandusa@ntia.gov / 202-482-2048) is NTIA, not an awardee contact path.",
+    "campaign_ready remains 0. This file does not consume remaining_contact_queue.",
+    "Do not write Twenty, send outreach, or treat this as a recipient list."
+  ],
+  "organizations": [
+    {
+      "id": "saddleback-communications",
+      "rank": 1,
+      "score": { "total": 118, "kind_score": 100, "round_score": 10, "name_infra_bonus": 8, "queue_index": 5 },
+      "organization": "Saddleback Communications",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Saddleback Communications (TBCP II)",
+        "ntia_rounds": ["TBCP I", "TBCP II"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/saddleback-communications-tbcp-use-and-adoption-project",
+        "fcc_499_filer_id": "817206",
+        "fcc_499_detail_url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=817206",
+        "fcc_499_legal_name": "Saddleback Communications",
+        "fcc_499_principal_communications_type": "Incumbent Local Exchange Carrier",
+        "fcc_499_usf_contributor": "Yes",
+        "fcc_499_registration_current_as_of": "2026-04-01",
+        "fcc_499_database_as_of": "2026-08-21"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 2 Use and Adoption award for Saddleback Communications to improve broadband access for Salt River Pima-Maricopa Indian Community members through financial assistance for broadband services plus technical support and training. FCC Form 499 lists the same legal name as an incumbent local exchange carrier and USF contributor.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/saddleback-communications-tbcp-use-and-adoption-project",
+          "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=817206"
+        ],
+        "ntia_published_funding_amount": "1651165.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "fcc_499_customer_inquiries_telephone",
+        "url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=817206",
+        "switchboard": "480-362-7150",
+        "hq_address_as_published": "10190 East McKellips Rd, Scottsdale, AZ 85256",
+        "note": "Customer Inquiries Telephone from FCC Form 499. Not a mailbox. Officer names and D.C. agent-for-service mailbox were present on the same page and were not copied."
+      },
+      "geography": {
+        "ntia_stated_state": "Arizona",
+        "ntia_stated_city_or_service_area": "Scottsdale",
+        "ntia_stated_tribal_governments_served_under_award": ["Salt River Pima-Maricopa Indian Community"],
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_and_fcc_499_company_listing",
+      "exclusions_and_uncertainty": "TBCP I listing is in the NTIA unique-org file but this pass opened the Round 2 award page only. Official organization website was not observed. Konative serviceability, consent, and prior-contact/suppression are unverified. FCC 499 is a carrier filing, not send authorization.",
+      "internal_talking_point": "Internal only: NTIA names Saddleback as the Salt River Pima-Maricopa TBCP use-and-adoption awardee and FCC 499 lists a customer-inquiries telephone for an ILEC in Scottsdale. Any later conversation would have to start from that public award/carrier filing, after human approval, without assuming a current connectivity gap or a named owner.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "cheyenne-river-sioux-tribe-telephone-authority",
+      "rank": 2,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 0 },
+      "organization": "Cheyenne River Sioux Tribe Telephone Authority",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Cheyenne River Sioux Tribe Telephone Authority (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cheyenne-river-sioux-tribe-telephone-authority-broadband-use-and-adoption-project",
+        "fcc_499_filer_id": "809682",
+        "fcc_499_detail_url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=809682",
+        "fcc_499_legal_name": "Cheyenne River Sioux Tribal Tel. Authority",
+        "fcc_499_dba": "Cheyenne River Sioux Tribe Telephone Authority",
+        "fcc_499_principal_communications_type": "Incumbent Local Exchange Carrier",
+        "fcc_499_usf_contributor": "Yes",
+        "fcc_499_registration_current_as_of": "2026-04-01",
+        "fcc_499_database_as_of": "2026-08-21"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Use and Adoption project for CRSTTA. The award page states CRSTTA offers broadband service to 90% of 2.8 million acres of the Cheyenne River Reservation, with approximately 58% subscription penetration, and that the project would fund use-and-adoption activities including affordable broadband programs. FCC Form 499 lists the DBA as Cheyenne River Sioux Tribe Telephone Authority, an ILEC.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/cheyenne-river-sioux-tribe-telephone-authority-broadband-use-and-adoption-project",
+          "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=809682"
+        ],
+        "ntia_published_funding_amount": "2367685.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "fcc_499_customer_inquiries_telephone",
+        "url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=809682",
+        "switchboard": "605-964-2600",
+        "hq_address_as_published": "PO Box 810, Eagle Butte, SD 57625",
+        "note": "Customer Inquiries Telephone from FCC Form 499. Agent-for-service mailbox was not copied."
+      },
+      "geography": {
+        "ntia_stated_state": "South Dakota",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_and_fcc_499_company_listing",
+      "exclusions_and_uncertainty": "NTIA coverage/penetration figures are award-page claims, not Konative measurements. Official organization website was not observed. Serviceability unverified.",
+      "internal_talking_point": "Internal only: NTIA describes CRSTTA as an existing reservation telephone authority running a use-and-adoption award, and FCC 499 lists a customer-inquiries number in Eagle Butte. That is carrier-identity evidence, not a finding that CRSTTA wants an outside quote.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "jicarilla-apache-nation-power-authority",
+      "rank": 3,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 1 },
+      "organization": "Jicarilla Apache Nation Power Authority",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Jicarilla Apache Nation Power Authority (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-13"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber-to-the-home 1 Gbps/1 Gbps service connecting 1,051 unserved Native American households, 116 unserved Native American businesses, and 25 community anchor institutions.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-13"
+        ],
+        "ntia_published_funding_amount": "6935801.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-13",
+        "switchboard": null,
+        "note": "NTIA award page is identity and project evidence only. FCC Form 499 search for Legal Name 'Jicarilla' returned no matching records. Official organization website and role inbox were not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "New Mexico",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Power-authority identity is NTIA-stated; this is not a finding that the organization is a CLEC or ILEC. No 499 filer match this pass. No org website observed.",
+      "internal_talking_point": "Internal only: NTIA names the Jicarilla Apache Nation Power Authority as a fiber-to-the-home infrastructure awardee in New Mexico. There is no observed public org contact path yet, so this stays research-only.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "mescalero-apache-telecom-inc",
+      "rank": 4,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 2 },
+      "organization": "Mescalero Apache Telecom, Inc.",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Mescalero Apache Telecom, Inc. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-22",
+        "fcc_499_filer_id": "821682",
+        "fcc_499_detail_url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=821682",
+        "fcc_499_legal_name": "Mescalero Apache Telecom Inc.",
+        "fcc_499_dba": "Mescalero Apache Telecom",
+        "fcc_499_principal_communications_type": "Incumbent Local Exchange Carrier",
+        "fcc_499_usf_contributor": "Yes",
+        "fcc_499_registration_current_as_of": "2026-04-01",
+        "fcc_499_database_as_of": "2026-08-21"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber and/or fixed wireless up to 1 Gbps/1 Gbps connecting 835 unserved Native American households plus 336 businesses and 29 community anchor institutions. FCC Form 499 lists Mescalero Apache Telecom Inc. as an ILEC.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-22",
+          "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=821682"
+        ],
+        "ntia_published_funding_amount": "43943116.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "fcc_499_customer_inquiries_telephone",
+        "url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=821682",
+        "switchboard": "575-464-4039",
+        "hq_address_as_published": "PO BOX 229, 75 Carrizo Canyon Road, Mescalero, NM 88340",
+        "note": "Customer Inquiries Telephone from FCC Form 499. Agent mailbox was not copied."
+      },
+      "geography": {
+        "ntia_stated_state": "New Mexico",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_and_fcc_499_company_listing",
+      "exclusions_and_uncertainty": "Official organization website was not observed. Serviceability unverified. NTIA 'unserved' counts are award claims, not Konative measurements.",
+      "internal_talking_point": "Internal only: NTIA describes a large Mescalero Apache Telecom last-mile build, and FCC 499 lists an ILEC customer-inquiries number in Mescalero, NM. That is identity plus infrastructure evidence, not a request to quote.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "metlakatla-power-and-light",
+      "rank": 5,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 3 },
+      "organization": "Metlakatla Power and Light",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Metlakatla Power and Light (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-23"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber-to-the-home 1 Gbps symmetrical service connecting 586 unserved Native American households as well as businesses and government entities. NTIA also publishes an Environmental Assessment and FONSI for Metlakatla Power & Light.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-23"
+        ],
+        "ntia_published_funding_amount": "10471447.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-23",
+        "switchboard": null,
+        "note": "FCC Form 499 search for Legal Name 'Metlakatla Power' returned no matching records. Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "No 499 telecom filer match; the NTIA awardee is a power utility doing a fiber project. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Metlakatla Power and Light as a FTTH infrastructure awardee in Alaska. No official org switchboard or site was observed this pass, so there is no contact path to use.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "mohawk-networks-llc",
+      "rank": 6,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 4 },
+      "organization": "Mohawk Networks, LLC",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Mohawk Networks, LLC (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mohawk-broadband-infrastructure-expansion-digital-inclusion",
+        "fcc_499_filer_id": "832212",
+        "fcc_499_detail_url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=832212",
+        "fcc_499_legal_name": "Mohawk Networks LLC",
+        "fcc_499_principal_communications_type": "Private Service Provider",
+        "fcc_499_usf_contributor": "Yes",
+        "fcc_499_registration_current_as_of": "2026-04-01",
+        "fcc_499_database_as_of": "2026-08-21"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 project for Mohawk Networks focused on first-responder connectivity, redundancy, and 2.5 GHz licensed spectrum, plus radio/CPE to reach homes not on the existing fiber plant. FCC Form 499 lists Mohawk Networks LLC as a private service provider and USF contributor.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/mohawk-broadband-infrastructure-expansion-digital-inclusion",
+          "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=832212"
+        ],
+        "ntia_published_funding_amount": "499999.22",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "fcc_499_customer_inquiries_telephone",
+        "url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=832212",
+        "switchboard": "518-358-2105 Ext: 4",
+        "hq_address_as_published": "2819 St. Rt. 95, Bombay, NY 12914",
+        "note": "Customer Inquiries Telephone from FCC Form 499, including published extension. Agent-for-service mailbox was not copied. FCC-stated holding company name was observed and is not treated as a separate recipient."
+      },
+      "geography": {
+        "ntia_stated_state": "New York",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_and_fcc_499_company_listing",
+      "exclusions_and_uncertainty": "NTIA text refers to 'the Tribe’s 2.5 GHz licensed spectrum' without naming the tribe on the award page excerpt observed. Official website unobserved. Serviceability unverified.",
+      "internal_talking_point": "Internal only: NTIA describes Mohawk Networks as operating fiber plus 2.5 GHz last-mile radio, and FCC 499 lists a Bombay, NY customer-inquiries number. The related tribal government is not named on the observed award-page text, so do not invent it.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "standing-rock-telecommunications-inc",
+      "rank": 7,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 6 },
+      "organization": "Standing Rock Telecommunications, Inc.",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Standing Rock Telecommunications, Inc. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/standing-rock-tribal-broadband-project",
+        "fcc_499_filer_id": "828274",
+        "fcc_499_detail_url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=828274",
+        "fcc_499_legal_name": "Standing Rock Telecommunications Inc",
+        "fcc_499_principal_communications_type": "Cellular/PCS/SMR",
+        "fcc_499_usf_contributor": "No",
+        "fcc_499_registration_current_as_of": "2026-04-01",
+        "fcc_499_database_as_of": "2026-08-21"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fixed wireless to connect around 1,000 unserved households at 50 Mbps/10 Mbps. FCC Form 499 lists Standing Rock Telecommunications Inc as Cellular/PCS/SMR, with USF contributor marked No.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/standing-rock-tribal-broadband-project",
+          "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=828274"
+        ],
+        "ntia_published_funding_amount": "8637951.60",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "fcc_499_customer_inquiries_telephone",
+        "url": "https://apps.fcc.gov/cgb/form499/499detail.cfm?FilerNum=828274",
+        "switchboard": "701-854-7098",
+        "hq_address_as_published": "9290 Hwy 24, PO BOX 411, Fort Yates, ND 585380411",
+        "note": "Customer Inquiries Telephone from FCC Form 499. ZIP published as concatenated 585380411. Agent mailbox was not copied."
+      },
+      "geography": {
+        "ntia_stated_state": "North Dakota",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_and_fcc_499_company_listing",
+      "exclusions_and_uncertainty": "FCC 499 communications type is cellular/PCS/SMR while the NTIA project is fixed wireless; both are recorded as published, not reconciled. USF contributor is No on the 499 detail. Official website unobserved. South Dakota service territory was not stated on the observed NTIA page.",
+      "internal_talking_point": "Internal only: NTIA names Standing Rock Telecommunications for a ~1,000-household fixed-wireless project, and FCC 499 lists a Fort Yates customer-inquiries number. Do not collapse this into the Standing Rock Sioux Tribe government record.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "yurok-telecommunications-corp",
+      "rank": 8,
+      "score": { "total": 113, "kind_score": 100, "round_score": 5, "name_infra_bonus": 8, "queue_index": 7 },
+      "organization": "Yurok Telecommunications Corp.",
+      "organization_kind": "utility_telecom",
+      "canonical_source_identity": {
+        "ntia_listing": "Yurok Telecommunications Corp. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/yurok-tribe-ntia-tbcp"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing middle-mile fiber and last-mile wireless connecting 921 unserved Native American households on the Yurok Reservation and Yurok Ancestral Lands at 100 Mbps/25 Mbps.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/yurok-tribe-ntia-tbcp"
+        ],
+        "ntia_published_funding_amount": "61661365.50",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/yurok-tribe-ntia-tbcp",
+        "switchboard": null,
+        "note": "FCC Form 499 searches for 'Yurok Telecom' and 'Yurok' returned no matching records. Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "California",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Project title on NTIA is 'Yurok Tribe NTIA TBCP' while the awardee heading is Yurok Telecommunications Corp.; both strings are recorded as published. No 499 match. No org contact path.",
+      "internal_talking_point": "Internal only: NTIA names Yurok Telecommunications Corp. for a large middle-mile fiber and last-mile wireless award in California. Without an observed org site or 499 switchboard, there is no public contact path to use.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "yukon-kuskokwim-delta-tribal-broadband-consortium",
+      "rank": 9,
+      "score": { "total": 93, "kind_score": 80, "round_score": 5, "name_infra_bonus": 8, "queue_index": 13 },
+      "organization": "Yukon-Kuskokwim Delta Tribal Broadband Consortium",
+      "organization_kind": "consortium",
+      "canonical_source_identity": {
+        "ntia_listing": "Yukon-Kuskokwim Delta Tribal Broadband Consortium (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ykd-tribal-broadband"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project to purchase and install Starlink to 1,405 homes and 12 community anchor institutions across 9 Alaska Native villages, with proposed maximum speeds of 100/20 Mbps.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ykd-tribal-broadband"
+        ],
+        "ntia_published_funding_amount": "4500000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/ykd-tribal-broadband",
+        "switchboard": null,
+        "note": "NTIA award page did not publish an organization website, role inbox, or switchboard. Village names were not listed on the observed award-page text."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Consortium member governments were not named on the observed page. Starlink is NTIA-stated equipment, not a Konative product implication.",
+      "internal_talking_point": "Internal only: NTIA describes a nine-village YK Delta Starlink deployment. No official consortium contact path was observed, and the nine villages were not named on the page.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "ahtna-intertribal-resource-commission",
+      "rank": 10,
+      "score": { "total": 85, "kind_score": 80, "round_score": 5, "name_infra_bonus": 0, "queue_index": 8 },
+      "organization": "Ahtna Intertribal Resource Commission",
+      "organization_kind": "consortium",
+      "canonical_source_identity": {
+        "ntia_listing": "Ahtna Intertribal Resource Commission (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-3"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a dual Use-and-Adoption and Planning/Engineering/Feasibility/Sustainability project assisting eight Tribal governments of the Ahtna region, including a community broadband roadmap. NTIA published 'duel' in the award-page text; that spelling is recorded as published.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-3"
+        ],
+        "ntia_published_funding_amount": "717017.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-3",
+        "switchboard": null,
+        "note": "Eight member governments were not named on the observed award-page text. Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Planning/use-and-adoption award, not a last-mile construction award. Member tribes unnamed on the observed page.",
+      "internal_talking_point": "Internal only: NTIA names AITRC for Ahtna-region broadband planning and adoption work. No official contact path or named member list was observed on the award page.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "alaska-federation-of-natives",
+      "rank": 11,
+      "score": { "total": 85, "kind_score": 80, "round_score": 5, "name_infra_bonus": 0, "queue_index": 9 },
+      "organization": "Alaska Federation of Natives",
+      "organization_kind": "consortium",
+      "canonical_source_identity": {
+        "ntia_listing": "Alaska Federation of Natives (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-federation-natives-broadband-use-and-adoption-consortium-tribal-broadband-connectivity"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Use and Adoption consortium of 73 Alaska Native Tribal governments, Alaska Native Corporations, and tribal organizations for devices, subsidized service, digital skills/workforce training, and tribal health-partner telehealth equipment.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-federation-natives-broadband-use-and-adoption-consortium-tribal-broadband-connectivity"
+        ],
+        "ntia_published_funding_amount": "35102141.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-federation-natives-broadband-use-and-adoption-consortium-tribal-broadband-connectivity",
+        "switchboard": null,
+        "note": "Official AFN website was not opened this pass. Prior CRM role notes are out of scope and were not reused."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Consortium of 73 entities; this row is AFN as awardee, not those 73 as recipients. No org contact path observed.",
+      "internal_talking_point": "Internal only: NTIA names AFN as a statewide use-and-adoption consortium awardee. That is not a 73-entity outreach list, and no official AFN contact path was observed here.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "inter-tribal-council-inc",
+      "rank": 12,
+      "score": { "total": 85, "kind_score": 80, "round_score": 5, "name_infra_bonus": 0, "queue_index": 10 },
+      "organization": "Inter-Tribal Council Inc.",
+      "organization_kind": "consortium",
+      "canonical_source_identity": {
+        "ntia_listing": "Inter-Tribal Council Inc. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-project-and-broadband-adoption-and-use-projects"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a combined infrastructure-deployment and planning project. Planning/engineering would support a future fixed-wireless solution for Miami Tribe of Oklahoma, Modoc Nation, Ottawa Indian Tribe of Oklahoma, Shawnee Tribe, and Seneca-Cayuga Tribe of Oklahoma. Deployment would use existing fixed-wireless towers at or above 25/3 Mbps for Modoc Nation, Ottawa Indian Tribe of Oklahoma, and Seneca-Cayuga Tribe of Oklahoma.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-project-and-broadband-adoption-and-use-projects"
+        ],
+        "ntia_published_funding_amount": "2500000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/broadband-infrastructure-deployment-project-and-broadband-adoption-and-use-projects",
+        "switchboard": null,
+        "note": "Named tribes are NTIA-stated beneficiaries under the award, not additional dossier recipients. Official ITC website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Oklahoma",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Do not treat the five named tribes as this row's contact path. Inter-Tribal Council Inc. is distinct from Inter-Tribal Council of Nevada.",
+      "internal_talking_point": "Internal only: NTIA names Inter-Tribal Council Inc. for Oklahoma-area fixed-wireless planning and limited deployment. Contact remains unobserved; do not mix this with ITC Nevada.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "inter-tribal-council-of-nevada",
+      "rank": 13,
+      "score": { "total": 85, "kind_score": 80, "round_score": 5, "name_infra_bonus": 0, "queue_index": 11 },
+      "organization": "Inter-Tribal Council of Nevada",
+      "organization_kind": "consortium",
+      "canonical_source_identity": {
+        "ntia_listing": "Inter-Tribal Council of Nevada (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-11"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing middle-mile and last-mile fiber and/or wireless connecting 972 unserved Native American households and 7 Tribal community anchor institutions across 11 Tribal service areas, with proposed speeds from 25/3 Mbps to 500/500 Mbps or more depending on service area.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-11"
+        ],
+        "ntia_published_funding_amount": "18945379.94",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-11",
+        "switchboard": null,
+        "note": "The 11 service areas were not named on the observed award-page text. Official ITCN website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Nevada",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Distinct from Inter-Tribal Council Inc. (Oklahoma). Member tribes unnamed on the observed page.",
+      "internal_talking_point": "Internal only: NTIA names ITCN for an 11-area Nevada middle/last-mile award. No official contact path or named service-area list was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "southern-california-tribal-chairmen-s-association",
+      "rank": 14,
+      "score": { "total": 85, "kind_score": 80, "round_score": 5, "name_infra_bonus": 0, "queue_index": 12 },
+      "organization": "Southern California Tribal Chairmen's Association",
+      "organization_kind": "consortium",
+      "canonical_source_identity": {
+        "ntia_listing": "Southern California Tribal Chairmen's Association (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sctca-broadband-collaboration"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a dual infrastructure and use-and-adoption project: fiber/wireless upgrades connecting 212 unserved Tribal households and 5 unserved Tribal CAIs at 25/3 Mbps across 3 tribal service areas, plus a feasibility study, Digital Equity Training Center, devices, and pre-payment of broadband services benefiting 9 tribal service areas.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sctca-broadband-collaboration"
+        ],
+        "ntia_published_funding_amount": "4500000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/sctca-broadband-collaboration",
+        "switchboard": null,
+        "note": "The 3/9 tribal service areas were not named on the observed award-page text. Official SCTCA website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "California",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Member tribes unnamed. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names SCTCA for a mixed infrastructure and digital-equity award in Southern California. No official contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "atautchikun-llc",
+      "rank": 15,
+      "score": { "total": 70, "kind_score": 60, "round_score": 10, "name_infra_bonus": 0, "queue_index": 14 },
+      "organization": "Atautchikun, LLC",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Atautchikun, LLC (TBCP II)",
+        "ntia_rounds": ["TBCP I", "TBCP II"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/atautchikun-llc-tbcp-use-and-adoption-project",
+        "ntia_published_awardee_spelling_variant": "Atatchikun, LLC (TBCP II)"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 2 Use and Adoption project providing end-user equipment, broadband services, and video conferencing tools to Tribal households in the NANA region of Alaska. Heading uses Atautchikun, LLC; the Awardee field publishes Atatchikun, LLC.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/atautchikun-llc-tbcp-use-and-adoption-project"
+        ],
+        "ntia_published_funding_amount": "7338679.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-2/awardee/atautchikun-llc-tbcp-use-and-adoption-project",
+        "switchboard": null,
+        "note": "Official organization website was not observed. Do not treat NANA Regional Corp. as this contact path."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": "Kotzebue",
+        "ntia_stated_tribal_governments_served_under_award": [
+          "Native Village of Ambler",
+          "Native Village of Buckland",
+          "Native Village of Deering",
+          "Native Village of Kobuk",
+          "Native Village of Klana",
+          "Native Village of Kivalina",
+          "Noorvik Native Community",
+          "Native Village of Shungnak"
+        ],
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "NTIA publishes both Atautchikun and Atatchikun. 'Native Village of Klana' is recorded as published and may be a page typo for Kiana; it is not corrected here. Village names are award beneficiaries, not extra recipients. Distinct from NANA Regional Corp., Inc. in this dossier.",
+      "internal_talking_point": "Internal only: NTIA names Atautchikun, LLC for NANA-region use-and-adoption work from Kotzebue. Spelling variants on the award page are unresolved, and no org contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "benhti-economic-development-corporation",
+      "rank": 16,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 15 },
+      "organization": "Benhti Economic Development Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Benhti Economic Development Corporation (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/benhti-broadband-network-design-engineering-and-permitting"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a Planning, Engineering, Feasibility, and Sustainability Studies award for pre-construction planning of last-mile networks in Minto and Manley Hot Springs. An annual-report link on the same page uses the spelling 'Behnti'.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/benhti-broadband-network-design-engineering-and-permitting"
+        ],
+        "ntia_published_funding_amount": "999997.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/benhti-broadband-network-design-engineering-and-permitting",
+        "switchboard": null,
+        "note": "Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": "Minto and Manley Hot Springs",
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Planning award, not a construction complete claim. Benhti/Behnti spelling variance is NTIA-published.",
+      "internal_talking_point": "Internal only: NTIA names Benhti EDC for shovel-ready last-mile design in Minto and Manley Hot Springs. No org contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "bethel-native-corporation",
+      "rank": 17,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 16 },
+      "organization": "Bethel Native Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Bethel Native Corporation (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-0"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber connecting 2,129 unserved Native American households at 1 Gbps download/50 Mbps upload. NTIA also publishes an EA/FONSI for Airraq Network Phases 1 and 2.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-0"
+        ],
+        "ntia_published_funding_amount": "42383221.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-0",
+        "switchboard": null,
+        "note": "Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "ANCSA corporation identity is not FR tribal recognition. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Bethel Native Corporation for a large FTTH award branded on NTIA docs as Airraq Network. No official contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "california-rural-indian-health-board-inc",
+      "rank": 18,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 17 },
+      "organization": "California Rural Indian Health Board Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "California Rural Indian Health Board Inc. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/crihb-fort-bidwell-tribal-broadband-infrastructure-deployment-project"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a Planning/Engineering/Feasibility/Sustainability award for environmental studies and design of middle-mile and last-mile fiber to the premise within the Fort Bidwell Indian Community, intending future connections for 39 Native American households plus Warner Mountain Indian Health Program, Tribal Administration, and Emergency Services at or above 25/3 Mbps.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/crihb-fort-bidwell-tribal-broadband-infrastructure-deployment-project"
+        ],
+        "ntia_published_funding_amount": "500000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/crihb-fort-bidwell-tribal-broadband-infrastructure-deployment-project",
+        "switchboard": null,
+        "note": "Official CRIHB website was not opened this pass. Prior CRM title notes are out of scope and were not reused."
+      },
+      "geography": {
+        "ntia_stated_state": "California",
+        "ntia_stated_city_or_service_area": "Fort Bidwell Indian Community",
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Planning award only. Health-board identity is not a tribal government. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names CRIHB for Fort Bidwell fiber planning. This is not a construction-complete claim and no official contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "calista-corporation",
+      "rank": 19,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 18 },
+      "organization": "Calista Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Calista Corporation (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-fiber-optic-project"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists the Alaska Fiber Optic Project as a Broadband Infrastructure Deployment award proposing fiber-to-the-home connecting 2,967 unserved Native American households across 10 Alaska Native Villages within the Calista Region. The award page publishes '100 Gbps/100 Gbps symmetrical service'; that figure is recorded as NTIA-published and is not independently verified here.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-fiber-optic-project"
+        ],
+        "ntia_published_funding_amount": "52559385.14",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/alaska-fiber-optic-project",
+        "switchboard": null,
+        "note": "Official Calista website was not observed. Ten village names were not listed on the observed award-page text."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": "Calista Region / Lower Kuskokwim River (EA title)",
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "100 Gbps/100 Gbps is likely a page-data anomaly; recorded as published, not as verified capacity. ANCSA corporation is not FR recognition. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Calista for a large regional fiber project. The published 100 Gbps figure should not be repeated as a verified engineering fact, and no org contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "choggiung-limited",
+      "rank": 20,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 19 },
+      "organization": "Choggiung Limited",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Choggiung Limited (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/choggiung-limited-ntia-tribal-broadband-connectivity-program"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber connecting 944 unserved Alaska Native households with 100 Mbps symmetrical FTTH. The snapshot showed two State(s) list items; innerText confirmed Alaska only.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/choggiung-limited-ntia-tribal-broadband-connectivity-program"
+        ],
+        "ntia_published_funding_amount": "29532501.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/choggiung-limited-ntia-tribal-broadband-connectivity-program",
+        "switchboard": null,
+        "note": "Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Second State(s) list item was empty in innerText; no second state was invented. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Choggiung Limited for a 944-household FTTH award in Alaska. No official contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "doyon-limited",
+      "rank": 21,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 20 },
+      "organization": "Doyon, Limited",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Doyon, Limited (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-6"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber-to-the-home 1 Gbps/1 Gbps connecting 581 unserved Native American households. NTIA also publishes a final EA/FONSI for the Alaska FiberOptic Network (Doyon, Ltd.).",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-6"
+        ],
+        "ntia_published_funding_amount": "50651548.43",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-6",
+        "switchboard": null,
+        "note": "Official Doyon website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "ANCSA corporation, not FR recognition. Distinct from Calista's similarly named fiber project. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Doyon, Limited for a 581-household FTTH award. No official contact path was observed; do not merge this with the Calista fiber project.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "huna-totem-corporation",
+      "rank": 22,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 21 },
+      "organization": "Huna Totem Corporation",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Huna Totem Corporation (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/huna-totem-corporation-broadband-upgrade-project"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Use and Adoption project providing 'minimal upgrades to network and customer equipment' plus three years of subsidized service for Native households.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/huna-totem-corporation-broadband-upgrade-project"
+        ],
+        "ntia_published_funding_amount": "2467546.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/huna-totem-corporation-broadband-upgrade-project",
+        "switchboard": null,
+        "note": "Official organization website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Use-and-adoption / subsidy project, not a last-mile construction award. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Huna Totem for network/CPE upgrades and three years of subsidized service. No official contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "kawerak-inc",
+      "rank": 23,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 22 },
+      "organization": "Kawerak, Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "Kawerak, Inc. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/bering-strait-broadband-project"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists the Bering Strait Broadband Project. The purpose text states the Broadband Infrastructure Deployment 'will consist of Engineering, Feasibility, and Sustainability Studies which will also include equipment purchases for future projects.'",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/bering-strait-broadband-project"
+        ],
+        "ntia_published_funding_amount": "1000000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/bering-strait-broadband-project",
+        "switchboard": null,
+        "note": "Official Kawerak website was not observed."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Despite the infrastructure-deployment heading, the observed purpose text is studies plus equipment for future projects. Do not treat as a completed last-mile build. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names Kawerak for Bering Strait broadband studies and future-project equipment. That is not evidence of a finished last-mile network, and no contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "nana-regional-corp-inc",
+      "rank": 24,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 23 },
+      "organization": "NANA Regional Corp., Inc.",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "NANA Regional Corp., Inc. (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-25"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a TBCP Round 1 Broadband Infrastructure Deployment project proposing fiber connecting 1,379 unserved Native American households, 451 businesses, and 212 anchor institutions with 1 Gbps symmetrical service. NTIA also publishes a final EA/FONSI and a request for public input for the NANA Regional Broadband Network Project.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-25"
+        ],
+        "ntia_published_funding_amount": "65168000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-25",
+        "switchboard": null,
+        "note": "Official NANA website was not observed. Distinct from Atautchikun, LLC."
+      },
+      "geography": {
+        "ntia_stated_state": "Alaska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Public-input/EA documents indicate environmental process, not a completed build. Do not collapse into Atautchikun. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names NANA Regional Corp. for a large regional fiber award still associated with EA/public-input documents. No official contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    },
+    {
+      "id": "osni-ponca-llc",
+      "rank": 25,
+      "score": { "total": 65, "kind_score": 60, "round_score": 5, "name_infra_bonus": 0, "queue_index": 24 },
+      "organization": "OSNI Ponca, LLC",
+      "organization_kind": "economic_development_or_enterprise",
+      "canonical_source_identity": {
+        "ntia_listing": "OSNI Ponca, LLC (TBCP I)",
+        "ntia_rounds": ["TBCP I"],
+        "ntia_award_url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-30"
+      },
+      "high_signal_fit": {
+        "summary": "NTIA lists a Planning, Engineering, Feasibility, and Sustainability project for network design and planning, including technical support for deployment agreements with interconnection partners, described as intermediate steps toward a future OSNI Ponca broadband network aiming to connect every household within the OSNI Ponca tribal lands with 1 Gbps service.",
+        "evidence_urls": [
+          "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-30"
+        ],
+        "ntia_published_funding_amount": "500000.00",
+        "observed_date": "2026-08-31"
+      },
+      "official_public_contact_path": {
+        "kind": "not_observed_on_official_source_this_pass",
+        "url": "https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity-program-round-1/awardee/tribal-broadband-connectivity-program-30",
+        "switchboard": null,
+        "note": "Official organization website was not observed. 'OSNI Ponca tribal lands' is NTIA-published phrasing, not a Konative jurisdiction determination."
+      },
+      "geography": {
+        "ntia_stated_state": "Nebraska",
+        "ntia_stated_city_or_service_area": null,
+        "serviceability_status": "unverified"
+      },
+      "confidence": "ntia_award_page_only",
+      "exclusions_and_uncertainty": "Planning award. NTIA 'every household' language is a stated goal, not an observed build. Tribal-lands phrasing is not a serviceability or recognition determination. Org contact path unobserved.",
+      "internal_talking_point": "Internal only: NTIA names OSNI Ponca, LLC for interconnection-planning work in Nebraska toward a future 1 Gbps network. That goal is not a completed network, and no contact path was observed.",
+      "public_person": null,
+      "public_email": null,
+      "inferred_consent": false,
+      "inferred_broadband_need": false,
+      "inferred_tribal_recognition": false,
+      "campaign_ready": false
+    }
+  ],
+  "gaps": [
+    "Official organization websites were not observed for any of the 25 rows; BIA site search for Salt River Pima returned BIA agency pages, not a tribal website field, and the BIA CSV was not downloaded because of personal-leader-data risk.",
+    "FCC Form 499 had no matching filer for Jicarilla Apache Nation Power Authority, Metlakatla Power and Light, or Yurok Telecommunications Corp.",
+    "Seventeen of 25 rows have no observed organization switchboard, role inbox, or contact form.",
+    "FCC 499 detail pages exposed officer names and law-firm agent mailboxes; those were excluded from contact fields.",
+    "NTIA award pages often omit member-tribe names, official websites, and contact paths.",
+    "Konative serviceability remains unverified for every row.",
+    "remaining_contact_queue remains 238. This dossier does not mark those rows contact-enriched.",
+    "campaign_ready remains 0."
+  ],
+  "zero_send_zero_crm_receipt": {
+    "campaign_ready": 0,
+    "messages_drafted_in_external_tools": 0,
+    "messages_queued": 0,
+    "messages_sent": 0,
+    "twenty_writes": 0,
+    "linear_writes": 0,
+    "notion_writes": 0,
+    "github_pushes": 0,
+    "mailgun_writes": 0,
+    "public_website_writes": 0,
+    "writes_performed": []
+  }
+}

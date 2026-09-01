@@ -56,6 +56,9 @@ a tooling-choice error, not missing web access.
 - `config/konative-ntia-tbcp-awardees-observed-2026-08-31.json` — NTIA unique orgs
 - `config/konative-tribal-broadband-prospects-v0.1.0.json` — contact-enriched records + remaining queue
 - `docs/ops/konative-browseros-tribal-enrichment-receipt.md` — MCP evidence receipt
+- `config/konative-first-contact-research-dossier-2026-08-31.json` — first 25 remaining-queue research dossier (`campaign_ready` still 0)
+- `docs/ops/2026-08-31-konative-first-contact-research-dossier.md` — readable dossier
+- `docs/ops/konative-browseros-priority-dossier-receipt.md` — BrowserOS evidence receipt for the dossier pass
 
 ```bash
 node scripts/konative-tribal-broadband-prospects.mjs \
