@@ -4,8 +4,12 @@ import { useEffect } from 'react';
 import posthog from 'posthog-js';
 
 function stripQuery(value: string) {
-  const url = new URL(value);
-  return `${url.origin}${url.pathname}`;
+  try {
+    const url = new URL(value);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return undefined;
+  }
 }
 
 export default function PostHogAnalytics() {
@@ -22,7 +26,11 @@ export default function PostHogAnalytics() {
         if (!event) return event;
         for (const key of ['$current_url', '$referrer']) {
           const value = event.properties?.[key];
-          if (typeof value === 'string') event.properties![key] = stripQuery(value);
+          if (typeof value === 'string') {
+            const sanitized = stripQuery(value);
+            if (sanitized) event.properties![key] = sanitized;
+            else delete event.properties![key];
+          }
         }
         return event;
       },
