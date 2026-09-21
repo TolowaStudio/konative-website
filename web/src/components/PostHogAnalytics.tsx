@@ -31,8 +31,16 @@ export default function PostHogAnalytics() {
       const detail = (event as CustomEvent<{ event?: string; properties?: Record<string, string> }>).detail;
       if (detail?.event) posthog.capture(detail.event, detail.properties);
     };
+    const captureDiscoveryCta = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href*="cal.com"]') : null;
+      if (link) posthog.capture('discovery_cta_clicked', { placement: window.location.pathname });
+    };
     window.addEventListener('tolowa:analytics', capture);
-    return () => window.removeEventListener('tolowa:analytics', capture);
+    document.addEventListener('click', captureDiscoveryCta);
+    return () => {
+      window.removeEventListener('tolowa:analytics', capture);
+      document.removeEventListener('click', captureDiscoveryCta);
+    };
   }, []);
   return null;
 }
