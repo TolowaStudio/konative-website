@@ -12,16 +12,12 @@
     "start": "next start",
     "etl:canada:p0": "tsx scripts/etl/canada/run.ts",
     "etl:canada:p0:dry": "tsx scripts/etl/canada/run.ts --dry-run",
-
     "etl:phase3-social": "tsx scripts/etl/phase3-social/run.ts",
     "etl:phase3-social:dry": "tsx scripts/etl/phase3-social/run.ts --dry-run",
-
     "etl:phase3": "tsx scripts/etl/phase3/run.ts",
-
     "etl:bc-er": "tsx scripts/etl/bc-er/run.ts",
     "etl:bc-er:island": "tsx scripts/etl/bc-er/run.ts --vancouver-island-only",
     "etl:bc-er:dry": "tsx scripts/etl/bc-er/run.ts --dry-run",
-
     "sanity:typegen": "sanity schema extract --path=./src/sanity/extract.json && sanity typegen generate",
     "ingest-news": "tsx scripts/ingest-news.ts",
     "draft:saudi-tracker": "tsx scripts/draft-saudi-tracker.ts",
@@ -50,6 +46,7 @@
     "next": "^16.2.3",
     "next-sanity": "^11.6.13",
     "pmtiles": "^4.4.1",
+    "posthog-js": "^1.434.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-map-gl": "^8.1.1",

@@ -4,6 +4,7 @@ import type { Viewport } from "next";
 
 import ConditionalFooter from "../../components/ConditionalFooter";
 import Header from "../../components/Header";
+import PostHogAnalytics from "../../components/PostHogAnalytics";
 
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
         />
       </head>
       <body>
+        <PostHogAnalytics />
         <Header />
         <main className="site-main">{children}</main>
         <ConditionalFooter />
