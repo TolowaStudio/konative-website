@@ -200,7 +200,7 @@ export async function submitForm<T extends Record<string, unknown>>(
 
   // 4. Notify via Resend — awaited, fail-closed. Persist already succeeded.
   // .trim() guards against secrets set with a trailing newline (e.g. `echo`
-  // instead of `printf` into `wrangler secret put`).
+  // instead of piping raw newlines into secret stores).
   const notifyTo = trimEnv(process.env.RESEND_TO);
   const from = trimEnv(process.env.RESEND_FROM);
 
