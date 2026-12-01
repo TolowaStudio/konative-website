@@ -43,7 +43,7 @@ jobs:
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev --quiet
 
-      # Public PostHog project token (tolowa-web; safe to embed client-side by design).
+      # Public PostHog project token (konative-web; safe to embed client-side by design).
       # Next.js inlines NEXT_PUBLIC_* at build time, so it must be a build arg.
       # Empty if secretAccessor isn't granted, which leaves analytics off, not a failed deploy.
       - id: posthog
@@ -51,7 +51,7 @@ jobs:
         continue-on-error: true
         with:
           secrets: |-
-            token:tolowa-studio/posthog-public-project-token
+            token:tolowa-studio/posthog-konative-web-project-token
 
       - name: Build and push image
         env:

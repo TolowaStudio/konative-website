@@ -1,0 +1,66 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  KONATIVE_WEB_POSTHOG_GSM_SECRET,
+  LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET,
+  LEGACY_TOLOWA_WEB_POSTHOG_PROJECT_ID,
+} from '@/lib/posthogKonativeWeb';
+
+const repoRoot = resolve(__dirname, '../../../..');
+const webRoot = resolve(repoRoot, 'web');
+const deployWorkflow = resolve(repoRoot, '.github/workflows/deploy-cloud-run.yml');
+
+function walkSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    const st = statSync(path);
+    if (st.isDirectory()) {
+      if (name === 'node_modules' || name === '.next') continue;
+      walkSourceFiles(path, out);
+      continue;
+    }
+    if (!/\.(tsx?|jsx?|mjs|cjs|json|html)$/.test(name)) continue;
+    out.push(path);
+  }
+  return out;
+}
+
+describe('PostHog konative-web project (KON-43)', () => {
+  it('loads the konative-web public token from GSM at deploy build, not the shared tolowa-web secret', () => {
+    const workflow = readFileSync(deployWorkflow, 'utf8');
+    expect(workflow).toContain(`tolowa-studio/${KONATIVE_WEB_POSTHOG_GSM_SECRET}`);
+    expect(workflow).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
+    expect(workflow).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_PROJECT_ID);
+    expect(workflow).not.toMatch(/tolowa-web/i);
+  });
+
+  it('keeps session replay disabled in the client snippet', () => {
+    const snippet = readFileSync(resolve(webRoot, 'src/components/PostHogAnalytics.tsx'), 'utf8');
+    expect(snippet).toContain('disable_session_recording: true');
+  });
+
+  it('does not embed legacy project ids or ingest tokens in site-facing web sources', () => {
+    const forbidden = [
+      LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET,
+      LEGACY_TOLOWA_WEB_POSTHOG_PROJECT_ID,
+      /phc_[a-zA-Z0-9]+/,
+    ];
+    const surfaceRoots = [
+      resolve(webRoot, 'src/components'),
+      resolve(webRoot, 'src/app'),
+      resolve(webRoot, 'public'),
+    ];
+    const files = surfaceRoots.flatMap((root) => walkSourceFiles(root));
+    for (const file of files) {
+      const contents = readFileSync(file, 'utf8');
+      for (const pattern of forbidden) {
+        if (pattern instanceof RegExp) {
+          expect(contents, file).not.toMatch(pattern);
+        } else {
+          expect(contents, file).not.toContain(pattern);
+        }
+      }
+    }
+  });
+});
