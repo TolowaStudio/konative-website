@@ -37,8 +37,6 @@ describe("submitForm", () => {
     delete process.env.TWENTY_INTAKE_WEBHOOK_URL;
     delete process.env.INQUIRY_WEBHOOK_URL;
     delete process.env.TWENTY_INTAKE_WEBHOOK_TOKEN;
-    delete process.env.CLOUDFLARE_ACCOUNT_ID;
-    delete process.env.CLOUDFLARE_EMAIL_API_TOKEN;
   });
 
   it("returns ok:true with an id when valid data is submitted", async () => {

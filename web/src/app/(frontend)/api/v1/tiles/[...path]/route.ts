@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { tilesUpstreamBase } from '@/lib/tiles/upstream'
 
-// Proxy R2 PMTiles to add CORS headers the bucket lacks.
-// The R2 bucket (konative-tiles) has no CORS policy, so direct browser
-// fetches fail with net::ERR_FAILED. Routing through this handler is
-// same-origin from the browser's perspective.
-
-const R2_BASE = 'https://pub-70584c42a8ad4fb1a38f5273a1665067.r2.dev'
+// Proxy remote PMTiles through the app origin so browsers avoid cross-origin fetch limits.
 
 export const dynamic = 'force-dynamic'
 
@@ -24,18 +20,21 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
+  const upstreamBase = tilesUpstreamBase()
+  if (!upstreamBase) {
+    return NextResponse.json({ error: 'tile upstream not configured (TILES_UPSTREAM_BASE)' }, { status: 503 })
+  }
+
   const { path } = await params
-  const r2Url = `${R2_BASE}/${path.join('/')}`
+  const upstreamUrl = `${upstreamBase}/${path.join('/')}`
 
   const upstream: HeadersInit = {}
   const range = req.headers.get('Range')
   if (range) upstream['Range'] = range
 
   try {
-    const r2 = await fetch(r2Url, {
+    const remote = await fetch(upstreamUrl, {
       headers: upstream,
-      // Cache upstream response in the Next.js data cache for 24 h.
-      // Tiles change only when the ETL runs (quarterly / on demand).
       next: { revalidate: 86400 },
     })
 
@@ -47,11 +46,11 @@ export async function GET(
     })
 
     for (const h of ['Content-Type', 'Content-Range', 'Content-Length', 'Accept-Ranges', 'ETag']) {
-      const v = r2.headers.get(h)
+      const v = remote.headers.get(h)
       if (v) out.set(h, v)
     }
 
-    return new NextResponse(r2.body, { status: r2.status, headers: out })
+    return new NextResponse(remote.body, { status: remote.status, headers: out })
   } catch {
     return NextResponse.json({ error: 'tile fetch failed' }, { status: 502 })
   }

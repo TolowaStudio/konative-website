@@ -1,5 +1,5 @@
 import {
-  CloudflareBindingUnavailableError,
+  DatabaseUnavailableError,
   queryTbcpAwards,
   isD1TbcpReady,
   readWithSupabaseFallback,
@@ -154,7 +154,7 @@ export async function getTbcpSummary(
       roundSplit,
     };
   } catch (error) {
-    if (error instanceof CloudflareBindingUnavailableError) throw error;
+    if (error instanceof DatabaseUnavailableError) throw error;
     // Fallback switched off and the primary DB is empty: surface, do not render "no data".
     if (error instanceof SupabaseFallbackDisabledError) throw error;
     // Supabase/network failure or unexpected data shape — degrade.

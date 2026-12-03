@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { assembleCAS, type EnvironmentalFlags } from '@/lib/availability-score'
 import {
-  CloudflareBindingUnavailableError,
   DatabaseUnavailableError,
   isD1QueueReady,
   logSupabaseFallbackError,
@@ -71,7 +70,7 @@ async function fetchQueueData(lat: number, lng: number): Promise<QueueSummary> {
   try {
     d1Ready = await isD1QueueReady()
   } catch (error) {
-    if (!(error instanceof DatabaseUnavailableError || error instanceof CloudflareBindingUnavailableError)) {
+    if (!(error instanceof DatabaseUnavailableError)) {
       throw error
     }
     primaryUnavailable = `primary database unavailable: ${error.message}`
