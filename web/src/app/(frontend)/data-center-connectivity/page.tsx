@@ -45,7 +45,7 @@ const FAQ_ITEMS = [
   {
     question: "What connectivity does Konative broker for data centers?",
     answer:
-      "Konative brokers the full network layer into and between data-center facilities: long-haul and metro transport, lit and dark fiber, 10G/100G/400G wavelengths, data-center interconnection (DCI), cross-connects and carrier-neutral colocation, cloud on-ramps (AWS Direct Connect, Azure ExpressRoute, Google Interconnect, Oracle FastConnect), diverse internet access, and managed security. All sourced through Avant's portfolio of 100+ suppliers.", // VERIFY: "100+" supplier count — verify current number at avant.com
+      "Konative brokers the full network layer into and between data-center facilities: long-haul and metro transport, lit and dark fiber, 10G/100G/400G wavelengths, data-center interconnection (DCI), cross-connects and carrier-neutral colocation, cloud on-ramps to the major public clouds, diverse internet access, and managed security. All sourced from a portfolio of 100+ suppliers.",
   },
   {
     question: "Why use a broker instead of going directly to a carrier?",
@@ -63,9 +63,9 @@ const FAQ_ITEMS = [
       "Konative starts with four inputs: (1) site address and development stage, (2) capacity profile — initial and ultimate bandwidth, transport, wavelength, and cloud requirements, (3) physical resilience requirements — carrier diversity, route diversity, building entrances, and failover assumptions, and (4) commercial milestones — ready-for-service date and contract structure preferences. From there we run the supplier market and return a normalized comparison.",
   },
   {
-    question: "What is Avant and why does it matter?",
+    question: "What does vendor-neutral mean and why does it matter?",
     answer:
-      "Avant is North America's largest technology services distributor. As an Avant sub-agent, Konative has access to Avant's portfolio of 100+ carriers and cloud providers, enabling us to compare real quotes from the whole market rather than the two or three suppliers any single agent typically carries.", // VERIFY: "100+" supplier count — verify current number at avant.com
+      "Konative is a vendor-neutral connectivity brokerage with access to 100+ carriers and cloud providers, enabling us to compare real quotes from the whole market rather than the two or three suppliers any single agent typically carries.",
   },
   {
     question: "Do you still help with powered land or site selection?",
@@ -316,7 +316,7 @@ export default function DataCenterConnectivityPage() {
       <JsonLd data={faqJsonLd} />
 
       <PitchLayout
-        eyebrow="Data Center Connectivity · Avant Partner"
+        eyebrow="Data Center Connectivity · Vendor-Neutral Brokerage"
         titleLines={[
           { text: "NEARBY FIBER IS NOT", tone: "white" },
           { text: "DELIVERABLE", tone: "rust" },
@@ -366,7 +366,7 @@ export default function DataCenterConnectivityPage() {
               {
                 num: "05",
                 title: "Cloud On-Ramps",
-                body: "Private, low-latency dedicated connections into AWS Direct Connect, Azure ExpressRoute, Google Cloud Interconnect, and Oracle FastConnect — off the public internet, with committed SLAs.",
+                body: "Private, low-latency dedicated connections into the major public clouds — off the public internet, with committed SLAs.",
               },
               {
                 num: "06",
@@ -419,7 +419,7 @@ export default function DataCenterConnectivityPage() {
           </div>
         </PitchSection>
 
-        {/* Section 3: Vendor-neutral + Avant + no cost */}
+        {/* Section 3: Vendor-neutral + no cost */}
         <PitchSection eyebrow="Why a Broker" heading="We work for you. Not the carrier.">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
             {[
@@ -430,8 +430,8 @@ export default function DataCenterConnectivityPage() {
               },
               {
                 num: "02",
-                title: "100+ suppliers via Avant", // VERIFY: "100+" supplier count — verify current number at avant.com
-                body: "As an Avant sub-agent, Konative accesses North America's largest technology services distributor portfolio. You get quotes from the whole market, normalized and compared, not just the two or three carriers any single agent typically carries.",
+                title: "Access to 100+ suppliers", // VERIFY: "100+" supplier count is unconfirmed; confirm the current number before relying on it
+                body: "Konative is vendor-neutral, with access to 100+ suppliers. You get quotes from the whole market, normalized and compared, not just the two or three carriers any single agent typically carries.",
               },
               {
                 num: "03",

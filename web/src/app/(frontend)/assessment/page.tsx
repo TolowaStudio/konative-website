@@ -4,7 +4,7 @@ const TOOL_URL = 'https://t4-infra-eval.vercel.app/'
 
 const criteria = [
   { label: 'Power availability', desc: 'Transmission access, substation proximity, available MW' },
-  { label: 'Fiber connectivity', desc: 'On-net, near-net, or off-net status and path options' },
+  { label: 'Fiber connectivity', desc: 'Fiber availability and path options' },
   { label: 'Site characteristics', desc: 'Acreage, zoning, topography, flood / environmental risk' },
   { label: 'Development readiness', desc: 'Entitlements, permitting timeline, utility interconnection status' },
   { label: 'Market positioning', desc: 'Demand signals, comparable transactions, buyer appetite by region' },

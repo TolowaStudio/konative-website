@@ -8,7 +8,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Konative | Internet & Network Connectivity Brokerage",
   description:
-    "Vendor-neutral connectivity brokerage for tribal enterprises, data centers, and infrastructure buyers — domestic and international, any market. Native-owned AVANT partner. Suppliers pay us.",
+    "Vendor-neutral connectivity brokerage for tribal enterprises, data centers, and infrastructure buyers — domestic and international, any market. Native-owned. Suppliers pay us.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Konative | Internet & Network Connectivity Brokerage",

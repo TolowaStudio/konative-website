@@ -7,7 +7,7 @@
 - **Secondary CTA:** Explore Tribal Enterprise
 
 ## Proof Points
-- **Supplier portfolio:** 100+ through Avant
+- **Supplier portfolio:** 100+
 - **Core specialties:** Tribal and rural enterprise; data-center connectivity
 - **Market coverage:** United States and Canada
 - **Buyer advisory cost:** $0 for supplier-compensated brokerage services
