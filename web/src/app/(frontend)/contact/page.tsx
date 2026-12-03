@@ -1,6 +1,6 @@
 "use client";
 
-import { analyticsEventForContactSubmit, dispatchKonativeAnalytics } from "@/lib/konativeWebAnalytics";
+import { dispatchContactSubmitAnalytics } from "@/lib/konativeWebAnalytics";
 import { mergeContactUrlParams } from "@/lib/forms/contactParams";
 import { bookingUrl } from "@/lib/booking";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
@@ -73,10 +73,9 @@ export default function ContactPage() {
 
       setFormState("success");
       form.reset();
-      const analytics = analyticsEventForContactSubmit(
+      dispatchContactSubmitAnalytics(
         typeof data.projectType === "string" ? data.projectType : projectType,
       );
-      dispatchKonativeAnalytics(analytics);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
       setFormState("error");

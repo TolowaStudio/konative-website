@@ -14,7 +14,7 @@
 // House rule: never silently swallow a failed submission. On error we show
 // the real error text plus a mailto fallback — no "?? 0", no empty catch.
 
-import { carrierCheckSnapshotAnalytics, dispatchKonativeAnalytics } from "@/lib/konativeWebAnalytics";
+import { dispatchCarrierCheckSubmitAnalytics } from "@/lib/konativeWebAnalytics";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { useState } from "react";
 
@@ -112,7 +112,7 @@ export default function CarrierCheckForm() {
       setFormState("success");
       form.reset();
       setNeeds([]);
-      dispatchKonativeAnalytics(carrierCheckSnapshotAnalytics());
+      dispatchCarrierCheckSubmitAnalytics();
     } catch (err) {
       setErrorMsg(
         err instanceof Error
