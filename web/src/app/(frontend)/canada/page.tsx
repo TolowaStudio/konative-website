@@ -22,7 +22,7 @@ const PROVINCES = [
       'New large-DC rate: ~13¢/kWh (H2 2026), ~2× current large-power rate',
       'Crypto rate adjusted to 19.5¢/kWh — separate tier from AI/DC',
       'Free-cooling viable 9+ months/yr in southern Quebec; 11+ months in north',
-      'Active operators: Vantage, Cologix, eStruxture, Microsoft, Equinix',
+      'Active operators: multiple hyperscale and colocation operators',
     ],
     advantage: 'Vast renewable supply (Hydro-Québec 36+ GW system), low long-run carbon, mature operator base. Best-in-class cooling economics outside Nordic Europe.',
     risk: 'Allocation framework still settling. Quebec government runs a competitive process; not all MW will clear market price.',
@@ -54,7 +54,7 @@ const PROVINCES = [
       'Calgary metro is the gravity center; Edmonton corridor expanding',
       'Alberta\'s low effective generation cost makes BYOP economics workable',
     ],
-    advantage: 'Fastest path from LOI to powered land in Canada — if you bring your own generation. Existing operator footprint (eStruxture, Cologix Calgary, Compass plans).',
+    advantage: 'Fastest path from LOI to powered land in Canada — if you bring your own generation. Existing operator footprint (colocation operators and announced campus plans).',
     risk: 'Provincial carbon policy and TIER framework apply to behind-the-meter gas at scale. Site water access is a real diligence item — Alberta is dry.',
   },
   {

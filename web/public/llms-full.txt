@@ -1,7 +1,7 @@
 # Konative — Full Reference
 
-> Konative (konative.com) is a Native-owned, vendor-neutral connectivity brokerage — an Avant
-> sub-agent — for data centers under construction and Tribal enterprises, domestic and international, any market.
+> Konative (konative.com) is a Native-owned, vendor-neutral connectivity brokerage with access to 100+ suppliers —
+> for data centers under construction and Tribal enterprises, domestic and international, any market.
 > Core claim: nearby fiber is not deliverable fiber. Primary offer is a one-page site-specific
 > Market Connectivity Brief. Suppliers pay Konative's fee; buyers pay nothing. The TBCP/NEGP
 > funding navigator is a free reference, separate from brokerage — federal money never flows through Konative.
@@ -9,9 +9,9 @@
 ## Services brokered
 
 Dedicated internet access (DIA), lit and dark fiber, middle-mile and last-mile transport,
-SD-WAN and managed network, UCaaS and hosted voice, cloud connectivity (AWS Direct Connect,
-Azure ExpressRoute, Google Cloud Interconnect), managed security and SASE, mobility and fixed
-wireless, and colocation access — sourced through Avant's portfolio of 100+ suppliers.
+SD-WAN and managed network, UCaaS and hosted voice, cloud connectivity to the major public clouds,
+managed security and SASE, mobility and fixed
+wireless, and colocation access — sourced from a portfolio of 100+ suppliers.
 
 Buyer segments (priority): data-center operators and developers mid-build; Tribal gaming and
 multi-site enterprise ops; Tribal governments, healthcare, and education with a commercial

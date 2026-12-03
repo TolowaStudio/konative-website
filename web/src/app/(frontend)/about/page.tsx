@@ -17,12 +17,12 @@ const DISPLAY = "'Barlow Condensed', sans-serif";
 export const metadata: Metadata = {
   title: "About — Native-Owned Connectivity Brokerage | Konative",
   description:
-    "One sourcing desk for Tribal enterprises and data-center builds. Konative is founded and majority-owned by Jeramey James, Tolowa Dee-ni' Nation — a Native-owned AVANT connectivity brokerage with written sovereignty commitments.",
+    "One sourcing desk for Tribal enterprises and data-center builds. Konative is founded and majority-owned by Jeramey James, Tolowa Dee-ni' Nation — a Native-owned connectivity brokerage with written sovereignty commitments.",
   alternates: { canonical: "/about" },
   openGraph: {
     title: "About Konative — One Desk, Two Rooms",
     description:
-      "Native-owned AVANT desk for Tribal enterprises and data-center builds — published benchmarks and a written sovereignty commitment.",
+      "Native-owned desk for Tribal enterprises and data-center builds — published benchmarks and a written sovereignty commitment.",
     url: `${SITE_URL}/about`,
     type: "profile",
     images: [siteOpenGraphImage()],
@@ -112,7 +112,7 @@ export default function AboutPage() {
           </h1>
           <p style={{ fontFamily: "Inter, sans-serif", fontSize: 18, lineHeight: 1.7, color: "rgba(255,255,255,0.72)", maxWidth: 680, margin: 0 }}>
             Konative is founded and majority-owned by Jeramey James, an enrolled citizen of the
-            Tolowa Dee-ni&apos; Nation — a Native-owned AVANT desk built to sit in both rooms,
+            Tolowa Dee-ni&apos; Nation — a Native-owned desk built to sit in both rooms,
             with published benchmarks and a written sovereignty commitment.
           </p>
         </div>

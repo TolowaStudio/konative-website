@@ -34,7 +34,7 @@ export const organizationSchema: JsonLdObject = {
   url: SITE_URL,
   logo: `${SITE_URL}/og-image.png`,
   description:
-    "Konative is a Native-owned, vendor-neutral connectivity brokerage — an Avant sub-agent — for data centers under construction and Tribal enterprises across North America. Nearby fiber is not deliverable fiber. Suppliers pay; buyers get site-specific market briefs.",
+    "Konative is a Native-owned, vendor-neutral connectivity brokerage with access to 100+ suppliers, serving data centers under construction and Tribal enterprises across North America. Nearby fiber is not deliverable fiber. Suppliers pay; buyers get site-specific market briefs.",
   founder: [
     { "@type": "Person", name: "Jeramey James" },
     { "@type": "Person", name: "Scott Swartzbaugh" },

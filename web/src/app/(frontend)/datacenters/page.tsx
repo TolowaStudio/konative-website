@@ -7,7 +7,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Datacenter Connectivity | Konative",
   description:
-    "Connectivity advisory for greenfield datacenter developers, hyperscalers, and AI compute operators. Dark fiber, DIA, colocation uplinks, and signal intelligence via Avant's supplier network.",
+    "Connectivity advisory for greenfield datacenter developers, hyperscalers, and AI compute operators. Dark fiber, DIA, colocation uplinks, and signal intelligence from a vendor-neutral supplier network.",
   openGraph: {
     title: "Datacenter Connectivity Intelligence | Konative",
     description:
@@ -32,15 +32,12 @@ const signals = [
 ];
 
 const suppliers = [
-  "Zayo",
-  "Lumen",
-  "Arelion",
-  "Uniti",
-  "FiberLight",
-  "Crown Castle",
-  "Cogent",
-  "Equinix",
-  "200+ more via Avant",
+  "Long-haul fiber carriers",
+  "Metro fiber carriers",
+  "Dark fiber providers",
+  "Internet backbone providers",
+  "Carrier-neutral colocation operators",
+  "100+ suppliers in total",
 ];
 
 export default function DatacentersPage() {
@@ -102,7 +99,7 @@ export default function DatacentersPage() {
 
       <PitchSection eyebrow="Supplier Depth" heading="Every carrier. One advisor.">
         <p style={{ fontFamily: "Inter, sans-serif", color: "#6B7280", lineHeight: 1.75, fontSize: 16, maxWidth: 720, margin: "0 0 32px" }}>
-          As an Avant Trusted Advisor, Konative can source across a broad supplier ecosystem while staying vendor-neutral. The buyer gets one accountable point of contact, market pricing, and a managed path from analysis to installation.
+          As a vendor-neutral advisor, Konative can source across a broad supplier ecosystem while staying vendor-neutral. The buyer gets one accountable point of contact, market pricing, and a managed path from analysis to installation.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {suppliers.map((supplier, i) => (

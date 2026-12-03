@@ -43,7 +43,7 @@ const FAQ_ITEMS = [
   {
     question: "What services does Konative broker for Tribal enterprises?",
     answer:
-      "Konative brokers the full enterprise connectivity stack for Tribal organizations: dedicated internet access (DIA), SD-WAN, lit and dark fiber, middle-mile and last-mile transport, UCaaS and hosted voice, cloud connectivity (AWS Direct Connect, Azure ExpressRoute, Google Interconnect), managed security and SASE, mobility and fixed wireless, and colocation access. All sourced through Avant's portfolio of 100+ suppliers across the US and Canada.", // VERIFY: \"100+\" supplier count — verify current number at avant.com
+      "Konative brokers the full enterprise connectivity stack for Tribal organizations: dedicated internet access (DIA), SD-WAN, lit and dark fiber, middle-mile and last-mile transport, UCaaS and hosted voice, cloud connectivity to the major public clouds, managed security and SASE, mobility and fixed wireless, and colocation access. All sourced from a portfolio of 100+ suppliers across the US and Canada.",
   },
   {
     question: "What is the NTIA Tribal Broadband Connectivity Program (TBCP)?",
@@ -66,9 +66,9 @@ const FAQ_ITEMS = [
       "Konative serves Tribal gaming enterprises, Tribal governments and councils, Tribal economic development corporations (EDCs), Tribal healthcare systems, Tribal education departments, Tribal public safety and emergency management, and Tribal broadband authorities across the United States and Canada.",
   },
   {
-    question: "What is Avant and why does it matter for Tribal connectivity?",
+    question: "What does vendor-neutral mean for Tribal connectivity?",
     answer:
-      "Avant is North America's largest technology services distributor. As an Avant sub-agent, Konative has access to Avant's portfolio of 100+ carriers and cloud providers across North America. That means Tribal buyers get quotes from the whole market — not just the two or three suppliers that happen to knock on the door — normalized and compared by an advisor who works for the Tribe, not the carrier.", // VERIFY: \"100+\" supplier count — verify current number at avant.com
+      "Konative is a vendor-neutral connectivity brokerage with access to 100+ carriers and cloud providers across North America. That means Tribal buyers get quotes from the whole market — not just the two or three suppliers that happen to knock on the door — normalized and compared by an advisor who works for the Tribe, not the carrier.",
   },
   {
     question: "How do I get started with Konative for a Tribal connectivity project?",
@@ -196,7 +196,7 @@ export default function TribalPage() {
       <JsonLd data={faqJsonLd} />
 
       <PitchLayout
-        eyebrow="Tribal Enterprise Connectivity · Native-Owned · Avant Partner"
+        eyebrow="Tribal Enterprise Connectivity · Native-Owned · Vendor-Neutral"
         titleLines={[
           { text: "KEEP UPTIME.", tone: "white" },
           { text: "MAKE CARRIERS", tone: "dim" },
@@ -335,7 +335,7 @@ export default function TribalPage() {
               {
                 num: "04",
                 title: "Cloud Connectivity",
-                body: "Private, low-latency connections into AWS Direct Connect, Azure ExpressRoute, and Google Cloud Interconnect for Tribal health records, finance systems, and enterprise workloads requiring consistent, compliant cloud access.",
+                body: "Private, low-latency connections into the major public clouds for Tribal health records, finance systems, and enterprise workloads requiring consistent, compliant cloud access.",
               },
               {
                 num: "05",
@@ -367,7 +367,7 @@ export default function TribalPage() {
           </div>
         </PitchSection>
 
-        {/* Section 2: Why Konative — vendor-neutral + Avant + sovereignty-aware + no cost */}
+        {/* Section 2: Why Konative — vendor-neutral + sovereignty-aware + no cost */}
         <PitchSection eyebrow="Why Konative" heading="We work for the Tribe. Not the carrier." background="#F9FAFB">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
             {[
@@ -378,8 +378,8 @@ export default function TribalPage() {
               },
               {
                 num: "02",
-                title: "100+ suppliers via Avant", // VERIFY: \"100+\" supplier count — verify current number at avant.com
-                body: "As an Avant sub-agent, Konative accesses North America's largest technology services distributor portfolio — 100+ carriers, cloud providers, and managed service vendors across the US and Canada.",
+                title: "Access to 100+ suppliers",
+                body: "Konative is vendor-neutral, with access to 100+ carriers, cloud providers, and managed service vendors across the US and Canada.",
               },
               {
                 num: "03",

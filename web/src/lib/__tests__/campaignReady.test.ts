@@ -216,3 +216,31 @@ describe("TS-4371 site fixes", () => {
     expect(readFileSync(resolve(webRoot, "src/components/forms/ContactHoneypot.tsx"), "utf8")).not.toMatch(/Mesh ledger/i);
   });
 });
+
+describe("KON-40 no Avant or supplier names on public surfaces", () => {
+  // Avant's agreement needs written approval before its name or marks are used,
+  // and each supplier's approval before theirs. Restore a line only with that
+  // approval on file. Internal docs, admin pages and code identifiers are out of scope.
+  const BANNED =
+    /\bavant\b|\bDirect Connect\b|ExpressRoute|FastConnect|Google (Cloud )?Interconnect|Equinix|Cologix|\bZayo\b|\bLumen\b|Arelion|\bUniti\b|FiberLight|Crown Castle|\bCogent\b|Megaport|PacketFabric|Console Connect/i;
+
+  function publicSources(): string[] {
+    const roots = ["src/app", "src/components", "src/content"].map((r) => resolve(webRoot, r));
+    const files = roots.flatMap((r) => walkSourceFiles(r));
+    return files.filter(
+      (f) => !/[\\/](api|admin)[\\/]/.test(f) && !/\.(test|spec)\./.test(f),
+    );
+  }
+
+  it("page, component and content source names neither Avant nor a supplier", () => {
+    for (const file of publicSources()) {
+      expect(readFileSync(file, "utf8"), file).not.toMatch(BANNED);
+    }
+  });
+
+  it("llms files and seo content name neither Avant nor a supplier", () => {
+    for (const path of ["public/llms.txt", "public/llms-full.txt", "content/seo.md", "content/home.md"]) {
+      expect(readFileSync(resolve(webRoot, path), "utf8"), path).not.toMatch(BANNED);
+    }
+  });
+});
