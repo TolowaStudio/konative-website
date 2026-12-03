@@ -430,7 +430,7 @@ export default function DataCenterConnectivityPage() {
               },
               {
                 num: "02",
-                title: "Access to 100+ suppliers",
+                title: "Access to 100+ suppliers", // VERIFY: "100+" supplier count is unconfirmed; confirm the current number before relying on it
                 body: "Konative is vendor-neutral, with access to 100+ suppliers. You get quotes from the whole market, normalized and compared, not just the two or three carriers any single agent typically carries.",
               },
               {

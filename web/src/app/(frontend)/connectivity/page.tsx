@@ -226,7 +226,7 @@ export default function ConnectivityPage() {
           { text: "ONE BROKER.", tone: "white" },
           { text: "EVERY NETWORK.", tone: "rust" },
         ]}
-        subhead="Konative is a vendor-neutral connectivity broker — that sources, designs, and manages internet, fiber, transport, cloud on-ramps, colocation, and interconnection from 100+ suppliers across the United States and Canada. We work for you, not the carrier, and because suppliers pay our fee, it costs you nothing."
+        subhead="Konative is a vendor-neutral connectivity broker that sources, designs, and manages internet, fiber, transport, cloud on-ramps, colocation, and interconnection from 100+ suppliers across the United States and Canada. We work for you, not the carrier, and because suppliers pay our fee, it costs you nothing."
         primaryCta={{ label: "Book a Discovery Call →", href: "/call" }}
         secondaryCta={{ label: "Contact Us →", href: "/contact" }}
         heroImage={{
@@ -267,7 +267,7 @@ export default function ConnectivityPage() {
               },
               {
                 num: "02",
-                title: "Access to 100+ suppliers",
+                title: "Access to 100+ suppliers", // VERIFY: "100+" supplier count is unconfirmed; confirm the current number before relying on it
                 body: "Konative is vendor-neutral, with access to 100+ suppliers. You get quotes from the whole market, normalized and compared.",
               },
               {

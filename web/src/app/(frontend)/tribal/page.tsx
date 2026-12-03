@@ -378,7 +378,7 @@ export default function TribalPage() {
               },
               {
                 num: "02",
-                title: "Access to 100+ suppliers",
+                title: "Access to 100+ suppliers", // VERIFY: "100+" supplier count is unconfirmed; confirm the current number before relying on it
                 body: "Konative is vendor-neutral, with access to 100+ carriers, cloud providers, and managed service vendors across the US and Canada.",
               },
               {

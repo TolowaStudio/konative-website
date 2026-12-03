@@ -243,4 +243,35 @@ describe("KON-40 no Avant or supplier names on public surfaces", () => {
       expect(readFileSync(resolve(webRoot, path), "utf8"), path).not.toMatch(BANNED);
     }
   });
+
+  // G3: no on-net claims or Konative service prices on public pages. Market data
+  // (construction cost medians, land lease ranges) is not a Konative price, so the
+  // price check is limited to connectivity-brokerage surfaces and llms files.
+  const ON_NET = /\bon[- ]net\b|\bwe own (the |a )?(fiber|network)\b/i;
+  const SERVICE_PRICE =
+    /\$\s?\d[\d,.]*\s?k?\s?(\/|per\s)\s?(mo\b|month|mbps|gbps|circuit)|\bstarting (at|from) \$|\bMRC\b/i;
+
+  it("G3: no on-net claims on public surfaces", () => {
+    for (const file of publicSources()) {
+      expect(readFileSync(file, "utf8"), file).not.toMatch(ON_NET);
+    }
+    for (const path of ["public/llms.txt", "public/llms-full.txt", "content/seo.md", "content/home.md"]) {
+      expect(readFileSync(resolve(webRoot, path), "utf8"), path).not.toMatch(ON_NET);
+    }
+  });
+
+  it("G3: no connectivity service prices on brokerage pages or llms files", () => {
+    const files = [
+      "src/app/(frontend)/connectivity/page.tsx",
+      "src/app/(frontend)/data-center-connectivity/page.tsx",
+      "src/app/(frontend)/tribal/page.tsx",
+      "src/app/(frontend)/answers/page.tsx",
+      "src/content/homeConnectivity.ts",
+      "public/llms.txt",
+      "public/llms-full.txt",
+    ];
+    for (const path of files) {
+      expect(readFileSync(resolve(webRoot, path), "utf8"), path).not.toMatch(SERVICE_PRICE);
+    }
+  });
 });
