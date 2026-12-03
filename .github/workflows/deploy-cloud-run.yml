@@ -1,6 +1,6 @@
 name: Deploy to Cloud Run (staging)
 
-# Parallel to the Cloudflare Worker deploy — does NOT cut over DNS.
+# Production path for konative.com — does not cut over DNS by itself.
 # Requires GCP landing zone: scripts/gcp-provision-konative.sh
 
 on:
