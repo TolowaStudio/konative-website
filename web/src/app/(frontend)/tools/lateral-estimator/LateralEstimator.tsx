@@ -11,9 +11,10 @@
 
 import { bookingUrl } from "@/lib/booking";
 import {
-  ESTIMATOR_USE_SESSION_KEY,
-  dispatchKonativeAnalytics,
-  estimatorUseProperties,
+  dispatchEstimatorUseAnalytics,
+  markSessionEstimatorUseSent,
+  sessionEstimatorUseWasSent,
+  shouldEmitEstimatorUse,
 } from "@/lib/konativeWebAnalytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -187,17 +188,21 @@ export default function LateralEstimator() {
   }, [distanceValue, distanceUnit, constructionType, terrain, diversity]);
 
   useEffect(() => {
-    if (!result.valid || !estimatorTouched.current || estimatorUseSent.current) return;
-    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(ESTIMATOR_USE_SESSION_KEY) === "1") {
+    const sessionAlreadyUsed = sessionEstimatorUseWasSent();
+    if (sessionAlreadyUsed) {
       estimatorUseSent.current = true;
       return;
     }
-    estimatorUseSent.current = true;
-    sessionStorage.setItem(ESTIMATOR_USE_SESSION_KEY, "1");
-    dispatchKonativeAnalytics({
-      event: "estimator_use",
-      properties: estimatorUseProperties({ constructionType, terrain, diversity }),
+    const ok = shouldEmitEstimatorUse({
+      valid: result.valid,
+      touched: estimatorTouched.current,
+      inMemorySent: estimatorUseSent.current,
+      sessionAlreadyUsed,
     });
+    if (!ok) return;
+    estimatorUseSent.current = true;
+    markSessionEstimatorUseSent();
+    dispatchEstimatorUseAnalytics({ constructionType, terrain, diversity });
   }, [result.valid, constructionType, terrain, diversity]);
 
   return (

@@ -10,6 +10,8 @@ const SNAPSHOT_CONTACT_PROJECT_TYPES = new Set([
 
 export type KonativeWebAnalyticsEvent = 'snapshot_request' | 'demo_request' | 'booking' | 'estimator_use';
 
+const CONTACT_DEMO_REQUEST = { event: 'demo_request' as const, properties: { form: 'contact', page: 'contact' } };
+
 export function analyticsEventForContactSubmit(projectType: string | undefined): {
   event: 'snapshot_request' | 'demo_request';
   properties: Record<string, string>;
@@ -29,7 +31,29 @@ export function analyticsEventForContactSubmit(projectType: string | undefined):
       properties: { form: 'contact', snapshot_kind: snapshotKind, project_type: pt },
     };
   }
-  return { event: 'demo_request', properties: { form: 'contact', page: 'contact' } };
+  return CONTACT_DEMO_REQUEST;
+}
+
+/** Snapshot-intent contact submits keep `demo_request` and add `snapshot_request` (KON-44). */
+export function contactSubmitAnalyticsEvents(projectType: string | undefined): Array<{
+  event: KonativeWebAnalyticsEvent;
+  properties: Record<string, string>;
+}> {
+  const primary = analyticsEventForContactSubmit(projectType);
+  if (primary.event === 'snapshot_request') {
+    return [CONTACT_DEMO_REQUEST, primary];
+  }
+  return [primary];
+}
+
+export function dispatchContactSubmitAnalytics(projectType: string | undefined) {
+  for (const detail of contactSubmitAnalyticsEvents(projectType)) {
+    dispatchKonativeAnalytics(detail);
+  }
+}
+
+export function dispatchCarrierCheckSubmitAnalytics() {
+  dispatchKonativeAnalytics(carrierCheckSnapshotAnalytics());
 }
 
 export function carrierCheckSnapshotAnalytics(): {
@@ -58,6 +82,47 @@ export function estimatorUseProperties(input: {
 export function dispatchKonativeAnalytics(detail: { event: string; properties?: Record<string, string> }) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('tolowa:analytics', { detail }));
+}
+
+export function sessionEstimatorUseWasSent(): boolean {
+  try {
+    if (typeof sessionStorage === 'undefined') return false;
+    return sessionStorage.getItem(ESTIMATOR_USE_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markSessionEstimatorUseSent(): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(ESTIMATOR_USE_SESSION_KEY, '1');
+  } catch {
+    // Privacy modes may block storage; in-memory guard still applies.
+  }
+}
+
+export function shouldEmitEstimatorUse(input: {
+  valid: boolean;
+  touched: boolean;
+  inMemorySent: boolean;
+  sessionAlreadyUsed: boolean;
+}): boolean {
+  if (!input.valid || !input.touched || input.inMemorySent || input.sessionAlreadyUsed) {
+    return false;
+  }
+  return true;
+}
+
+export function dispatchEstimatorUseAnalytics(input: {
+  constructionType: string;
+  terrain: string;
+  diversity: string;
+}) {
+  dispatchKonativeAnalytics({
+    event: 'estimator_use',
+    properties: estimatorUseProperties(input),
+  });
 }
 
 type CalEmbed = ((...args: unknown[]) => void) & { loaded?: boolean };
