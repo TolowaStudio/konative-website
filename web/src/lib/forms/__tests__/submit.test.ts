@@ -18,7 +18,7 @@ vi.mock("@/sanity/writeClient", () => ({
 const mockFetch = vi.fn().mockResolvedValue({ ok: true, text: async () => "" });
 vi.stubGlobal("fetch", mockFetch);
 
-const { submitForm } = await import("@/lib/forms/submit");
+const { submitForm, crmRouting } = await import("@/lib/forms/submit");
 
 const testSchema = z.object({
   name: z.string().min(1),
@@ -267,5 +267,23 @@ describe("contactSchema campaign metadata", () => {
       expect(parsed.data.context).toBe("tbcp3-negp-scope-builder");
       expect(parsed.data.scopeAnswers?.[0]?.id).toBe("locations");
     }
+  });
+});
+
+describe("crmRouting (K-E6 channel partner)", () => {
+  it("routes partnership project type to channel-partner-desk", () => {
+    expect(crmRouting({ projectType: "partnership" })).toEqual({
+      owner: "channel-partner-desk",
+      skipAutomation: false,
+      reason: "partnership-inquiry",
+    });
+  });
+
+  it("still prioritizes funding-field routing to Jake (G7)", () => {
+    expect(crmRouting({ projectType: "partnership", fundingProgram: "BEAD" })).toEqual({
+      owner: "jake",
+      skipAutomation: true,
+      reason: "funding-field-filled",
+    });
   });
 });

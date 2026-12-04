@@ -69,9 +69,14 @@ export const DEFAULT_CRM_OWNER = "default";
 
 export function crmRouting(data: Record<string, unknown>): { owner: string; skipAutomation: boolean; reason: string | null } {
   const funding = typeof data.fundingProgram === "string" ? data.fundingProgram.trim() : "";
-  return funding
-    ? { owner: "jake", skipAutomation: true, reason: "funding-field-filled" }
-    : { owner: DEFAULT_CRM_OWNER, skipAutomation: false, reason: null };
+  if (funding) {
+    return { owner: "jake", skipAutomation: true, reason: "funding-field-filled" };
+  }
+  const projectType = typeof data.projectType === "string" ? data.projectType.trim() : "";
+  if (projectType === "partnership") {
+    return { owner: "channel-partner-desk", skipAutomation: false, reason: "partnership-inquiry" };
+  }
+  return { owner: DEFAULT_CRM_OWNER, skipAutomation: false, reason: null };
 }
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
