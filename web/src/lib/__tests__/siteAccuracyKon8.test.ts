@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { stillOpenTbcpNegpCopy } from "@/lib/qa/campaignPublicCopy";
 
 /**
  * KON-8: site accuracy guards. TBCP Round 3 and NEGP closed November 17, 2026,
@@ -9,6 +10,19 @@ import { describe, expect, it } from "vitest";
  */
 const webRoot = process.cwd();
 const read = (rel: string) => readFileSync(resolve(webRoot, rel), "utf8");
+
+function publicSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry === "__tests__" || entry === "api" || entry === "admin") continue;
+      publicSourceFiles(full, out);
+    } else if (/\.(tsx|ts)$/.test(entry)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
 
 const PUBLIC_PAGES = [
   "src/app/(frontend)/HomePage.tsx",
@@ -40,5 +54,54 @@ describe("site accuracy (KON-8)", () => {
     const body = read("scripts/seed-tribal-projects.ts").replace(/^\/\*\*[\s\S]*?\*\//, "");
     expect(body).not.toMatch(/\bNotion\b/i);
     expect(body).not.toMatch(/Konative path to/i);
+  });
+
+  describe("acceptance items fixed by earlier PRs stay fixed", () => {
+    it("footer names the legal entity Tolowa Pacific LLC, never Total Pacific", () => {
+      const footer = read("src/components/Footer.tsx");
+      expect(footer).toMatch(/a trade name of Tolowa Pacific LLC/);
+      for (const file of publicSourceFiles(resolve(webRoot, "src"))) {
+        expect(readFileSync(file, "utf8"), file).not.toMatch(/Total Pacific/i);
+      }
+    });
+
+    it("homepage shows no internal pipeline metrics (164 proposed / 17 award-matched / 60 gaming)", () => {
+      const home = read("src/app/(frontend)/HomePage.tsx");
+      expect(home).not.toMatch(/\b164\b|award-matched|GTM engine|\b60 gaming/i);
+    });
+
+    it("/contact shows no internal 'Mesh ledger slot' label", () => {
+      expect(read("src/app/(frontend)/contact/page.tsx")).not.toMatch(/Mesh ledger/i);
+      expect(read("src/components/forms/ContactHoneypot.tsx")).not.toMatch(/Mesh ledger/i);
+    });
+
+    it("news is labelled as a paused archive in the page and the footer", () => {
+      const news = read("src/app/(frontend)/news/page.tsx");
+      expect(news).toMatch(/News Archive · Feed Paused/);
+      expect(news).toMatch(/feed is paused/i);
+      expect(read("src/components/Footer.tsx")).toMatch(/\["News Archive", "\/news"\]/);
+    });
+
+    it("footer has no broken #team anchor", () => {
+      expect(read("src/components/Footer.tsx")).not.toMatch(/#team\b/);
+    });
+
+    it("llms files and the funding navigator say TBCP 3 / NEGP closed Nov 17, 2026", () => {
+      for (const rel of [
+        "public/llms.txt",
+        "public/llms-full.txt",
+        "src/app/(frontend)/tribal/funding-navigator/page.tsx",
+      ]) {
+        const contents = read(rel);
+        expect(contents, rel).toMatch(/closed (?:Nov(?:ember|\.)? 17|November 17)/i);
+        expect(contents, rel).not.toMatch(stillOpenTbcpNegpCopy);
+      }
+    });
+
+    it("no public page describes TBCP 3 / NEGP as still open", () => {
+      for (const file of publicSourceFiles(resolve(webRoot, "src/app/(frontend)"))) {
+        expect(readFileSync(file, "utf8"), file).not.toMatch(stillOpenTbcpNegpCopy);
+      }
+    });
   });
 });
