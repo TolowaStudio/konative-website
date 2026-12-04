@@ -10,6 +10,10 @@ import {
 const repoRoot = resolve(__dirname, '../../../..');
 const webRoot = resolve(repoRoot, 'web');
 const deployWorkflow = resolve(repoRoot, '.github/workflows/deploy-cloud-run.yml');
+const deployReadinessChecklist = resolve(
+  repoRoot,
+  'web/docs/deploy-readiness-checklist.md',
+);
 
 function walkSourceFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -27,6 +31,12 @@ function walkSourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 describe('PostHog konative-web project (KON-43)', () => {
+  it('documents konative-web GSM secret in deploy readiness checklist', () => {
+    const checklist = readFileSync(deployReadinessChecklist, 'utf8');
+    expect(checklist).toContain(`\`${KONATIVE_WEB_POSTHOG_GSM_SECRET}\``);
+    expect(checklist).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
+  });
+
   it('loads the konative-web public token from GSM at deploy build, not the shared tolowa-web secret', () => {
     const workflow = readFileSync(deployWorkflow, 'utf8');
     expect(workflow).toContain(`tolowa-studio/${KONATIVE_WEB_POSTHOG_GSM_SECRET}`);

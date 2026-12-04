@@ -115,6 +115,9 @@ Repository variables:
   GCP_WORKLOAD_IDENTITY_PROVIDER=${WIF_PROVIDER}
   GCP_SERVICE_ACCOUNT=${DEPLOYER_SA}
 
+GCP Secret Manager (build-time PostHog ingest — konative-web project, not posthog-public-project-token):
+  posthog-konative-web-project-token
+
 Repository secrets (already used by Cloudflare deploy; reuse for Cloud Run build args):
   NEXT_PUBLIC_SITE_URL
   NEXT_PUBLIC_SANITY_PROJECT_ID
