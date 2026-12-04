@@ -311,9 +311,9 @@ export default function TribalPage() {
             Tribal enterprises — gaming, government, healthcare, education, and public safety — need the same
             carrier-grade connectivity as any enterprise, plus an advisor who understands sovereignty, federal
             funding programs, and right-of-way on Tribal lands. Konative brokers the full stack. If your nation
-            is applying for <Link href="/ntia" style={{ color: RED, textDecoration: "underline" }}>NTIA TBCP Round 3 funding</Link>,
-            engaging on the operational connectivity layer before award — not after — is what makes funded
-            infrastructure usable on day one.
+            has a pending <Link href="/ntia" style={{ color: RED, textDecoration: "underline" }}>NTIA TBCP Round 3 or NEGP application</Link>{" "}
+            (both closed November 17, 2026), planning the operating connectivity before the award arrives — not
+            after — is what makes funded infrastructure usable on day one.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
             {[
@@ -430,9 +430,9 @@ export default function TribalPage() {
               <div style={proofNumStyle}>01</div>
               <h3 style={proofTitleStyle}>TBCP 3 / NEGP Help</h3>
               <p style={proofDescStyle}>
-                The 2026 Tribal Broadband Connectivity Program Round 3 and Native Entities Grant Program window
-                creates a new planning lane for Tribal broadband teams. Konative helps turn funding context into
-                carrier-ready connectivity scopes, supplier comparisons, and procurement next steps.
+                Tribal Broadband Connectivity Program Round 3 and Native Entities Grant Program applications closed
+                November 17, 2026, and NTIA expects rolling awards from Spring 2027. Konative helps applicants turn a
+                pending award into carrier-ready connectivity scopes, supplier comparisons, and procurement next steps.
               </p>
               <Link href="/tribal/grants" style={proofCtaStyle}>
                 Plan Around TBCP 3 →

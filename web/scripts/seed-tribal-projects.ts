@@ -384,7 +384,7 @@ const TRIBAL_PROJECTS: TribalSeed[] = [
     landType: 'on-reservation',
     opportunityClass: 'context',
     partnerStructure: 'Internal task force (9 members); led by Sec. of Natural Resources Christina Justice',
-    summary: 'EO signed Feb 24 2026. Task force report due June 30 2026. Internal study, no commercial partner yet — but the Notion access notes named Todd Gord (Cherokee Nation) as the Konative path to Stitt.',
+    summary: 'EO signed Feb 24 2026. Task force report due June 30 2026. Internal tribal study; no commercial partner announced.',
     voteOrDate: 'EO signed Feb 24 2026; report due June 30 2026',
     sources: [
       'https://www.cherokee.org/media/vejlwntl/eo2026-02-cthdatacenters20260224.pdf',
