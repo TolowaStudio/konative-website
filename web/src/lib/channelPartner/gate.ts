@@ -38,9 +38,12 @@ export function decideChannelPartnerAutomation(
   if (!deps.k14Unblocked) return { proceed: false, reason: "held-until-k-14" };
 
   const entryReady = isPilotPartnerProductionReady(args.partnerKey);
-  const partner = args.partnerKey.trim().toLowerCase();
-  if (partner === "fiberunity" && !entryReady) {
-    return { proceed: false, reason: "fiberunity-g10-not-settled" };
+  if (!entryReady) {
+    const partner = args.partnerKey.trim().toLowerCase();
+    if (partner === "fiberunity") {
+      return { proceed: false, reason: "fiberunity-g10-not-settled" };
+    }
+    return { proceed: false, reason: "partner-g10-not-settled" };
   }
 
   const registration = evaluateDealRegistrationReady({ terms: args.terms, pathfinder: args.pathfinder });

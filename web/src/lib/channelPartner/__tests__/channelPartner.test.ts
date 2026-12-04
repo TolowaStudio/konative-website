@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 
 import {
@@ -105,10 +106,36 @@ describe("K-E6 automation gate (G1, K-14)", () => {
     expect(decision.proceed).toBe(false);
     if (!decision.proceed) expect(decision.reason).toBe("held-until-k-14");
   });
+
+  it("blocks FiberUnity when flags are on but G10 is not settled", () => {
+    const decision = decideChannelPartnerAutomation(
+      {
+        partnerKey: "fiberunity",
+        terms: validTerms(),
+        pathfinder: validPathfinder(),
+      },
+      { autoRegisterEnabled: true, k14Unblocked: true },
+    );
+    expect(decision.proceed).toBe(false);
+    if (!decision.proceed) expect(decision.reason).toBe("fiberunity-g10-not-settled");
+  });
+
+  it("blocks unknown partners not in the registry when flags are on (G10 fail-closed)", () => {
+    const decision = decideChannelPartnerAutomation(
+      {
+        partnerKey: "acme-fiber",
+        terms: validTerms({ partnerKey: "acme-fiber" }),
+        pathfinder: validPathfinder(),
+      },
+      { autoRegisterEnabled: true, k14Unblocked: true },
+    );
+    expect(decision.proceed).toBe(false);
+    if (!decision.proceed) expect(decision.reason).toBe("partner-g10-not-settled");
+  });
 });
 
 describe("K-E6 deal-engine docs (G4)", () => {
-  const repoRoot = resolve(process.cwd(), "..");
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
   it("keeps version stamps aligned with code", () => {
     const termsDoc = readFileSync(
