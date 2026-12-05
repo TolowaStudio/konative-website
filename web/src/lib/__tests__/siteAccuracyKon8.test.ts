@@ -103,5 +103,11 @@ describe("site accuracy (KON-8)", () => {
         expect(readFileSync(file, "utf8"), file).not.toMatch(stillOpenTbcpNegpCopy);
       }
     });
+
+    it("connectivity page defaults describe TBCP 3 / NEGP as closed, not open for applications", () => {
+      const homeConnectivity = read("src/content/homeConnectivity.ts");
+      expect(homeConnectivity).toMatch(/closed Nov 17, 2026/i);
+      expect(homeConnectivity).not.toMatch(/applications are due/i);
+    });
   });
 });
