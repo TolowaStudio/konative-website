@@ -105,6 +105,15 @@ for NAME in "${SECRETS[@]}"; do
   echo "  - ${SECRET_ID} (add value: printf 'VALUE' | gcloud secrets versions add ${SECRET_ID} --data-file=- --project=${GCP_PROJECT})"
 done
 
+# PostHog konative-web public ingest (build-time NEXT_PUBLIC_*); not the legacy tolowa-web roll-up token.
+BUILD_POSTHOG_SECRET="posthog-konative-web-project-token"
+gcloud secrets describe "${BUILD_POSTHOG_SECRET}" --project="${GCP_PROJECT}" 2>/dev/null \
+  || gcloud secrets create "${BUILD_POSTHOG_SECRET}" \
+    --project="${GCP_PROJECT}" \
+    --replication-policy="automatic" \
+    --labels="app=konative,env=prod,service=analytics"
+echo "  - ${BUILD_POSTHOG_SECRET} (konative-web phc_ ingest; add value after KON-42 — not the legacy tolowa-web roll-up token)"
+
 WIF_PROVIDER="projects/${WIF_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${WIF_POOL_ID}/providers/${WIF_PROVIDER_ID}"
 
 cat <<EOF
