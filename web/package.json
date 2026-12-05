@@ -34,10 +34,6 @@
     "seed:audience:advisors": "tsx --env-file=.env.local scripts/seed-audience-advisors.ts",
     "seed:curated-tribal-news": "tsx --env-file=.env.local scripts/seed-curated-tribal-news.ts",
     "seed:news-sources": "tsx --env-file=.env.local scripts/seed-news-sources.ts",
-    "d1:provision": "node scripts/d1-provision.mjs",
-    "d1:migrate-from-supabase": "node scripts/migrate-supabase-to-d1.mjs",
-    "stash:remember-architecture": "node scripts/stash-remember-fleet-architecture.mjs",
-    "notion:update-architecture": "node scripts/update-notion-fleet-architecture.mjs",
     "test": "vitest run",
     "test:smoke": "KONATIVE_NEXT_DEV_SMOKE=1 vitest run src/lib/__tests__/smoke",
     "test:watch": "vitest",
@@ -75,7 +71,6 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.19.11",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.20.0",
@@ -84,7 +79,6 @@
     "better-sqlite3": "^12.9.0",
     "tsx": "^4.21.0",
     "typescript": "^5.7.0",
-    "vitest": "^4.1.5",
-    "wrangler": "^4.86.0"
+    "vitest": "^4.1.5"
   }
 }

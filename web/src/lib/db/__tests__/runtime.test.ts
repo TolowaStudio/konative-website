@@ -8,11 +8,11 @@ describe("getKonativeDataRuntime", () => {
     vi.resetModules();
   });
 
-  it("selects cloudflare-workers when not on Cloud Run and DATABASE_URI is unset", async () => {
+  it("selects unconfigured-node when DATABASE_URI is unset", async () => {
     delete process.env.K_SERVICE;
     delete process.env.DATABASE_URI;
     const { getKonativeDataRuntime } = await import("../runtime");
-    expect(getKonativeDataRuntime()).toBe("cloudflare-workers");
+    expect(getKonativeDataRuntime()).toBe("unconfigured-node");
   });
 
   it("selects unconfigured-node on Cloud Run without DATABASE_URI", async () => {

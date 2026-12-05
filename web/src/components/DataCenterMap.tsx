@@ -16,6 +16,7 @@ import LayerControlPanel from './LayerControlPanel'
 import MapSearchBar from './MapSearchBar'
 import MapReadout from './MapReadout'
 import DemoViews from './DemoViews'
+import { rewriteTileUrlForBrowser } from '@/lib/tiles/upstream'
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -144,16 +145,8 @@ function colourFeature(f: Feature): Feature {
 
 // ── component ─────────────────────────────────────────────────────────────────
 
-// R2 bucket lacks CORS headers — rewrite absolute R2 URLs to the same-origin
-// tile proxy so the browser can load PMTiles without CORS failures.
-const R2_CDN = 'https://pub-70584c42a8ad4fb1a38f5273a1665067.r2.dev/'
-const TILE_PROXY = '/api/v1/tiles/'
 function resolveTileUrl(tilesUrl: string): string {
-  if (tilesUrl.startsWith(R2_CDN)) {
-    return `pmtiles://${window.location.origin}${TILE_PROXY}${tilesUrl.slice(R2_CDN.length)}`
-  }
-  if (tilesUrl.startsWith('http')) return `pmtiles://${tilesUrl}`
-  return `pmtiles://${window.location.origin}${tilesUrl}`
+  return rewriteTileUrlForBrowser(tilesUrl, window.location.origin)
 }
 
 // Register the pmtiles:// protocol once for the page lifetime.
