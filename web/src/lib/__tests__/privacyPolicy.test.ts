@@ -11,7 +11,7 @@ describe("privacy policy (TS-4372)", () => {
   });
 
   it("names the required processors", () => {
-    for (const name of ["Ghost", "Resend", "Twenty", "Cal.com", "analytics"]) {
+    for (const name of ["Ghost", "Brevo", "Twenty", "Cal.com", "analytics"]) {
       expect(page, name).toContain(name);
     }
   });

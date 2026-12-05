@@ -4,7 +4,7 @@ import { submitFormResponse } from "@/lib/forms/formResponse";
 import { auditInquirySchema } from "@/lib/forms/schemas/audit";
 
 // R4 Readiness Audit inquiries land in Sanity as `auditInquiry` docs and
-// email the team via Resend. See STRATEGY.md B12 (Concierge to product).
+// email the team via Brevo. See STRATEGY.md B12 (Concierge to product).
 export async function POST(request: Request) {
   let body: unknown;
   try {

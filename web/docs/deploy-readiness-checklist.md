@@ -37,7 +37,7 @@ Bound at deploy via `--set-secrets` in the workflow (prefix `konative-`):
 
 - [ ] `SANITY_API_TOKEN`
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`
-- [ ] `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_TO`
+- [ ] `BREVO_API_KEY`, `BREVO_FROM`, `BREVO_TO`
 - [ ] Ghost: `GHOST_URL`, `GHOST_ADMIN_API_KEY`, `GHOST_CONTENT_API_KEY`
 - [ ] Intake / ops: `TWENTY_INTAKE_WEBHOOK_URL`, `TWENTY_INTAKE_WEBHOOK_TOKEN`, `CRON_SECRET`, `NEWS_INGEST_TOKEN`, `ANTHROPIC_API_KEY`
 - [ ] Optional Postgres path: `DATABASE_URI` (when Cloud SQL is provisioned)

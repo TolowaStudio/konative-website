@@ -1,7 +1,7 @@
 /**
  * tribal-outreach-send.ts
  *
- * Phase 2: Send personalized tribal outreach emails via Resend.
+ * Phase 2: Send personalized tribal outreach emails via Brevo.
  * Reads the matched contacts JSON from tribal-outreach-match.ts.
  *
  * Modes:
@@ -17,9 +17,7 @@
  * Run: npx tsx scripts/tribal-outreach-send.ts --dry-run --segment A --limit 5
  * Send: ALLOW_TRIBAL_OUTREACH_LIVE=true npx tsx scripts/tribal-outreach-send.ts --live --segment A --limit 1
  *
- * FROM address: jjames@tolowa.net (Resend verified sender)
- * NOTE: Cloudflare Email Sending REST API returns 404 for /sending/domains —
- *       product not provisioned on this account. Using Resend as sender.
+ * FROM address: dispatch@konative.com (Brevo verified sender on konative.com)
  */
 
 import { config } from 'dotenv'
@@ -29,10 +27,10 @@ import fs from 'fs'
 config({ path: path.join(__dirname, '../.env.local') })
 
 import type { OutreachContact } from './tribal-outreach-match'
+import { sendBrevoEmail } from '../src/lib/email/brevo'
 
-const RESEND_API_KEY = process.env.RESEND_API_KEY
-const RESEND_ENDPOINT = 'https://api.resend.com/emails'
-const FROM_EMAIL = 'jjames@tolowa.net'
+const BREVO_API_KEY = process.env.BREVO_API_KEY
+const FROM_EMAIL = process.env.BREVO_FROM || 'Konative <dispatch@konative.com>'
 const REPLY_TO = 'jjames@konative.com'
 
 // Parse CLI args
@@ -51,39 +49,21 @@ interface EmailContent {
   text: string
 }
 
-interface ResendEmailResponse {
-  id?: string
-  error?: { message: string; name: string }
-}
-
-async function sendResendEmail(contact: OutreachContact, email: EmailContent): Promise<string> {
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY is required for --live mode')
+async function sendOutreachEmail(contact: OutreachContact, email: EmailContent): Promise<string> {
+  if (!BREVO_API_KEY) {
+    throw new Error('BREVO_API_KEY is required for --live mode')
   }
 
-  const response = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: FROM_EMAIL,
-      to: [contact.email],
-      reply_to: REPLY_TO,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    }),
+  await sendBrevoEmail({
+    apiKey: BREVO_API_KEY,
+    from: FROM_EMAIL,
+    to: contact.email,
+    subject: email.subject,
+    html: email.html,
+    logLabel: `tribal outreach to ${contact.email}`,
   })
 
-  const data = (await response.json().catch(() => null)) as ResendEmailResponse | null
-
-  if (!response.ok || data?.error) {
-    throw new Error(data?.error?.message || `Resend HTTP ${response.status}`)
-  }
-
-  return data?.id || 'accepted'
+  return 'accepted'
 }
 
 function fmtAward(usd: number | null): string {
@@ -320,8 +300,8 @@ async function main() {
   console.log(`Segment filter: ${segmentArg || 'ALL'}`)
   console.log(`Limit: ${limitArg} | From index: ${fromIdxArg}\n`)
 
-  if (isLive && !RESEND_API_KEY) {
-    console.error('❌ RESEND_API_KEY is required for --live mode')
+  if (isLive && !BREVO_API_KEY) {
+    console.error('❌ BREVO_API_KEY is required for --live mode')
     process.exit(1)
   }
 
@@ -387,13 +367,13 @@ async function main() {
     }
 
     try {
-      const sendStatus = await sendResendEmail(contact, email)
+      const sendStatus = await sendOutreachEmail(contact, email)
 
       sent++
       results.push({ email: contact.email, status: 'sent', id: sendStatus })
       console.log(`  ✓ [${contact.segment}] ${contact.email} → ${sendStatus}`)
 
-      // Rate limit buffer (Resend free tier: 2 req/s)
+      // Rate limit buffer between live sends
       await new Promise(r => setTimeout(r, 600))
 
     } catch (err) {
