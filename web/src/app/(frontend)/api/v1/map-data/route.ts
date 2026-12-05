@@ -14,7 +14,6 @@ import { NextResponse } from "next/server";
 import { createClient as createSanity } from "@sanity/client";
 import { createClient as createSupabase } from "@supabase/supabase-js";
 import {
-  CloudflareBindingUnavailableError,
   DatabaseUnavailableError,
   SupabaseFallbackDisabledError,
   logSupabaseFallbackError,
@@ -57,7 +56,6 @@ function fc(features: GeoJSON.Feature[]) {
  */
 function isFatalDataError(error: unknown): boolean {
   return (
-    error instanceof CloudflareBindingUnavailableError ||
     error instanceof DatabaseUnavailableError ||
     error instanceof SupabaseFallbackDisabledError
   );
