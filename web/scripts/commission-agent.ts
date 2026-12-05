@@ -5,10 +5,10 @@
  *
  * Scrapes Pathfinder (login.gopathfinder.net) commission statements,
  * compares to expected rate tables, detects variances, saves to Supabase,
- * and sends Resend alerts for under-payment or contract expiry.
+ * and sends Brevo alerts for under-payment or contract expiry.
  *
  * Run: npx tsx scripts/commission-agent.ts
- * Dependencies: playwright, @supabase/supabase-js, resend
+ * Dependencies: playwright, @supabase/supabase-js
  * Install playwright: cd web && npx playwright install chromium
  */
 
@@ -18,11 +18,12 @@ import path from 'path'
 
 config({ path: path.join(__dirname, '../.env.local') })
 import { createClient } from '@supabase/supabase-js'
-import { Resend } from 'resend'
+import { sendBrevoEmail } from '../src/lib/email/brevo'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-const RESEND_KEY = process.env.RESEND_API_KEY || ''
+const BREVO_KEY = process.env.BREVO_API_KEY || ''
+const BREVO_FROM = process.env.BREVO_FROM || 'Konative Commission Alert <dispatch@konative.com>'
 const PATHFINDER_USER = process.env.PATHFINDER_USER || ''
 const PATHFINDER_PASS = process.env.PATHFINDER_PASS || ''
 const ALERT_EMAIL = 'jjames@tolowa.net'
@@ -197,9 +198,7 @@ function detectVariance(line: StatementLine): { flag: boolean; reason: string | 
 }
 
 async function sendAlertEmail(alerts: Array<StatementLine & { alert_reason: string }>, statementMonth: string) {
-  if (!RESEND_KEY || alerts.length === 0) return
-
-  const resend = new Resend(RESEND_KEY)
+  if (!BREVO_KEY || alerts.length === 0) return
   const totalVariance = alerts.reduce((sum, a) => {
     const expected = (EXPECTED_RATES[a.provider] || 0) * a.net_billed_usd
     return sum + (a.commission_amount_usd - expected)
@@ -213,11 +212,7 @@ async function sendAlertEmail(alerts: Array<StatementLine & { alert_reason: stri
       <td style="padding: 8px; border-bottom: 1px solid #eee; color: #dc2626;">${a.alert_reason}</td>
     </tr>`).join('')
 
-  await resend.emails.send({
-    from: 'Konative Commission Alert <intel@konative.com>',
-    to: ALERT_EMAIL,
-    subject: `⚠️ Commission Alert — ${statementMonth} — ${alerts.length} issue(s) detected`,
-    html: `<html><body style="font-family: Inter, sans-serif; max-width: 700px; margin: 0 auto; padding: 24px;">
+  const html = `<html><body style="font-family: Inter, sans-serif; max-width: 700px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #dc2626;">Commission Variance Alert — ${statementMonth}</h2>
       <p>${alerts.length} line item(s) require review. Total variance: <strong style="color: ${totalVariance < 0 ? '#dc2626' : '#16a34a'}">$${totalVariance.toFixed(2)}</strong></p>
       <table style="width: 100%; border-collapse: collapse;">
@@ -234,7 +229,15 @@ async function sendAlertEmail(alerts: Array<StatementLine & { alert_reason: stri
       <p style="margin-top: 24px; font-size: 12px; color: #666;">
         Review at <a href="https://login.gopathfinder.net">gopathfinder.net</a> · Konative Commission Intelligence
       </p>
-    </body></html>`,
+    </body></html>`
+
+  await sendBrevoEmail({
+    apiKey: BREVO_KEY,
+    from: BREVO_FROM,
+    to: ALERT_EMAIL,
+    subject: `⚠️ Commission Alert — ${statementMonth} — ${alerts.length} issue(s) detected`,
+    html,
+    logLabel: 'commission-agent alert',
   })
 
   console.log(`  ✓ Alert email sent to ${ALERT_EMAIL}`)
