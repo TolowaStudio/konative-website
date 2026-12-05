@@ -1,0 +1,203 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  ESTIMATOR_USE_SESSION_KEY,
+  analyticsEventForContactSubmit,
+  carrierCheckSnapshotAnalytics,
+  contactSubmitAnalyticsEvents,
+  dispatchCarrierCheckSubmitAnalytics,
+  dispatchContactSubmitAnalytics,
+  dispatchEstimatorUseAnalytics,
+  estimatorUseProperties,
+  markSessionEstimatorUseSent,
+  registerCalBookingListener,
+  sessionEstimatorUseWasSent,
+  shouldEmitEstimatorUse,
+} from '@/lib/konativeWebAnalytics';
+
+const webRoot = resolve(__dirname, '../../..');
+
+describe('konativeWebAnalytics (KON-44)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('maps snapshot-intent contact project types to snapshot_request', () => {
+    expect(analyticsEventForContactSubmit('data_center')).toEqual({
+      event: 'snapshot_request',
+      properties: { form: 'contact', snapshot_kind: 'site_brief', project_type: 'data_center' },
+    });
+    expect(analyticsEventForContactSubmit('tribal_enterprise')).toEqual({
+      event: 'snapshot_request',
+      properties: { form: 'contact', snapshot_kind: 'continuity', project_type: 'tribal_enterprise' },
+    });
+    expect(carrierCheckSnapshotAnalytics().event).toBe('snapshot_request');
+  });
+
+  it('emits demo_request alongside snapshot_request for snapshot-intent contact submits', () => {
+    expect(contactSubmitAnalyticsEvents('data_center')).toEqual([
+      { event: 'demo_request', properties: { form: 'contact', page: 'contact' } },
+      {
+        event: 'snapshot_request',
+        properties: { form: 'contact', snapshot_kind: 'site_brief', project_type: 'data_center' },
+      },
+    ]);
+    expect(contactSubmitAnalyticsEvents('partnership')).toEqual([
+      { event: 'demo_request', properties: { form: 'contact', page: 'contact' } },
+    ]);
+  });
+
+  it('dispatches contact submit analytics through tolowa:analytics', () => {
+    const events: CustomEvent[] = [];
+    vi.stubGlobal('window', {
+      dispatchEvent: (event: CustomEvent) => {
+        events.push(event);
+        return true;
+      },
+    });
+    dispatchContactSubmitAnalytics('market_intelligence');
+    expect(events).toHaveLength(2);
+    expect(events.map((e) => e.detail.event)).toEqual(['demo_request', 'snapshot_request']);
+  });
+
+  it('dispatches carrier-check snapshot_request on successful submit', () => {
+    const events: CustomEvent[] = [];
+    vi.stubGlobal('window', {
+      dispatchEvent: (event: CustomEvent) => {
+        events.push(event);
+        return true;
+      },
+    });
+    dispatchCarrierCheckSubmitAnalytics();
+    expect(events).toHaveLength(1);
+    expect(events[0]?.detail).toEqual(carrierCheckSnapshotAnalytics());
+  });
+
+  it('contact and carrier-check call sites use the dispatch helpers', () => {
+    const contact = readFileSync(resolve(webRoot, 'src/app/(frontend)/contact/page.tsx'), 'utf8');
+    const carrier = readFileSync(
+      resolve(webRoot, 'src/app/(frontend)/tribal/carrier-check/CarrierCheckForm.tsx'),
+      'utf8',
+    );
+    expect(contact).toContain('dispatchContactSubmitAnalytics(');
+    expect(carrier).toContain('dispatchCarrierCheckSubmitAnalytics(');
+  });
+
+  it('does not put raw lateral distance into estimator_use properties', () => {
+    const props = estimatorUseProperties({
+      constructionType: 'underground',
+      terrain: 'standard',
+      diversity: 'single',
+    });
+    expect(props).toEqual({
+      page: '/tools/lateral-estimator',
+      construction_type: 'underground',
+      terrain: 'standard',
+      diversity: 'single',
+    });
+    expect(Object.keys(props)).not.toContain('distance');
+  });
+
+  it('gates estimator_use on valid inputs, touch, and once-per-session', () => {
+    expect(
+      shouldEmitEstimatorUse({
+        valid: true,
+        touched: true,
+        inMemorySent: false,
+        sessionAlreadyUsed: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldEmitEstimatorUse({
+        valid: true,
+        touched: false,
+        inMemorySent: false,
+        sessionAlreadyUsed: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldEmitEstimatorUse({
+        valid: true,
+        touched: true,
+        inMemorySent: true,
+        sessionAlreadyUsed: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldEmitEstimatorUse({
+        valid: true,
+        touched: true,
+        inMemorySent: false,
+        sessionAlreadyUsed: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('tolerates blocked sessionStorage when reading or writing the session flag', () => {
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new DOMException('denied', 'SecurityError');
+      },
+      setItem: () => {
+        throw new DOMException('denied', 'SecurityError');
+      },
+    });
+    expect(sessionEstimatorUseWasSent()).toBe(false);
+    expect(() => markSessionEstimatorUseSent()).not.toThrow();
+
+    const events: CustomEvent[] = [];
+    vi.stubGlobal('window', {
+      dispatchEvent: (event: CustomEvent) => {
+        events.push(event);
+        return true;
+      },
+    });
+    dispatchEstimatorUseAnalytics({
+      constructionType: 'aerial',
+      terrain: 'standard',
+      diversity: 'single',
+    });
+    expect(events[0]?.detail.event).toBe('estimator_use');
+  });
+
+  it('records estimator session flag when storage is available', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    });
+    expect(sessionEstimatorUseWasSent()).toBe(false);
+    markSessionEstimatorUseSent();
+    expect(store.get(ESTIMATOR_USE_SESSION_KEY)).toBe('1');
+    expect(sessionEstimatorUseWasSent()).toBe(true);
+  });
+
+  it('registers a Cal bookingSuccessful handler that emits booking with placement only', () => {
+    vi.stubGlobal('window', {
+      setInterval: vi.fn(() => 1),
+      clearInterval: vi.fn(),
+      setTimeout: vi.fn(() => 2),
+      clearTimeout: vi.fn(),
+      location: { pathname: '/call' },
+      Cal: undefined as ReturnType<typeof vi.fn> | undefined,
+    });
+    const capture = vi.fn();
+    const cal = vi.fn();
+    (window as Window & { Cal?: typeof cal }).Cal = cal;
+
+    registerCalBookingListener(capture);
+
+    expect(cal).toHaveBeenCalledWith(
+      'on',
+      expect.objectContaining({ action: 'bookingSuccessful' }),
+    );
+    const onCall = cal.mock.calls.find((c) => c[0] === 'on');
+    expect(onCall).toBeDefined();
+    const callback = (onCall![1] as { callback: () => void }).callback;
+    callback();
+    expect(capture).toHaveBeenCalledWith('booking', { placement: '/call' });
+  });
+});
