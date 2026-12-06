@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createElement } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeatureCollection } from "geojson";
 import type { LayerManifestEntry } from "@/types/map-layers";
@@ -374,12 +374,10 @@ describe("DataCenterMap PMTiles HEAD probe wiring", () => {
     fireEvent.click(hideToggle);
 
     releaseHead403!();
+    await act(async () => {
+      await headDeferred;
+    });
 
-    await waitFor(
-      () => {
-        expect(screen.queryByTestId("pmtiles-infra-error-banner")).toBeNull();
-      },
-      { timeout: 2000 },
-    );
+    expect(screen.queryByTestId("pmtiles-infra-error-banner")).toBeNull();
   });
 });

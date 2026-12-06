@@ -55,3 +55,47 @@ describe("admin middleware (TS-4169)", () => {
     expect(response.status).toBe(200);
   });
 });
+
+describe("www → apex canonical host (KON-13)", () => {
+  function wwwRequest(
+    pathname: string,
+    host = "www.konative.com",
+    search = "",
+  ): NextRequest {
+    const url = `https://${host}${pathname}${search}`;
+    return new NextRequest(url, { headers: { host } });
+  }
+
+  it("redirects www host to apex with 308, preserving path and query", () => {
+    const response = middleware(wwwRequest("/markets/virginia", "www.konative.com", "?tier=primary"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://konative.com/markets/virginia?tier=primary",
+    );
+  });
+
+  it("redirects www host when Host header includes a port suffix", () => {
+    const response = middleware(
+      wwwRequest("/", "www.konative.com:8080"),
+    );
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://konative.com/");
+  });
+
+  it("redirects case-insensitive www host", () => {
+    const response = middleware(wwwRequest("/map", "WWW.KONATIVE.COM"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://konative.com/map");
+  });
+
+  it("passes through apex host for public pages", () => {
+    expect(middleware(new NextRequest("https://konative.com/map")).status).toBe(200);
+    expect(middleware(new NextRequest("https://konative.com/")).status).toBe(200);
+  });
+
+  it("still enforces admin lock on apex after www redirect pattern is applied", () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.ADMIN_ACCESS_TOKEN;
+    expect(middleware(new NextRequest("https://konative.com/studio")).status).toBe(503);
+  });
+});
