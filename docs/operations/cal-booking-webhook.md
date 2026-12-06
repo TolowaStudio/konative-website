@@ -8,7 +8,7 @@ verifies `X-Cal-Signature-256` (HMAC-SHA256 of the raw body), and:
    `sanityDocumentId: "cal-<booking uid>"`), so the workflow upserts the person
    and company, creates the opportunity and the follow-up task. The opportunity
    name embeds the booking uid, so a Cal.com retry does not duplicate it;
-2. emails `RESEND_TO` (Resend) with who, what and when.
+2. emails `BREVO_TO` (Brevo) with who, what and when.
 
 No n8n workflow change is required. The route is fail-closed: no
 `CAL_WEBHOOK_SECRET` → 503, bad signature → 401, CRM or email failure → 502
@@ -31,7 +31,7 @@ reschedule, `PING`) are acknowledged and ignored.
    the value from step 1. Use "Test webhook" (PING): expect HTTP 200 with
    `{"success":true,"ignored":"trigger PING not handled"}`.
 4. **Smoke.** Book one labeled test slot; expect one `calBooking` opportunity and
-   task in Twenty and one email to `RESEND_TO`; delete the synthetic records.
+   task in Twenty and one email to `BREVO_TO`; delete the synthetic records.
 
 ## One Cal.com account serves every venture: event-type filter
 
