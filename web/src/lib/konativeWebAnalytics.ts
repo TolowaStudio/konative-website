@@ -17,12 +17,8 @@ export function analyticsEventForContactSubmit(projectType: string | undefined):
   properties: Record<string, string>;
 } {
   const pt = (projectType ?? '').trim();
-  if (pt === 'tribal_carrier_check') {
-    return {
-      event: 'snapshot_request',
-      properties: { form: 'carrier_check', snapshot_kind: 'carrier_coverage' },
-    };
-  }
+  // tribal_carrier_check on /contact stays a plain demo_request: the dedicated
+  // carrier-check form owns its own snapshot_request (KON-44 review).
   if (SNAPSHOT_CONTACT_PROJECT_TYPES.has(pt)) {
     const snapshotKind =
       pt === 'data_center' ? 'site_brief' : pt === 'tribal_enterprise' ? 'continuity' : 'brief';
@@ -127,31 +123,44 @@ export function dispatchEstimatorUseAnalytics(input: {
 
 type CalEmbed = ((...args: unknown[]) => void) & { loaded?: boolean };
 
-/** Cal.com embed fires `bookingSuccessful` after confirmation — not on link click (KON-44). */
+const CAL_POLL_MS = 1000;
+
+/**
+ * Cal.com embed fires `bookingSuccessful` after confirmation, not on link click (KON-44).
+ * The embed can load at any time (client-side navigation, late script), so keep looking for
+ * `window.Cal` for the lifetime of the page until the handler is attached; cleanup stops
+ * the poll, detaches the handler and mutes any callback that is already registered.
+ */
 export function registerCalBookingListener(
   capture: (event: string, properties: Record<string, string>) => void,
 ): () => void {
+  let active = true;
+  let attachedTo: CalEmbed | undefined;
+  const callback = () => {
+    if (active) capture('booking', { placement: window.location.pathname });
+  };
   const attach = (): boolean => {
     const Cal = (window as Window & { Cal?: CalEmbed }).Cal;
     if (typeof Cal !== 'function') return false;
-    Cal('on', {
-      action: 'bookingSuccessful',
-      callback: () => {
-        capture('booking', { placement: window.location.pathname });
-      },
-    });
+    Cal('on', { action: 'bookingSuccessful', callback });
+    attachedTo = Cal;
     return true;
   };
 
-  if (attach()) return () => undefined;
-
-  const intervalId = window.setInterval(() => {
-    if (attach()) window.clearInterval(intervalId);
-  }, 300);
-  const timeoutId = window.setTimeout(() => window.clearInterval(intervalId), 30_000);
+  let intervalId: number | undefined;
+  if (!attach()) {
+    intervalId = window.setInterval(() => {
+      if (attach()) window.clearInterval(intervalId);
+    }, CAL_POLL_MS);
+  }
 
   return () => {
-    window.clearInterval(intervalId);
-    window.clearTimeout(timeoutId);
+    active = false;
+    if (intervalId !== undefined) window.clearInterval(intervalId);
+    try {
+      attachedTo?.('off', { action: 'bookingSuccessful', callback });
+    } catch {
+      // Embed may not support `off`; the `active` guard already mutes the callback.
+    }
   };
 }

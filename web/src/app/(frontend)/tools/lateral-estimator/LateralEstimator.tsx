@@ -203,7 +203,7 @@ export default function LateralEstimator() {
     estimatorUseSent.current = true;
     markSessionEstimatorUseSent();
     dispatchEstimatorUseAnalytics({ constructionType, terrain, diversity });
-  }, [result.valid, constructionType, terrain, diversity]);
+  }, [result, constructionType, terrain, diversity]);
 
   return (
     <div>

@@ -200,4 +200,46 @@ describe('konativeWebAnalytics (KON-44)', () => {
     callback();
     expect(capture).toHaveBeenCalledWith('booking', { placement: '/call' });
   });
+
+  it('does not emit snapshot_request for tribal_carrier_check on /contact', () => {
+    expect(analyticsEventForContactSubmit('tribal_carrier_check')).toEqual({
+      event: 'demo_request',
+      properties: { form: 'contact', page: 'contact' },
+    });
+    expect(contactSubmitAnalyticsEvents('tribal_carrier_check').map((e) => e.event)).toEqual([
+      'demo_request',
+    ]);
+  });
+
+  it('attaches the Cal booking listener when the embed loads long after mount', () => {
+    vi.useFakeTimers();
+    try {
+      const win: { Cal?: ReturnType<typeof vi.fn>; location: { pathname: string } } & Record<string, unknown> = {
+        location: { pathname: '/tools' },
+        setInterval: globalThis.setInterval,
+        clearInterval: globalThis.clearInterval,
+      };
+      vi.stubGlobal('window', win);
+      const capture = vi.fn();
+      const cleanup = registerCalBookingListener(capture);
+
+      vi.advanceTimersByTime(10 * 60_000); // well past the old 30s window
+      const cal = vi.fn();
+      win.Cal = cal;
+      vi.advanceTimersByTime(2_000);
+
+      const onCall = cal.mock.calls.find((c) => c[0] === 'on');
+      expect(onCall).toBeDefined();
+      (onCall![1] as { callback: () => void }).callback();
+      expect(capture).toHaveBeenCalledTimes(1);
+      expect(capture).toHaveBeenCalledWith('booking', { placement: '/tools' });
+
+      cleanup();
+      expect(cal).toHaveBeenCalledWith('off', expect.objectContaining({ action: 'bookingSuccessful' }));
+      (onCall![1] as { callback: () => void }).callback();
+      expect(capture).toHaveBeenCalledTimes(1); // muted after cleanup
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
