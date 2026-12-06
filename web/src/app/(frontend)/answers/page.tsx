@@ -45,15 +45,15 @@ const FAQ_ITEMS: FAQItem[] = [
     category: "Connectivity Brokerage",
   },
   {
-    question: "What is an Avant sub-agent and why does it matter?",
+    question: "What does vendor-neutral mean and why does it matter?",
     answer:
-      "Konative is an Avant sub-agent, which means we operate as a vendor-neutral specialist within the broader Avant connectivity and infrastructure ecosystem. As a sub-agent, Konative brings deep expertise in tribal, rural, and data-center-specific connectivity challenges, negotiates with a comprehensive supplier network, and ensures buyers are not locked into any single vendor platform or carrier. Avant's broader network and underwriting capability provide backing for complex deployments across multiple jurisdictions and suppliers. The sub-agent model aligns our interests with yours: we succeed only when you get the right connectivity at the right price, not when we lock you into a specific provider.",
+      "Konative is a vendor-neutral specialist with access to 100+ suppliers. Konative brings deep expertise in tribal, rural, and data-center-specific connectivity challenges, negotiates with a comprehensive supplier network, and ensures buyers are not locked into any single vendor platform or carrier. Access to a broad supplier network supports complex deployments across multiple jurisdictions and suppliers. The brokerage model aligns our interests with yours: we succeed only when you get the right connectivity at the right price, not when we lock you into a specific provider.",
     category: "Connectivity Brokerage",
   },
   {
     question: "What connectivity services do you broker?",
     answer:
-      "Konative brokers a comprehensive range of connectivity and colocation services: internet connectivity (broadband and dark fiber), transport (MPLS, Ethernet, wavelengths), SD-WAN and managed services, colocation and rack space, cross-connects and direct port access, cloud on-ramps (AWS, Azure, GCP direct connect), interconnection services, and last-mile fiber installation. We source these services from carriers, regional providers, edge colocation facilities, and technology platforms across the US and Canada. For tribal and rural markets, we specialize in identifying non-traditional suppliers and infrastructure assets that mainstream brokers overlook.",
+      "Konative brokers a comprehensive range of connectivity and colocation services: internet connectivity (broadband and dark fiber), transport (MPLS, Ethernet, wavelengths), SD-WAN and managed services, colocation and rack space, cross-connects and direct port access, cloud on-ramps to the major public clouds, interconnection services, and last-mile fiber installation. We source these services from carriers, regional providers, edge colocation facilities, and technology platforms across the US and Canada. For tribal and rural markets, we specialize in identifying non-traditional suppliers and infrastructure assets that mainstream brokers overlook.",
     category: "Connectivity Brokerage",
   },
   {
@@ -304,7 +304,7 @@ export default function AnswersPage() {
             }}
           >
             What does a connectivity broker do? How Konative sources fiber, internet, colocation, and interconnection from 100+ suppliers at no cost. Tribal data center development, federal funding, and sovereignty-preserving infrastructure deals.
-            Applying for NTIA TBCP Round 3 funding? See the <Link href="/ntia" style={{ color: ORANGE, textDecoration: "underline" }}>NTIA Round 3 page</Link> for eligibility, deadlines, and how connectivity fits into a funded proposal.
+            Applied for NTIA TBCP Round 3 or NEGP? Both closed November 17, 2026. See the <Link href="/ntia" style={{ color: ORANGE, textDecoration: "underline" }}>NTIA Round 3 page</Link> for award timing and how connectivity fits into a funded project.
           </p>
 
           {/* Category jump links */}

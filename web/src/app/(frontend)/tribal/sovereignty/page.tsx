@@ -70,7 +70,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you compete with Native-owned organizations like AMERIND or Tribal Ready?",
     answer:
-      "No — we work alongside them. AMERIND Critical Infrastructure, Tribal Ready, MuralNet, and tribally-owned telecoms like NTUA cover funding strategy, network builds, advocacy, and operations. Konative's lane is multi-carrier procurement and lifecycle management: making the carrier market compete for your business and managing those services over time. Different jobs, same team, and the Tribe gets the whole stack.",
+      "No — we work alongside them. AMERIND Critical Infrastructure, Tribal Ready, MuralNet, and tribally-owned telecoms like NTUA cover funding strategy, network builds, advocacy, and operations. Konative's role is multi-carrier procurement and lifecycle management: making the carrier market compete for your business and managing those services over time. Different jobs, same team, and the Tribe gets the whole stack.",
   },
   {
     question: "What does 'no lock-in' mean in practice?",

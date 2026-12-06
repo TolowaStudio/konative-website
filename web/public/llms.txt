@@ -1,7 +1,7 @@
 # Konative
 
 > Konative (konative.com) is a Native-owned, vendor-neutral connectivity brokerage —
-> an Avant sub-agent — for data centers under construction and Tribal enterprises,
+> with access to 100+ suppliers — for data centers under construction and Tribal enterprises,
 > domestic and international, any market. Core claim: nearby fiber is not deliverable fiber. We source internet,
 > fiber, transport, SD-WAN, voice, cloud connectivity, and security from 100+ suppliers.
 > Suppliers pay our fee; buyers pay nothing. We do not write grants, and federal money

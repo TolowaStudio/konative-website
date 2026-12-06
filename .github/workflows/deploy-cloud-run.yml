@@ -99,9 +99,9 @@ jobs:
           GHOST_URL=konative-GHOST_URL:latest,\
           GHOST_ADMIN_API_KEY=konative-GHOST_ADMIN_API_KEY:latest,\
           GHOST_CONTENT_API_KEY=konative-GHOST_CONTENT_API_KEY:latest,\
-          RESEND_API_KEY=konative-RESEND_API_KEY:latest,\
-          RESEND_FROM=konative-RESEND_FROM:latest,\
-          RESEND_TO=konative-RESEND_TO:latest,\
+          BREVO_API_KEY=konative-BREVO_API_KEY:latest,\
+          BREVO_FROM=konative-BREVO_FROM:latest,\
+          BREVO_TO=konative-BREVO_TO:latest,\
           DATABASE_URI=konative-DATABASE_URI:latest"
           if gcloud secrets describe konative-ADMIN_ACCESS_TOKEN \
             --project "${{ env.GCP_PROJECT }}" >/dev/null 2>&1; then

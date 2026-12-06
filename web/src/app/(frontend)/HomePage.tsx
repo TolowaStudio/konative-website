@@ -23,7 +23,7 @@ export default function HomePage() {
         <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 72% 28%, rgba(200,0,31,.18), transparent 36%), linear-gradient(90deg,#08111F 0%,#0B1424 60%,#101A2C 100%)" }} />
         <div className="home-hero-grid" style={{ position: "relative", maxWidth: 1320, margin: "0 auto", padding: "116px 32px 72px", display: "grid", gridTemplateColumns: "minmax(0, .95fr) minmax(440px, .9fr)", gap: 42, alignItems: "center" }}>
           <div>
-            <p style={eyebrow}>Native-owned connectivity brokerage · AVANT partner</p>
+            <p style={eyebrow}>Native-owned connectivity brokerage</p>
             <h1 className="home-hero-title" style={{ fontFamily: DISPLAY, fontSize: "clamp(54px,7.4vw,108px)", lineHeight: .86, letterSpacing: "-.025em", textTransform: "uppercase", color: "#fff", maxWidth: 840, margin: "0 0 28px" }}>
               Source the network behind <span style={{ color: RED }}>critical infrastructure.</span>
             </h1>
@@ -42,8 +42,8 @@ export default function HomePage() {
             <img className="home-map-image" src="/images/connectivity-map-hero.png" alt="North America connectivity opportunity map with data center, network, and Indigenous land signal layers" />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(8,17,31,0) 40%, rgba(8,17,31,.74) 100%)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", left: 18, right: 18, bottom: 18, background: "rgba(8,17,31,.86)", border: "1px solid rgba(255,255,255,.12)", padding: 16 }}>
-              <p style={{ color: RED, fontSize: 10, fontWeight: 800, letterSpacing: ".16em", textTransform: "uppercase", marginBottom: 8 }}>Live sourcing surface</p>
-              <p style={{ color: "rgba(255,255,255,.76)", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Public infrastructure signals become reviewed market questions, not automated claims.</p>
+              <p style={{ color: RED, fontSize: 10, fontWeight: 800, letterSpacing: ".16em", textTransform: "uppercase", marginBottom: 8 }}>How we use the map</p>
+              <p style={{ color: "rgba(255,255,255,.76)", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Public infrastructure data is where we start. We confirm every site with suppliers before we quote it.</p>
             </div>
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function HomePage() {
 
       <section style={{ maxWidth: 1280, margin: "0 auto", padding: "96px 32px" }}>
         <p style={{ ...eyebrow, color: RED }}>Start with your situation</p>
-        <h2 style={sectionTitle}>Two go-to-market lanes. One sourcing desk.</h2>
+        <h2 style={sectionTitle}>Two kinds of projects. One team sourcing them.</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,430px),1fr))", gap: 18, marginTop: 42 }}>
           <Door href="/tribal/grants" number="01" title="TBCP 3 awardees & Tribal enterprise" body="Turn TBCP 3 and NEGP awards (rolling from Spring 2027), award records, renewals, gaming uptime, healthcare, education, and rural enterprise needs into carrier-neutral sourcing and installed service." cta="Plan funded connectivity" />
           <Door href="/data-center-connectivity" number="02" title="Data-center connectivity" body="Determine whether a site can obtain the internet, transport, dark fiber, wavelengths, cloud access, DCI, and physical diversity its operating plan requires." cta="Evaluate site connectivity" />

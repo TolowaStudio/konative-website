@@ -17,12 +17,12 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Connectivity Broker | Vendor-Neutral Internet, Fiber & Network Brokerage | Konative",
   description:
-    "Konative is a vendor-neutral connectivity broker — an Avant sub-agent sourcing internet, fiber, dark fiber, transport, cloud on-ramps, UCaaS, SASE, mobility, colocation, and data-center interconnection from 100+ suppliers at no cost to you.",
+    "Konative is a vendor-neutral connectivity broker — sourcing internet, fiber, dark fiber, transport, cloud on-ramps, UCaaS, SASE, mobility, colocation, and data-center interconnection from 100+ suppliers at no cost to you.",
   alternates: { canonical: "/connectivity" },
   openGraph: {
     title: "Connectivity Broker | Vendor-Neutral Internet, Fiber & Network Brokerage | Konative",
     description:
-      "Konative is a vendor-neutral connectivity broker — an Avant sub-agent sourcing internet, fiber, dark fiber, transport, cloud on-ramps, UCaaS, SASE, mobility, colocation, and data-center interconnection from 100+ suppliers at no cost to you.",
+      "Konative is a vendor-neutral connectivity broker — sourcing internet, fiber, dark fiber, transport, cloud on-ramps, UCaaS, SASE, mobility, colocation, and data-center interconnection from 100+ suppliers at no cost to you.",
     url: `${SITE_URL}/connectivity`,
   },
 };
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 const connectivityServiceJsonLd = serviceSchema({
   name: "Vendor-neutral connectivity brokerage",
   description:
-    "Konative brokers internet, fiber, dark fiber, transport, wavelengths, SD-WAN, UCaaS/CCaaS, cloud on-ramps, SASE, mobility, colocation, and data-center interconnection from 100+ suppliers through Avant's partner network — at no cost to the buyer.",
+    "Konative brokers internet, fiber, dark fiber, transport, wavelengths, SD-WAN, UCaaS/CCaaS, cloud on-ramps, SASE, mobility, colocation, and data-center interconnection from 100+ suppliers — at no cost to the buyer.",
   url: `${SITE_URL}/connectivity`,
   serviceType: "Connectivity Brokerage",
   areaServed: ["United States", "Canada"],
@@ -52,7 +52,7 @@ const FAQ_ITEMS = [
   {
     question: "What does Konative broker?",
     answer:
-      "Konative brokers the full connectivity stack: dedicated internet access (DIA), lit and dark fiber, wavelengths and transport, SD-WAN, UCaaS and CCaaS, cloud on-ramps (AWS Direct Connect, Azure ExpressRoute, Google Interconnect), SASE and managed security, fixed wireless and mobility, colocation, and data-center interconnection. All sourced through Avant's portfolio of 100+ suppliers.",
+      "Konative brokers the full connectivity stack: dedicated internet access (DIA), lit and dark fiber, wavelengths and transport, SD-WAN, UCaaS and CCaaS, cloud on-ramps to the major public clouds, SASE and managed security, fixed wireless and mobility, colocation, and data-center interconnection. All sourced from a portfolio of 100+ suppliers.",
   },
   {
     question: "Why use a broker instead of going directly to a carrier?",
@@ -65,9 +65,9 @@ const FAQ_ITEMS = [
       "No. Konative is paid by the supplier that wins the business, not by the buyer. This is the standard technology brokerage model — the same way travel agents and insurance brokers operate. There is no advisory fee, no retainer, and no obligation to purchase.",
   },
   {
-    question: "What is Avant and why does it matter?",
+    question: "What does vendor-neutral mean and why does it matter?",
     answer:
-      "Avant is North America's largest technology services distributor. As an Avant sub-agent, Konative has access to Avant's portfolio of 100+ carriers and cloud providers, enabling us to compare real quotes from the whole market rather than the two or three suppliers any single agent typically carries.", /* VERIFY: "100+" supplier count is the public Avant portfolio figure — verify current number at avant.com */
+      "Konative is a vendor-neutral connectivity brokerage with access to 100+ carriers and cloud providers, enabling us to compare real quotes from the whole market rather than the two or three suppliers any single agent typically carries.",
   },
   {
     question: "What types of organizations does Konative serve?",
@@ -221,12 +221,12 @@ export default function ConnectivityPage() {
       <JsonLd data={faqJsonLd} />
 
       <PitchLayout
-        eyebrow="Connectivity Brokerage · Avant Partner"
+        eyebrow="Connectivity Brokerage · Vendor-Neutral"
         titleLines={[
           { text: "ONE BROKER.", tone: "white" },
           { text: "EVERY NETWORK.", tone: "rust" },
         ]}
-        subhead="Konative is a vendor-neutral connectivity broker — an Avant sub-agent that sources, designs, and manages internet, fiber, transport, cloud on-ramps, colocation, and interconnection from 100+ suppliers across the United States and Canada. We work for you, not the carrier, and because suppliers pay our fee, it costs you nothing."
+        subhead="Konative is a vendor-neutral connectivity broker that sources, designs, and manages internet, fiber, transport, cloud on-ramps, colocation, and interconnection from 100+ suppliers across the United States and Canada. We work for you, not the carrier, and because suppliers pay our fee, it costs you nothing."
         primaryCta={{ label: "Book a Discovery Call →", href: "/call" }}
         secondaryCta={{ label: "Contact Us →", href: "/contact" }}
         heroImage={{
@@ -241,7 +241,7 @@ export default function ConnectivityPage() {
         {/* Section 1: What we broker */}
         <PitchSection eyebrow="The Portfolio" heading="What we broker">
           <p style={{ fontFamily: BODY, fontSize: 16, lineHeight: 1.75, color: MUTED, maxWidth: 720, marginBottom: 36 }}>
-            Through Avant&apos;s supplier portfolio, Konative sources and manages every layer of the connectivity stack —
+            With access to 100+ suppliers, Konative sources and manages every layer of the connectivity stack —
             from last-mile internet to long-haul dark fiber to cloud on-ramps and managed security. One brokerage, every
             network type, no carrier bias.
           </p>
@@ -256,7 +256,7 @@ export default function ConnectivityPage() {
           </div>
         </PitchSection>
 
-        {/* Section 2: How it works / vendor-neutral + Avant model */}
+        {/* Section 2: How it works / vendor-neutral model */}
         <PitchSection eyebrow="Why a Broker" heading="We work for you. Not the carrier." background="#F9FAFB">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
             {[
@@ -267,8 +267,8 @@ export default function ConnectivityPage() {
               },
               {
                 num: "02",
-                title: "100+ suppliers via Avant",
-                body: "As an Avant sub-agent, Konative accesses North America's largest technology services distributor portfolio. You get quotes from the whole market, normalized and compared.", /* VERIFY: "100+" supplier count is the public Avant portfolio figure — verify current number at avant.com */
+                title: "Access to 100+ suppliers", // VERIFY: "100+" supplier count is unconfirmed; confirm the current number before relying on it
+                body: "Konative is vendor-neutral, with access to 100+ suppliers. You get quotes from the whole market, normalized and compared.",
               },
               {
                 num: "03",

@@ -34,7 +34,7 @@ interface HeroSectionProps {
 const PLACEHOLDER_DEALS: Deal[] = [
   { id: '1', name: 'Tribal Gaming Enterprise — SD-WAN + DIA',  entity: 'Sovereign Nation',          size: '7 sites',          status: 'ACTIVE',    geography: 'Pacific Northwest' },
   { id: '2', name: 'Hyperscale Campus — Dark Fiber + Waves',   entity: 'AI Data Center Developer',  size: '400G transport',   status: 'ANNOUNCED', geography: 'Northern Virginia' },
-  { id: '3', name: 'Colo Interconnect — Cloud On-Ramps',       entity: 'Colocation Operator',       size: 'AWS / Azure DX',   status: 'ACTIVE',    geography: 'Alberta, Canada' },
+  { id: '3', name: 'Colo Interconnect — Cloud On-Ramps',       entity: 'Colocation Operator',       size: 'Multi-cloud',   status: 'ACTIVE',    geography: 'Alberta, Canada' },
   { id: '4', name: 'Tribal Health Network — UCaaS + Security', entity: 'Tribal Health System',      size: '12 clinics',       status: 'ANNOUNCED', geography: 'Southwest' },
   { id: '5', name: 'Multi-Site Retail — Managed Network',      entity: 'Regional Enterprise',       size: '40 locations',     status: 'ACTIVE',    geography: 'Nationwide' },
 ]

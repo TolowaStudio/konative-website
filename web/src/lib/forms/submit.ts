@@ -1,4 +1,5 @@
 import { ZodSchema } from "zod";
+import { sendTransactionalEmail } from "@/lib/email/brevo";
 import { getSanityWriteClient } from "@/sanity/writeClient";
 import { scoreInquiry, type TriageResult } from "@/lib/forms/triage";
 
@@ -19,46 +20,12 @@ export interface SubmitOptions<T> {
   confirmationEmail?: { to: string; subject: string; html: string };
 }
 
-const RESEND_ENDPOINT = "https://api.resend.com/emails";
-
 function trimEnv(value: string | undefined): string {
   return (value ?? "").trim();
 }
 
 function isCrmWebhookRequired(): boolean {
   return trimEnv(process.env.CRM_WEBHOOK_REQUIRED).toLowerCase() === "true";
-}
-
-/** Fail-closed Resend send — throws when credentials are missing or Resend rejects the request. */
-export async function sendResendEmail(args: { to: string; from: string; subject: string; html: string; logLabel: string }) {
-  const apiKey = trimEnv(process.env.RESEND_API_KEY);
-  if (!apiKey) {
-    console.error(`[submitForm] RESEND_API_KEY not set — cannot send ${args.logLabel}`);
-    throw new Error("RESEND_API_KEY not configured");
-  }
-
-  const from = trimEnv(args.from);
-  const to = trimEnv(args.to);
-  if (!from) {
-    console.error(`[submitForm] RESEND_FROM not set — cannot send ${args.logLabel}`);
-    throw new Error("RESEND_FROM not configured");
-  }
-  if (!to) {
-    console.error(`[submitForm] RESEND_TO not set — cannot send ${args.logLabel}`);
-    throw new Error("RESEND_TO not configured");
-  }
-
-  const res = await fetch(RESEND_ENDPOINT, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject: args.subject, html: args.html }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    console.error(`[submitForm] Resend non-OK response for ${args.logLabel}: ${res.status} ${body}`);
-    throw new Error(`Resend send failed (${res.status})`);
-  }
 }
 
 /**
@@ -69,9 +36,14 @@ export const DEFAULT_CRM_OWNER = "default";
 
 export function crmRouting(data: Record<string, unknown>): { owner: string; skipAutomation: boolean; reason: string | null } {
   const funding = typeof data.fundingProgram === "string" ? data.fundingProgram.trim() : "";
-  return funding
-    ? { owner: "jake", skipAutomation: true, reason: "funding-field-filled" }
-    : { owner: DEFAULT_CRM_OWNER, skipAutomation: false, reason: null };
+  if (funding) {
+    return { owner: "jake", skipAutomation: true, reason: "funding-field-filled" };
+  }
+  const projectType = typeof data.projectType === "string" ? data.projectType.trim() : "";
+  if (projectType === "partnership") {
+    return { owner: "channel-partner-desk", skipAutomation: false, reason: "partnership-inquiry" };
+  }
+  return { owner: DEFAULT_CRM_OWNER, skipAutomation: false, reason: null };
 }
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
@@ -140,7 +112,7 @@ export async function forwardToCrm(args: {
   }
 }
 
-/** Validate → persist to Sanity → notify via Resend and CRM automation (fail-closed). */
+/** Validate → persist to Sanity → notify via Brevo and CRM automation (fail-closed). */
 export async function submitForm<T extends Record<string, unknown>>(
   options: SubmitOptions<T>,
 ): Promise<SubmitResult> {
@@ -198,11 +170,11 @@ export async function submitForm<T extends Record<string, unknown>>(
     console.error(`[submitForm] Triage scoring/patch failed for ${schemaType} (doc ${docId}):`, err);
   }
 
-  // 4. Notify via Resend — awaited, fail-closed. Persist already succeeded.
+  // 4. Notify via Brevo — awaited, fail-closed. Persist already succeeded.
   // .trim() guards against secrets set with a trailing newline (e.g. `echo`
-  // instead of piping raw newlines into secret stores).
-  const notifyTo = trimEnv(process.env.RESEND_TO);
-  const from = trimEnv(process.env.RESEND_FROM);
+  // instead of `printf` into Secret Manager).
+  const notifyTo = trimEnv(process.env.BREVO_TO);
+  const from = trimEnv(process.env.BREVO_FROM);
 
   const triageHtml = triage
     ? `<div style="margin:0 0 12px;padding:10px;background:#f5f5f5;font:13px monospace">` +
@@ -217,7 +189,7 @@ export async function submitForm<T extends Record<string, unknown>>(
     `<h2>${emailSubject}</h2><pre>${JSON.stringify(parsed.data, null, 2)}</pre><p>Sanity doc: ${docId}</p>`;
 
   try {
-    await sendResendEmail({
+    await sendTransactionalEmail({
       to: notifyTo,
       from,
       subject: finalSubject,
@@ -226,7 +198,7 @@ export async function submitForm<T extends Record<string, unknown>>(
     });
 
     if (confirmationEmail) {
-      await sendResendEmail({
+      await sendTransactionalEmail({
         to: confirmationEmail.to,
         from,
         subject: confirmationEmail.subject,
@@ -235,7 +207,7 @@ export async function submitForm<T extends Record<string, unknown>>(
       });
     }
   } catch (err) {
-    console.error(`[submitForm] Resend error for ${schemaType} (doc ${docId}):`, err);
+    console.error(`[submitForm] Brevo error for ${schemaType} (doc ${docId}):`, err);
     return {
       ok: false,
       stage: "notify",

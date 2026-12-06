@@ -62,7 +62,7 @@ const brings: { num: string; title: string; body: string }[] = [
   {
     num: "02 — Source",
     title: "Vendor-Neutral Sourcing",
-    body: "Through Avant's portfolio of 100+ suppliers we quote the whole market instead of one carrier. On low-density Tribal lands that neutrality is the difference between a route that exists and one that doesn't.",
+    body: "With access to 100+ suppliers we quote the whole market instead of one carrier. On low-density Tribal lands that neutrality is the difference between a route that exists and one that doesn't.",
   },
   {
     num: "03 — Terms",
@@ -126,7 +126,7 @@ const faqs: { question: string; answer: string }[] = [
   {
     question: "What does Konative cost a Tribe or Native entity?",
     answer:
-      "Nothing. Konative is a vendor-neutral connectivity brokerage operating as a subagent under Avant Communications. Suppliers pay our commission, so the Tribe gets an expert, carrier-neutral advisor and a single point of contact across every carrier at no cost.",
+      "Nothing. Konative is a vendor-neutral connectivity brokerage with access to 100+ suppliers. Suppliers pay our commission, so the Tribe gets an expert, carrier-neutral advisor and a single point of contact across every carrier at no cost.",
   },
   {
     question: "We haven't been awarded yet. Is it too early to engage Konative?",
@@ -136,7 +136,7 @@ const faqs: { question: string; answer: string }[] = [
   {
     question: "Is Konative really vendor-neutral?",
     answer:
-      "Yes. Konative is not a carrier. We source across Avant's portfolio of 100+ suppliers and recommend what fits your requirement, not what pays us most. On low-density Tribal lands, that neutrality — including fixed wireless and satellite where fiber doesn't reach — is what makes a workable route possible.",
+      "Yes. Konative is not a carrier. We source across a portfolio of 100+ suppliers and recommend what fits your requirement, not what pays us most. On low-density Tribal lands, that neutrality — including fixed wireless and satellite where fiber doesn't reach — is what makes a workable route possible.",
   },
   {
     question: "Does a Round 3 award come with a specific connectivity contract, or does Konative sign anything on our behalf?",

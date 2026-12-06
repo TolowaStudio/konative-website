@@ -90,8 +90,9 @@ SECRETS=(
   GHOST_URL
   GHOST_ADMIN_API_KEY
   GHOST_CONTENT_API_KEY
-  RESEND_FROM
-  RESEND_TO
+  BREVO_API_KEY
+  BREVO_FROM
+  BREVO_TO
   DATABASE_URI
 )
 for NAME in "${SECRETS[@]}"; do
@@ -104,6 +105,15 @@ for NAME in "${SECRETS[@]}"; do
   echo "  - ${SECRET_ID} (add value: printf 'VALUE' | gcloud secrets versions add ${SECRET_ID} --data-file=- --project=${GCP_PROJECT})"
 done
 
+# PostHog konative-web public ingest (build-time NEXT_PUBLIC_*); not the legacy tolowa-web roll-up token.
+BUILD_POSTHOG_SECRET="posthog-konative-web-project-token"
+gcloud secrets describe "${BUILD_POSTHOG_SECRET}" --project="${GCP_PROJECT}" 2>/dev/null \
+  || gcloud secrets create "${BUILD_POSTHOG_SECRET}" \
+    --project="${GCP_PROJECT}" \
+    --replication-policy="automatic" \
+    --labels="app=konative,env=prod,service=analytics"
+echo "  - ${BUILD_POSTHOG_SECRET} (konative-web phc_ ingest; add value after KON-42 — not the legacy tolowa-web roll-up token)"
+
 WIF_PROVIDER="projects/${WIF_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${WIF_POOL_ID}/providers/${WIF_PROVIDER_ID}"
 
 cat <<EOF
@@ -113,6 +123,9 @@ cat <<EOF
 Repository variables:
   GCP_WORKLOAD_IDENTITY_PROVIDER=${WIF_PROVIDER}
   GCP_SERVICE_ACCOUNT=${DEPLOYER_SA}
+
+GCP Secret Manager (build-time PostHog ingest — konative-web project, not posthog-public-project-token):
+  posthog-konative-web-project-token
 
 Repository secrets (already used by Cloudflare deploy; reuse for Cloud Run build args):
   NEXT_PUBLIC_SITE_URL

@@ -148,9 +148,9 @@ export const MARKETS: Record<string, {
     name: 'New Brunswick', abbr: 'NB', country: 'CA',
     iso: 'NB Power', isoFull: 'NB Power',
     headline: 'MONCTON / SAINT JOHN CORRIDOR',
-    subheadline: 'Equinix SJ1 and Bell Moncton provide regional peering and enterprise colocation.',
+    subheadline: 'Existing carrier-neutral facilities provide regional peering and enterprise colocation.',
     tier: 'developing',
-    fiberBrief: 'The Moncton/Saint John corridor benefits from Equinix SJ1 and Bell Moncton\'s existing peering and colocation infrastructure, giving the province a credible regional fiber base for enterprise-scale workloads. That infrastructure was built for regional peering, not hyperscale AI capacity, so larger deployments should confirm route diversity and available strand capacity rather than assume headroom.',
+    fiberBrief: 'The Moncton/Saint John corridor benefits from existing regional peering and colocation infrastructure, giving the province a credible regional fiber base for enterprise-scale workloads. That infrastructure was built for regional peering, not hyperscale AI capacity, so larger deployments should confirm route diversity and available strand capacity rather than assume headroom.',
   },
   newfoundland: {
     name: 'Newfoundland and Labrador', abbr: 'NL', country: 'CA',

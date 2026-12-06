@@ -14,11 +14,13 @@ vi.mock("@/sanity/writeClient", () => ({
   }),
 }));
 
-// Mock fetch for Resend / CRM webhook calls
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+
+// Mock fetch for Brevo / CRM webhook calls
 const mockFetch = vi.fn().mockResolvedValue({ ok: true, text: async () => "" });
 vi.stubGlobal("fetch", mockFetch);
 
-const { submitForm } = await import("@/lib/forms/submit");
+const { submitForm, crmRouting } = await import("@/lib/forms/submit");
 
 const testSchema = z.object({
   name: z.string().min(1),
@@ -30,9 +32,9 @@ describe("submitForm", () => {
     vi.clearAllMocks();
     mockCreate.mockResolvedValue({ _id: "mock-id-123" });
     mockFetch.mockResolvedValue({ ok: true, text: async () => "" });
-    process.env.RESEND_API_KEY = "test-key";
-    process.env.RESEND_FROM = "Konative <test@example.com>";
-    process.env.RESEND_TO = "owner@example.com";
+    process.env.BREVO_API_KEY = "test-key";
+    process.env.BREVO_FROM = "Konative <test@example.com>";
+    process.env.BREVO_TO = "owner@example.com";
     delete process.env.CRM_WEBHOOK_REQUIRED;
     delete process.env.TWENTY_INTAKE_WEBHOOK_URL;
     delete process.env.INQUIRY_WEBHOOK_URL;
@@ -51,7 +53,7 @@ describe("submitForm", () => {
       expect(result.id).toBe("mock-id-123");
     }
     expect(mockFetch).toHaveBeenCalledWith(
-      "https://api.resend.com/emails",
+      BREVO_URL,
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -70,8 +72,8 @@ describe("submitForm", () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
-  it("returns ok:false when RESEND_API_KEY is missing (fail-closed)", async () => {
-    delete process.env.RESEND_API_KEY;
+  it("returns ok:false when BREVO_API_KEY is missing (fail-closed)", async () => {
+    delete process.env.BREVO_API_KEY;
     const result = await submitForm({
       schemaType: "contactInquiry",
       zodSchema: testSchema,
@@ -87,7 +89,7 @@ describe("submitForm", () => {
     expect(mockCreate).toHaveBeenCalledOnce();
   });
 
-  it("persists the lead before a Resend send failure (fail-closed)", async () => {
+  it("persists the lead before a Brevo send failure (fail-closed)", async () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 403, text: async () => "domain not verified" });
     const result = await submitForm({
       schemaType: "contactInquiry",
@@ -103,13 +105,13 @@ describe("submitForm", () => {
     }
     expect(mockCreate).toHaveBeenCalledOnce();
     expect(mockFetch).toHaveBeenCalledWith(
-      "https://api.resend.com/emails",
+      BREVO_URL,
       expect.objectContaining({ method: "POST" }),
     );
   });
 
-  it("trimmed trailing newline in RESEND_TO does not break send", async () => {
-    process.env.RESEND_TO = "owner@example.com\n";
+  it("trimmed trailing newline in BREVO_TO does not break send", async () => {
+    process.env.BREVO_TO = "owner@example.com\n";
     const result = await submitForm({
       schemaType: "contactInquiry",
       zodSchema: testSchema,
@@ -117,16 +119,16 @@ describe("submitForm", () => {
       emailSubject: "Test Contact",
     });
     expect(result.ok).toBe(true);
-    const resendCall = mockFetch.mock.calls.find(([url]) => url === "https://api.resend.com/emails");
-    expect(resendCall).toBeDefined();
-    const body = JSON.parse((resendCall![1] as { body: string }).body);
-    expect(body.to).toBe("owner@example.com");
+    const brevoCall = mockFetch.mock.calls.find(([url]) => url === BREVO_URL);
+    expect(brevoCall).toBeDefined();
+    const body = JSON.parse((brevoCall![1] as { body: string }).body);
+    expect(body.to).toEqual([{ email: "owner@example.com" }]);
   });
 
   it("returns ok:true when optional CRM webhook fails (lead and email already succeeded)", async () => {
     process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://crm.example.com/webhook";
     mockFetch
-      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // Resend
+      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // Brevo
       .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "crm down" }); // CRM
 
     const result = await submitForm({
@@ -170,7 +172,7 @@ describe("submitForm", () => {
     process.env.CRM_WEBHOOK_REQUIRED = "true";
     process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://crm.example.com/webhook";
     mockFetch
-      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // Resend
+      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // Brevo
       .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "crm down" }); // CRM
 
     const result = await submitForm({
@@ -265,5 +267,23 @@ describe("contactSchema campaign metadata", () => {
       expect(parsed.data.context).toBe("tbcp3-negp-scope-builder");
       expect(parsed.data.scopeAnswers?.[0]?.id).toBe("locations");
     }
+  });
+});
+
+describe("crmRouting (K-E6 channel partner)", () => {
+  it("routes partnership project type to channel-partner-desk", () => {
+    expect(crmRouting({ projectType: "partnership" })).toEqual({
+      owner: "channel-partner-desk",
+      skipAutomation: false,
+      reason: "partnership-inquiry",
+    });
+  });
+
+  it("still prioritizes funding-field routing to Jake (G7)", () => {
+    expect(crmRouting({ projectType: "partnership", fundingProgram: "BEAD" })).toEqual({
+      owner: "jake",
+      skipAutomation: true,
+      reason: "funding-field-filled",
+    });
   });
 });
