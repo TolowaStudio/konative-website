@@ -151,6 +151,51 @@ describe("fetchNewsPageData", () => {
     expect(result.docs).toEqual([]);
   });
 
+  it("excludes off-topic stories from the default desk query path (topic=all)", async () => {
+    const mixedWindowDocs: NewsDoc[] = [
+      {
+        id: "news-off-topic",
+        title: "Pickleball operator signs Westchester lease",
+        publishedAt: "2026-08-10T12:00:00.000Z",
+      },
+      {
+        id: "news-on-topic",
+        title: "Hyperscaler breaks ground on fiber-fed data center campus",
+        summary: "Regional interconnection expansion",
+        publishedAt: "2026-08-09T12:00:00.000Z",
+      },
+    ];
+
+    const client = {
+      fetch: async <T>(query: string): Promise<T> => {
+        if (query.startsWith("count")) {
+          return mixedWindowDocs.length as T;
+        }
+        if (
+          query.includes("tribal-data-center") ||
+          query.includes("[0...8]") ||
+          query.includes("[0...16]")
+        ) {
+          return [] as T;
+        }
+        if (query.includes("newsItem") && query.includes("publishedAt >= $since")) {
+          return mixedWindowDocs as T;
+        }
+        return [] as T;
+      },
+    };
+
+    const result = await fetchNewsPageData(client, {
+      country: "all",
+      topic: "all",
+      currentPage: 1,
+      since: "2026-08-01T00:00:00.000Z",
+    });
+
+    expect(result.isShowingLatestFallback).toBe(false);
+    expect(result.docs.map((doc) => doc.id)).toEqual(["news-on-topic"]);
+  });
+
   it("uses the curation window when it has matches", async () => {
     const windowDocs: NewsDoc[] = [
       { id: "news-fresh", title: "Fresh hyperscale data center expansion", summary: "Fiber interconnection filing" },
