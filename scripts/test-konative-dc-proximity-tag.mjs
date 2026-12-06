@@ -8,9 +8,11 @@ import {
   TAG_VALUE,
   SCORE_THRESHOLD,
   PROXIMITY_KM,
+  assertMetadataOptionsPreserve,
   assertOutboundCountsUnchanged,
   assertOutputOutsideRepo,
   buildMetadataPatchOptions,
+  geocodeCacheKey,
   buildStagedMatches,
   entityMatch,
   fetchAllMarkerNoteCompanyIds,
@@ -69,8 +71,12 @@ test('entity match is exact normalized equality only', () => {
   assert.equal(scoreForMatchType('entity'), 100);
 });
 
+test('geocodeCacheKey normalizes Texas to TX', () => {
+  assert.equal(geocodeCacheKey('Dallas', 'Texas', 'US'), geocodeCacheKey('Dallas', 'TX', 'US'));
+});
+
 test('proximity uses geocode cache when address lacks lat/lng', () => {
-  const cache = { 'dallas|tx|us': { lat: 32.78, lng: -96.8 } };
+  const cache = { [geocodeCacheKey('Dallas', 'Texas', 'US')]: { lat: 32.78, lng: -96.8 } };
   const c = company('1', { address: { addressCity: 'Dallas', addressState: 'TX', addressCountry: 'US' } });
   assert.equal(proximityMatch(c, project, cache).match, true);
 });
@@ -188,6 +194,13 @@ test('assertOutputOutsideRepo rejects paths inside the repository', () => {
   const tricky = join(repo, '..foo');
   mkdirSync(tricky, { recursive: true });
   assert.throws(() => assertOutputOutsideRepo(tricky, repo), /inside Git repository/);
+});
+
+test('assertMetadataOptionsPreserve blocks truncating baseline enums', () => {
+  assert.throws(
+    () => assertMetadataOptionsPreserve([{ value: 'DC_PROXIMITY' }], ['CLIENT', 'VENDOR']),
+    /CLIENT/,
+  );
 });
 
 test('buildMetadataPatchOptions adds DC_PROXIMITY once', () => {

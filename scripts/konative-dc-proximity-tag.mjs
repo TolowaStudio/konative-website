@@ -125,7 +125,7 @@ export function companyCoordinates(company, geocodeCache = {}) {
   const state = norm(addr.addressState);
   const country = norm(addr.addressCountry) || 'US';
   if (!city) return null;
-  const key = `${lower(city)}|${lower(state)}|${lower(country)}`;
+  const key = geocodeCacheKey(city, state, country);
   const cached = geocodeCache[key];
   if (cached && typeof cached.lat === 'number' && typeof cached.lng === 'number') {
     return { lat: cached.lat, lng: cached.lng, source: 'geocode_cache' };
@@ -147,6 +147,11 @@ export function normalizeStateProvince(value) {
   if (!v) return '';
   if (v.length === 2) return v.toUpperCase();
   return STATE_ALIASES[v] || norm(value).toUpperCase();
+}
+
+export function geocodeCacheKey(city, state, country = 'US') {
+  const st = normalizeStateProvince(state) || lower(norm(state));
+  return `${lower(norm(city))}|${lower(st)}|${lower(norm(country) || 'us')}`;
 }
 
 function escapeRe(s) {
@@ -427,6 +432,15 @@ export function buildMetadataPatchOptions(existingOptions, requiredOption) {
   return { options, changed: true };
 }
 
+/** Refuse a PATCH that would drop known baseline enum values from relationshipTags. */
+export function assertMetadataOptionsPreserve(mergedOptions, baselineValues = []) {
+  const have = new Set((mergedOptions || []).map((o) => norm(o.value).toUpperCase()));
+  const missing = (baselineValues || []).filter((v) => !have.has(norm(v).toUpperCase()));
+  if (missing.length) {
+    throw new Error(`Refusing metadata PATCH: would drop baseline relationshipTags ${missing.join(', ')}`);
+  }
+}
+
 export async function ensureDcProximityMetadata({ baseUrl, token, repoRoot, dryRun = true }) {
   const spec = loadRelationshipTagsMetadata(repoRoot);
   const fieldId = spec.fieldMetadataId;
@@ -436,7 +450,12 @@ export async function ensureDcProximityMetadata({ baseUrl, token, repoRoot, dryR
   });
   const field = await get.json();
   if (!get.ok) throw new Error(`Could not read relationshipTags metadata (${get.status})`);
-  const { options, changed } = buildMetadataPatchOptions(field.options, spec.requiredOption);
+  const existingOptions = field.options ?? field.data?.options;
+  if (!Array.isArray(existingOptions) || existingOptions.length === 0) {
+    throw new Error('relationshipTags metadata returned no options; refusing PATCH that could truncate the enum');
+  }
+  const { options, changed } = buildMetadataPatchOptions(existingOptions, spec.requiredOption);
+  assertMetadataOptionsPreserve(options, spec.baselineOptions);
   if (!changed) return { changed: false, values: options.map((o) => o.value) };
   if (dryRun) return { changed: true, dryRun: true, values: options.map((o) => o.value) };
   const patch = await fetch(`${baseUrl.replace(/\/$/, '')}/rest/metadata/fields/${fieldId}`, {
@@ -692,14 +711,17 @@ export async function main(argv = process.argv.slice(2)) {
           { data: { noteId, targetCompanyId: row.company_id } });
       } catch (error) {
         if (noteId) {
+          let deleted = false;
           try {
             await fetchGraphql(args.baseUrl, token,
               'mutation($id: UUID!) { deleteNote(id: $id) { id } }',
               { id: noteId });
+            deleted = true;
           } catch {
-            /* preserve root error; orphan id stays in created for manual undo */
+            const entry = created[created.length - 1];
+            if (entry?.note_id === noteId) entry.orphan_undo_required = true;
           }
-          created.pop();
+          if (deleted) created.pop();
         }
         throw error;
       }

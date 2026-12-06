@@ -5,9 +5,9 @@
   "notes": "Public announcements only. Refresh via Sanity export or manual edit. Columns align with KON-51 staging CSV.",
   "projects": [
     {
-      "id": "openai-stargate-ab",
-      "project": "Stargate Canada — Alberta AI campuses",
-      "developer": "OpenAI / Brookfield Infrastructure / Aligned",
+      "id": "beacon-ai-alberta",
+      "project": "Beacon AI Alberta data center campuses",
+      "developer": "Beacon AI",
       "city": "Calgary",
       "stateProvince": "AB",
       "country": "CA",
@@ -16,7 +16,7 @@
       "capacityMw": 400,
       "sourceUrl": "https://www.datacenterdynamics.com/en/news/details-emerge-around-beacon-ais-planned-400mw-alberta-data-center-campuses/",
       "announcedDate": "2025-11-18",
-      "entityNames": ["OpenAI", "Brookfield Infrastructure", "Aligned Data Centers", "Beacon AI"],
+      "entityNames": ["Beacon AI", "Brookfield Infrastructure"],
       "metro": "Calgary"
     },
     {
