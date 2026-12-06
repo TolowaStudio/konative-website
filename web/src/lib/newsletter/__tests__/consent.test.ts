@@ -41,9 +41,9 @@ describe("newsletter signup consent", () => {
     vi.clearAllMocks();
     mockCreate.mockResolvedValue({ _id: "sub-1" });
     mockFetch.mockResolvedValue({ ok: true, text: async () => "" });
-    process.env.RESEND_API_KEY = "k";
-    process.env.RESEND_FROM = "Konative <a@example.com>";
-    process.env.RESEND_TO = "o@example.com";
+    process.env.BREVO_API_KEY = "k";
+    process.env.BREVO_FROM = "Konative <a@example.com>";
+    process.env.BREVO_TO = "o@example.com";
     process.env.GHOST_URL = "https://ghost.example.com";
     process.env.TWENTY_API_URL = "https://twenty.example.com";
     process.env.TWENTY_API_KEY = "tk";

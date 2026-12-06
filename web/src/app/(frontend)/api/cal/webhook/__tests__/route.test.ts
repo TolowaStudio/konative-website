@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BREVO_EMAIL_URL } from "@/lib/email/brevo";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
@@ -35,7 +36,7 @@ async function post(body: unknown, opts: { signature?: string | null; raw?: stri
 }
 
 const crmCalls = () => mockFetch.mock.calls.filter(([url]) => url === "https://n8n.test/webhook/konative-intake");
-const resendCalls = () => mockFetch.mock.calls.filter(([url]) => url === "https://api.resend.com/emails");
+const brevoCalls = () => mockFetch.mock.calls.filter(([url]) => url === BREVO_EMAIL_URL);
 
 describe("POST /api/cal/webhook", () => {
   beforeEach(() => {
@@ -44,9 +45,9 @@ describe("POST /api/cal/webhook", () => {
     process.env.CAL_WEBHOOK_SECRET = SECRET;
     process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://n8n.test/webhook/konative-intake";
     process.env.TWENTY_INTAKE_WEBHOOK_TOKEN = "intake-token";
-    process.env.RESEND_API_KEY = "rk";
-    process.env.RESEND_FROM = "Konative <team@konative.com>";
-    process.env.RESEND_TO = "owner@example.com";
+    process.env.BREVO_API_KEY = "rk";
+    process.env.BREVO_FROM = "Konative <dispatch@konative.com>";
+    process.env.BREVO_TO = "owner@example.com";
     delete process.env.CRM_WEBHOOK_REQUIRED;
     delete process.env.CAL_WEBHOOK_EVENT_SLUGS;
   });
@@ -100,10 +101,10 @@ describe("POST /api/cal/webhook", () => {
     expect(sent.data.requirement).toContain("2026-11-18T17:00:00.000Z");
     expect(sent.data.requirement).toContain("Tribal broadband");
 
-    const mail = resendCalls();
+    const mail = brevoCalls();
     expect(mail).toHaveLength(1);
     const mailBody = JSON.parse((mail[0][1] as { body: string }).body);
-    expect(mailBody.to).toBe("owner@example.com");
+    expect(mailBody.to).toEqual([{ email: "owner@example.com" }]);
     expect(mailBody.subject).toContain("Pat Rivers");
   });
 
@@ -111,7 +112,7 @@ describe("POST /api/cal/webhook", () => {
     delete process.env.TWENTY_INTAKE_WEBHOOK_URL;
     const res = await post(bookingBody);
     expect(res.status).toBe(502);
-    expect(resendCalls()).toHaveLength(0);
+    expect(brevoCalls()).toHaveLength(0);
   });
 
   it("returns 502 when the CRM webhook answers non-OK, even with CRM_WEBHOOK_REQUIRED unset", async () => {
@@ -122,12 +123,12 @@ describe("POST /api/cal/webhook", () => {
     );
     const res = await post(bookingBody);
     expect(res.status).toBe(502);
-    expect(resendCalls()).toHaveLength(0);
+    expect(brevoCalls()).toHaveLength(0);
   });
 
   it("returns 502 when the notification email fails", async () => {
     mockFetch.mockImplementation(async (url: string) =>
-      url === "https://api.resend.com/emails"
+      url === BREVO_EMAIL_URL
         ? { ok: false, status: 500, text: async () => "boom" }
         : { ok: true, text: async () => "" },
     );
@@ -158,7 +159,7 @@ describe("POST /api/cal/webhook", () => {
       const res = await post(withType("15min"));
       expect(res.status).toBe(200);
       expect(crmCalls()).toHaveLength(1);
-      expect(resendCalls()).toHaveLength(1);
+      expect(brevoCalls()).toHaveLength(1);
     });
 
     it("ignores another venture's event type: 200, no opportunity, no email", async () => {
@@ -167,7 +168,7 @@ describe("POST /api/cal/webhook", () => {
       expect(res.status).toBe(200);
       expect((await res.json()).ignored).toContain("tolowa-intro");
       expect(crmCalls()).toHaveLength(0);
-      expect(resendCalls()).toHaveLength(0);
+      expect(brevoCalls()).toHaveLength(0);
     });
 
     it("ignores a booking with no event type when a list is set", async () => {

@@ -2,14 +2,14 @@
  * Mailgun outreach send path.
  *
  * Mailgun is for CAMPAIGN OUTREACH only (e.g. the NTIA Round 3 motion) — it is
- * deliberately separate from the transactional path (Resend / Cloudflare) used
+ * deliberately separate from the transactional path (Brevo) used
  * by form submissions. It talks to the Mailgun HTTP API:
  *   POST https://api.mailgun.net/v3/<domain>/messages   (form-encoded body)
  *   Basic auth: user "api", password = MAILGUN_API_KEY
  *
  * EU region: set MAILGUN_BASE_URL=https://api.eu.mailgun.net to route EU.
  *
- * Design contract (mirrors the Resend step in `@/lib/forms/submit`):
+ * Design contract (mirrors the Brevo step in `@/lib/forms/submit`):
  *   - ENV-GATED: no MAILGUN_API_KEY / MAILGUN_DOMAIN → log a warning, no-op,
  *     return `{ ok:false }`.
  *   - NON-THROWING: every network call is wrapped; failures log loudly and

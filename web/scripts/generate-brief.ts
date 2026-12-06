@@ -6,7 +6,7 @@
  * 1. Pulls new connectivity signals from Supabase (since last brief)
  * 2. Calls Claude to write the brief content
  * 3. Saves to Supabase connectivity_briefs table
- * 4. Sends email via Resend
+ * 4. (Broadcast) publish via Ghost/Kit — not via Cloud Run transactional mail
  * 5. Outputs 5 LinkedIn post drafts to stdout
  *
  * Run: npx tsx scripts/generate-brief.ts
@@ -15,7 +15,6 @@
 
 import { createClient } from '@supabase/supabase-js'
 import Anthropic from '@anthropic-ai/sdk'
-import { Resend } from 'resend'
 import { config } from 'dotenv'
 import path from 'path'
 
@@ -24,9 +23,6 @@ config({ path: path.join(__dirname, '../.env.local') })
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || ''
-const RESEND_KEY = process.env.RESEND_API_KEY || ''
-const RESEND_FROM = 'Konative Intelligence <intel@konative.com>'
-const RESEND_AUDIENCE_ID = process.env.RESEND_AUDIENCE_ID || ''
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
@@ -171,58 +167,10 @@ Separate each post with ---POST---`
   return text.split('---POST---').map(p => p.trim()).filter(Boolean)
 }
 
-async function sendResendNewsletter(
-  title: string,
-  introText: string,
-  fundingAlert: string,
-  providerInsight: string,
-  issueNumber: number,
-  signals: Signal[]
-): Promise<string | null> {
-  if (!RESEND_KEY) {
-    console.log('  No RESEND_API_KEY — skipping email send')
-    return null
-  }
-
-  const resend = new Resend(RESEND_KEY)
-
-  const topSignals = signals.slice(0, 5).map(s =>
-    `<li><strong>${s.entity_name}</strong> (${s.location_state || 'TBD'}) — ${s.description}</li>`
-  ).join('\n')
-
-  const html = `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>${title}</title></head>
-<body style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-  <div style="border-top: 3px solid #E07B39; padding-top: 16px; margin-bottom: 24px;">
-    <p style="font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #E07B39; margin: 0;">KONATIVE INTELLIGENCE · ISSUE #${issueNumber}</p>
-    <h1 style="font-size: 28px; font-weight: 800; margin: 8px 0 0;">${title}</h1>
-  </div>
-  <p style="font-size: 16px; line-height: 1.6; color: #444;">${introText}</p>
-  <h2 style="font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #E07B39; border-bottom: 1px solid #eee; padding-bottom: 8px;">TOP SIGNALS THIS WEEK</h2>
-  <ul style="padding-left: 20px; line-height: 1.8;">${topSignals}</ul>
-  ${fundingAlert ? `<h2 style="font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #E07B39; border-bottom: 1px solid #eee; padding-bottom: 8px;">FUNDING ALERT</h2><p style="line-height: 1.6;">${fundingAlert}</p>` : ''}
-  ${providerInsight ? `<h2 style="font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: #E07B39; border-bottom: 1px solid #eee; padding-bottom: 8px;">PROVIDER INSIGHT</h2><p style="line-height: 1.6;">${providerInsight}</p>` : ''}
-  <div style="margin-top: 32px; padding: 20px; background: #08142D; color: white; text-align: center;">
-    <p style="margin: 0 0 12px; font-size: 14px;">Need connectivity advisory for a tribal nation or data center project?</p>
-    <a href="https://cal.com/jeramey-james" style="display: inline-block; background: #E07B39; color: white; padding: 12px 28px; text-decoration: none; font-weight: 600; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;">BOOK A CALL</a>
-  </div>
-  <p style="font-size: 11px; color: #999; margin-top: 24px; text-align: center;">Konative · <a href="https://konative.com">konative.com</a> · jjames@tolowa.net</p>
-</body>
-</html>`
-
-  try {
-    const result = await resend.broadcasts.create({
-      audienceId: RESEND_AUDIENCE_ID,
-      from: RESEND_FROM,
-      subject: `[Issue #${issueNumber}] ${title}`,
-      html,
-    })
-    return result.data?.id || null
-  } catch (err) {
-    console.error('  Resend error:', err)
-    return null
-  }
+/** Weekly brief broadcast is out of band for Cloud Run (Ghost/Kit). */
+async function skipBriefBroadcast(): Promise<string | null> {
+  console.log('  Brief email broadcast skipped — use Ghost/Kit for list sends (Resend exit TS-4957).')
+  return null
 }
 
 async function main() {
@@ -270,11 +218,11 @@ async function main() {
   console.log(`✓ Saved brief to Supabase: ${brief.id}`)
 
   // Send email newsletter
-  console.log('⏳ Sending newsletter via Resend...')
-  const broadcastId = await sendResendNewsletter(title, introText, fundingAlert, providerInsight, issueNumber, signals)
+  console.log('⏳ Newsletter broadcast (Ghost/Kit only)...')
+  const broadcastId = await skipBriefBroadcast()
   if (broadcastId) {
     await supabase.from('connectivity_briefs').update({ resend_broadcast_id: broadcastId }).eq('id', brief.id)
-    console.log(`✓ Resend broadcast created: ${broadcastId}`)
+    console.log(`✓ Broadcast id recorded: ${broadcastId}`)
   }
 
   // Generate LinkedIn posts
