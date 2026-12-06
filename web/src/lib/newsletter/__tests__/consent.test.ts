@@ -157,6 +157,65 @@ describe("newsletter signup consent", () => {
     expect(ghostCalls()).toHaveLength(0);
   });
 
+  it("G5: BOUNCED outreachStatus suppresses the confirmation email", async () => {
+    mockFetch.mockImplementation(async (u: string) =>
+      String(u).includes("/graphql")
+        ? {
+            ok: true,
+            json: async () => ({
+              data: {
+                people: {
+                  edges: [
+                    {
+                      node: {
+                        emails: { primaryEmail: "bounce@b.com", additionalEmails: [] },
+                        doNotContact: false,
+                        outreachStatus: "BOUNCED",
+                      },
+                    },
+                  ],
+                  pageInfo: { hasNextPage: false },
+                },
+              },
+            }),
+          }
+        : { ok: true, text: async () => "" },
+    );
+    await post(req({ email: "bounce@b.com", source: "blog", consent: true }));
+    expect(ghostCalls()).toHaveLength(0);
+  });
+
+  it("G5: match on additionalEmails suppresses the confirmation email", async () => {
+    mockFetch.mockImplementation(async (u: string) =>
+      String(u).includes("/graphql")
+        ? {
+            ok: true,
+            json: async () => ({
+              data: {
+                people: {
+                  edges: [
+                    {
+                      node: {
+                        emails: {
+                          primaryEmail: "other@b.com",
+                          additionalEmails: ["alias@b.com"],
+                        },
+                        doNotContact: true,
+                        outreachStatus: null,
+                      },
+                    },
+                  ],
+                  pageInfo: { hasNextPage: false },
+                },
+              },
+            }),
+          }
+        : { ok: true, text: async () => "" },
+    );
+    await post(req({ email: "alias@b.com", source: "blog", consent: true }));
+    expect(ghostCalls()).toHaveLength(0);
+  });
+
   it("G5 fail-closed: Twenty unreachable means no confirmation email", async () => {
     mockFetch.mockImplementation(async (u: string) => {
       if (String(u).includes("/graphql")) throw new Error("down");
