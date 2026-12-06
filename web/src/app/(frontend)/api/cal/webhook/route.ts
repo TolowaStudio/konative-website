@@ -9,7 +9,8 @@ import {
   parseEventSlugAllowlist,
   verifyCalSignature,
 } from "@/lib/forms/calBooking";
-import { forwardToCrm, sendResendEmail } from "@/lib/forms/submit";
+import { sendTransactionalEmail } from "@/lib/email/brevo";
+import { forwardToCrm } from "@/lib/forms/submit";
 
 /**
  * Cal.com booking webhook (TOL-3556). A signed BOOKING_CREATED creates the Twenty
@@ -70,9 +71,9 @@ export async function POST(request: Request) {
 
   try {
     const mail = bookingEmail(booking);
-    await sendResendEmail({
-      to: (process.env.RESEND_TO ?? "").trim(),
-      from: (process.env.RESEND_FROM ?? "").trim(),
+    await sendTransactionalEmail({
+      to: (process.env.BREVO_TO ?? "").trim(),
+      from: (process.env.BREVO_FROM ?? "").trim(),
       subject: mail.subject,
       html: mail.html,
       logLabel: `booking notification (${booking.externalId})`,
