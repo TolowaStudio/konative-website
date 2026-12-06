@@ -1,19 +1,29 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 import {
   TAG_VALUE,
   SCORE_THRESHOLD,
   PROXIMITY_KM,
+  assertOutboundCountsUnchanged,
+  assertOutputOutsideRepo,
   buildMetadataPatchOptions,
   buildStagedMatches,
   entityMatch,
+  fetchAllMarkerNoteCompanyIds,
   filterRecentProjects,
   haversineKm,
   isExcludedCompany,
+  isRobotHostname,
+  markerNoteCompanyIdsFromNotesPage,
   mergeRelationshipTags,
+  namesMatch,
   networkRoleMatch,
   normalizeOrgName,
+  normalizeStateProvince,
   planApply,
   proximityMatch,
   scoreForMatchType,
@@ -32,7 +42,7 @@ const project = {
   lng: -96.797,
   sourceUrl: 'https://example.test/announce',
   announcedDate: '2025-06-01',
-  entityNames: ['Hyperscale Co', 'County of Dallas'],
+  entityNames: ['Hyperscale Co', 'Amazon', 'County of Dallas'],
   metro: 'Dallas',
 };
 
@@ -51,12 +61,18 @@ test('normalizeOrgName strips legal suffixes for entity match', () => {
   assert.equal(normalizeOrgName('  Hyperscale   LLC '), 'hyperscale');
 });
 
-test('entity match beats proximity score ordering', () => {
+test('entity match is exact normalized equality only', () => {
   assert.equal(entityMatch(company('1', { name: 'Hyperscale Co' }), project).match, true);
   assert.equal(entityMatch(company('2', { name: 'Metaltech4x4' }), project).match, false);
+  assert.equal(entityMatch(company('3', { name: 'Amazon Pest Control' }), project).match, false);
+  assert.equal(namesMatch('Amazon', 'Amazon Web Services'), false);
   assert.equal(scoreForMatchType('entity'), 100);
-  assert.ok(scoreForMatchType('entity') > scoreForMatchType('network_role'));
-  assert.ok(scoreForMatchType('network_role') > scoreForMatchType('proximity'));
+});
+
+test('proximity uses geocode cache when address lacks lat/lng', () => {
+  const cache = { 'dallas|tx|us': { lat: 32.78, lng: -96.8 } };
+  const c = company('1', { address: { addressCity: 'Dallas', addressState: 'TX', addressCountry: 'US' } });
+  assert.equal(proximityMatch(c, project, cache).match, true);
 });
 
 test('proximity within 50km matches', () => {
@@ -74,14 +90,23 @@ test('haversineKm is symmetric and near-zero for same point', () => {
 test('vendors and robot domains are excluded', () => {
   assert.equal(isExcludedCompany(company('1', { relationshipTags: ['VENDOR'] })).reason, 'vendor_tag');
   assert.equal(isExcludedCompany(company('2', { domainName: { primaryLinkUrl: 'https://mailchimp.com' } })).reason, 'robot_domain');
+  assert.equal(isExcludedCompany(company('4', { domainName: { primaryLinkUrl: 'https://app.mailchimp.com' } })).reason, 'robot_domain');
+  assert.equal(isRobotHostname('mail.sendgrid.net'), true);
   assert.equal(isExcludedCompany(company('3', { name: 'Weekly Newsletter Robots' })).reason, 'robot_name');
 });
 
-test('network role requires regional overlap and keyword', () => {
+test('network role requires distance within 50km when coordinates exist', () => {
   const fiberCo = company('1', { name: 'Lone Star Fiber LLC', address: { addressCity: 'Dallas', addressState: 'TX', addressCountry: 'US', addressLat: 32.9, addressLng: -96.9 } });
   assert.equal(networkRoleMatch(fiberCo, project).match, true);
-  const wrongState = company('2', { name: 'Fiber Works', address: { addressCity: 'Seattle', addressState: 'WA', addressCountry: 'US', addressLat: 47.6, addressLng: -122.3 } });
+  const elPaso = company('2', { name: 'El Paso Fiber LLC', address: { addressCity: 'El Paso', addressState: 'TX', addressCountry: 'US', addressLat: 31.76, addressLng: -106.48 } });
+  assert.equal(networkRoleMatch(elPaso, project).match, false);
+  const wrongState = company('3', { name: 'Fiber Works', address: { addressCity: 'Seattle', addressState: 'WA', addressCountry: 'US', addressLat: 47.6, addressLng: -122.3 } });
   assert.equal(networkRoleMatch(wrongState, project).match, false);
+});
+
+test('normalizeStateProvince maps Texas to TX', () => {
+  assert.equal(normalizeStateProvince('Texas'), 'TX');
+  assert.equal(normalizeStateProvince('tx'), 'TX');
 });
 
 test('filterRecentProjects drops announcements outside 24-month window', () => {
@@ -112,12 +137,57 @@ test('planApply skips companies with existing marker notes', () => {
   const plan = planApply(rows, { existingNoteCompanyIds: ['a'] }, { limit: 10 });
   assert.deepEqual(plan.create.map((r) => r.company_id), ['b']);
   assert.equal(plan.skip[0].reason, 'note_exists');
+  assert.equal(plan.remaining, 0);
+});
+
+test('marker notes pagination merges all pages', async () => {
+  const pages = [
+    {
+      notes: {
+        pageInfo: { hasNextPage: true, endCursor: 'c1' },
+        edges: [{ node: { noteTargets: { edges: [{ node: { targetCompanyId: 'a' } }] } } }],
+      },
+    },
+    {
+      notes: {
+        pageInfo: { hasNextPage: false, endCursor: null },
+        edges: [{ node: { noteTargets: { edges: [{ node: { targetCompanyId: 'b' } }] } } }],
+      },
+    },
+  ];
+  let i = 0;
+  const ids = await fetchAllMarkerNoteCompanyIds({
+    baseUrl: 'https://example.test',
+    token: 't',
+    fetchImpl: async () => pages[i++],
+  });
+  assert.deepEqual(ids.sort(), ['a', 'b']);
+  assert.equal(markerNoteCompanyIdsFromNotesPage(pages[0].notes).join(','), 'a');
+});
+
+test('assertOutboundCountsUnchanged fails when campaigns move', () => {
+  assert.throws(
+    () => assertOutboundCountsUnchanged({ message_campaigns: 0, messages: 1 }, { message_campaigns: 1, messages: 1 }),
+    /message_campaigns/,
+  );
 });
 
 test('verifyApproval refuses hash mismatch', () => {
   const text = '{"rows":[]}\n';
   verifyApproval(text, sha256(text));
   assert.throws(() => verifyApproval(text, 'deadbeef'), /does not match/);
+});
+
+test('assertOutputOutsideRepo rejects paths inside the repository', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'kon51-repo-'));
+  const inside = join(repo, 'artifacts');
+  mkdirSync(inside);
+  assert.throws(() => assertOutputOutsideRepo(inside, repo), /inside Git repository/);
+  const outside = mkdtempSync(join(tmpdir(), 'kon51-out-'));
+  assert.equal(assertOutputOutsideRepo(outside, repo), resolve(outside));
+  const tricky = join(repo, '..foo');
+  mkdirSync(tricky, { recursive: true });
+  assert.throws(() => assertOutputOutsideRepo(tricky, repo), /inside Git repository/);
 });
 
 test('buildMetadataPatchOptions adds DC_PROXIMITY once', () => {

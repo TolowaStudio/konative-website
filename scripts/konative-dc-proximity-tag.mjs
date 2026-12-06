@@ -13,7 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { AUTOMATED_LOCAL_PART, GSM_PROJECT, sha256 } from './konative-warm-path-inventory.mjs';
@@ -37,9 +37,26 @@ export const ROBOT_DOMAIN_PARTS = Object.freeze([
 ]);
 
 export const NETWORK_KEYWORDS = Object.freeze({
-  fiber: ['fiber', 'fibre', 'telecom', 'telecommunications', 'broadband', 'isp', 'network', 'cable'],
-  power: ['electric', 'utility', 'utilities', 'power', 'energy', 'substation', 'transmission'],
-  construction: ['construction', 'contractor', 'builders', 'engineering', 'design-build', 'ece'],
+  fiber: ['fiber', 'fibre', 'telecom', 'telecommunications', 'broadband', 'network', 'cable'],
+  power: ['electric', 'utility', 'utilities', 'energy', 'substation', 'transmission', 'powerline'],
+  construction: ['construction', 'contractor', 'builders', 'engineering', 'design-build'],
+});
+
+/** US states / CA provinces for address ↔ project comparison (TX vs Texas). */
+export const STATE_ALIASES = Object.freeze({
+  alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO',
+  connecticut: 'CT', delaware: 'DE', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID',
+  illinois: 'IL', indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY', louisiana: 'LA',
+  maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN',
+  mississippi: 'MS', missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV',
+  'new hampshire': 'NH', 'new jersey': 'NJ', 'new mexico': 'NM', 'new york': 'NY',
+  'north carolina': 'NC', 'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR',
+  pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD',
+  tennessee: 'TN', texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA',
+  'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY', 'district of columbia': 'DC',
+  alberta: 'AB', 'british columbia': 'BC', manitoba: 'MB', 'new brunswick': 'NB',
+  'newfoundland and labrador': 'NL', 'nova scotia': 'NS', ontario: 'ON', 'prince edward island': 'PE',
+  quebec: 'QC', saskatchewan: 'SK',
 });
 
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
@@ -79,13 +96,14 @@ export function filterRecentProjects(projects, { now = new Date(), windowMonths 
 export function isExcludedCompany(company) {
   const tags = (company?.relationshipTags || []).map((t) => upperTag(t));
   if (tags.includes('VENDOR')) return { excluded: true, reason: 'vendor_tag' };
-  const domain = lower(company?.domainName?.primaryLinkUrl || '').replace(/^https?:\/\//, '').split('/')[0];
+  const rawUrl = lower(company?.domainName?.primaryLinkUrl || '');
+  const domain = rawUrl.replace(/^https?:\/\//, '').split('/')[0]?.split(':')[0] || '';
   if (domain) {
-    const local = domain.split('@').pop()?.split('.')[0] || '';
-    if (AUTOMATED_LOCAL_PART.test(`${local}@`)) return { excluded: true, reason: 'automated_domain' };
-    if (ROBOT_DOMAIN_PARTS.some((p) => domain === p || domain.endsWith(`.${p}`) || domain.startsWith(`${p}.`))) {
-      return { excluded: true, reason: 'robot_domain' };
+    const emailLocal = domain.includes('@') ? domain.split('@')[0] : '';
+    if (emailLocal && AUTOMATED_LOCAL_PART.test(`${emailLocal}@`)) {
+      return { excluded: true, reason: 'automated_sender' };
     }
+    if (isRobotHostname(domain)) return { excluded: true, reason: 'robot_domain' };
   }
   const name = lower(company?.name);
   if (/newsletter|mailer|billing system|saas platform/i.test(name)) return { excluded: true, reason: 'robot_name' };
@@ -115,20 +133,48 @@ export function companyCoordinates(company, geocodeCache = {}) {
   return null;
 }
 
+export function isRobotHostname(hostname) {
+  const host = lower(hostname);
+  if (!host) return false;
+  return ROBOT_DOMAIN_PARTS.some((p) => {
+    const part = lower(p);
+    return host === part || host.endsWith(`.${part}`) || host.startsWith(`${part}.`) || host.includes(`.${part}.`);
+  });
+}
+
+export function normalizeStateProvince(value) {
+  const v = lower(norm(value));
+  if (!v) return '';
+  if (v.length === 2) return v.toUpperCase();
+  return STATE_ALIASES[v] || norm(value).toUpperCase();
+}
+
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function namesMatch(a, b) {
+/** Entity tier: normalized equality only (no substring developer-in-name false positives). */
+export function namesMatch(a, b) {
   const na = normalizeOrgName(a);
   const nb = normalizeOrgName(b);
-  if (!na || !nb) return false;
-  if (na === nb) return true;
-  const shorter = na.length <= nb.length ? na : nb;
-  const longer = na.length <= nb.length ? nb : na;
-  if (shorter.length < 4) return false;
-  const re = new RegExp(`(^|[^a-z0-9])${escapeRe(shorter)}([^a-z0-9]|$)`);
-  return re.test(longer);
+  return Boolean(na && nb && na === nb);
+}
+
+function haystackHasWord(hay, word) {
+  const w = lower(word);
+  if (!w) return false;
+  return new RegExp(`(^|[^a-z0-9])${escapeRe(w)}([^a-z0-9]|$)`).test(hay);
+}
+
+function withinProjectRange(company, project, geocodeCache) {
+  if (typeof project.lat !== 'number' || typeof project.lng !== 'number') return true;
+  const coords = companyCoordinates(company, geocodeCache);
+  if (!coords) {
+    const cs = normalizeStateProvince(company?.address?.addressState);
+    const ps = normalizeStateProvince(project.stateProvince);
+    return Boolean(cs && ps && cs === ps);
+  }
+  return haversineKm(coords.lat, coords.lng, project.lat, project.lng) <= PROXIMITY_KM;
 }
 
 export function entityMatch(company, project) {
@@ -150,24 +196,17 @@ function textHaystack(company) {
   ].map(lower).join(' ');
 }
 
-export function networkRoleMatch(company, project) {
+export function networkRoleMatch(company, project, geocodeCache = {}) {
+  if (!withinProjectRange(company, project, geocodeCache)) return { match: false };
   const hay = textHaystack(company);
-  const companyState = norm(company?.address?.addressState);
-  const projectState = norm(project.stateProvince);
-  const sameState = companyState && projectState && companyState === projectState;
-  if (!sameState) {
-    const coords = companyCoordinates(company);
-    if (!coords || typeof project.lat !== 'number') return { match: false };
-    if (haversineKm(coords.lat, coords.lng, project.lat, project.lng) > PROXIMITY_KM) return { match: false };
-  }
   for (const [role, words] of Object.entries(NETWORK_KEYWORDS)) {
-    if (words.some((w) => hay.includes(w))) return { match: true, role };
+    if (words.some((w) => haystackHasWord(hay, w))) return { match: true, role };
   }
   return { match: false };
 }
 
-export function proximityMatch(company, project) {
-  const coords = companyCoordinates(company);
+export function proximityMatch(company, project, geocodeCache = {}) {
+  const coords = companyCoordinates(company, geocodeCache);
   if (!coords || typeof project.lat !== 'number' || typeof project.lng !== 'number') return { match: false };
   const distanceKm = haversineKm(coords.lat, coords.lng, project.lat, project.lng);
   if (distanceKm > PROXIMITY_KM) return { match: false };
@@ -195,9 +234,9 @@ export function matchCompanyToProject(company, project, geocodeCache) {
       state_province: project.stateProvince,
     };
   }
-  const net = networkRoleMatch(company, project);
+  const net = networkRoleMatch(company, project, geocodeCache);
   if (net.match) {
-    const prox = proximityMatch(company, project);
+    const prox = proximityMatch(company, project, geocodeCache);
     return {
       match_type: 'network_role',
       score: scoreForMatchType('network_role'),
@@ -208,7 +247,7 @@ export function matchCompanyToProject(company, project, geocodeCache) {
       state_province: project.stateProvince,
     };
   }
-  const prox = proximityMatch(company, project);
+  const prox = proximityMatch(company, project, geocodeCache);
   if (prox.match) {
     return {
       match_type: 'proximity',
@@ -290,23 +329,42 @@ export function noteBody(row, runId) {
   ].join('\n');
 }
 
-/** Idempotent apply plan: skip companies that already have marker note or tag. */
-export function planApply(stagedRows, { existingNoteCompanyIds = [], existingTaggedIds = [] } = {}, { limit = MAX_APPLY } = {}) {
+/** Idempotent apply plan: skip companies that already have marker note. */
+export function planApply(stagedRows, { existingNoteCompanyIds = [] } = {}, { limit = MAX_APPLY } = {}) {
   const noted = new Set(existingNoteCompanyIds);
-  const tagged = new Set(existingTaggedIds);
   const create = [];
-  const tagOnly = [];
   const skip = [];
   for (const row of stagedRows) {
     if (noted.has(row.company_id)) {
       skip.push({ company_id: row.company_id, reason: 'note_exists' });
       continue;
     }
-    if (tagged.has(row.company_id)) tagOnly.push(row.company_id);
     create.push(row);
     if (create.length >= limit) break;
   }
-  return { create, tagOnly, skip, remaining: Math.max(0, stagedRows.length - noted.size - create.length) };
+  const remaining = stagedRows.filter((r) => !noted.has(r.company_id)).length - create.length;
+  return { create, skip, remaining: Math.max(0, remaining) };
+}
+
+/** Extract company ids from one paginated marker-notes GraphQL page. */
+export function markerNoteCompanyIdsFromNotesPage(notesConnection) {
+  const ids = [];
+  for (const edge of notesConnection?.edges || []) {
+    for (const t of edge?.node?.noteTargets?.edges || []) {
+      const cid = t?.node?.targetCompanyId;
+      if (cid) ids.push(cid);
+    }
+  }
+  return ids;
+}
+
+export function assertOutboundCountsUnchanged(before, after) {
+  if (before.message_campaigns !== after.message_campaigns) {
+    throw new Error(`message_campaigns changed during apply (${before.message_campaigns} → ${after.message_campaigns}); refusing to continue`);
+  }
+  if (before.messages !== after.messages) {
+    throw new Error(`messages count changed during apply (${before.messages} → ${after.messages}); refusing to continue`);
+  }
 }
 
 export function verifyApproval(stagedText, approvalSha) {
@@ -317,11 +375,12 @@ export function verifyApproval(stagedText, approvalSha) {
 }
 
 export function assertOutputOutsideRepo(outputDir, repoRoot) {
-  const rel = relative(resolve(repoRoot), resolve(outputDir));
-  if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) {
-    throw new Error(`Refusing to write private CRM artifacts inside Git repository: ${resolve(outputDir)}`);
+  const output = resolve(outputDir);
+  const repo = resolve(repoRoot);
+  if (output === repo || output.startsWith(`${repo}${sep}`)) {
+    throw new Error(`Refusing to write private CRM artifacts inside Git repository: ${output}`);
   }
-  return resolve(outputDir);
+  return output;
 }
 
 function writePrivate(path, content) {
@@ -443,6 +502,25 @@ async function readCompanies({ baseUrl, token }) {
   return companies;
 }
 
+const MARKER_NOTES_QUERY = `query DcProximityMarkerNotes($after: String) {
+  notes(first: 100, after: $after, filter: { title: { like: "${NOTE_MARKER}%" } }) {
+    pageInfo { hasNextPage endCursor }
+    edges { node { id noteTargets { edges { node { targetCompanyId } } } } }
+  }
+}`;
+
+export async function fetchAllMarkerNoteCompanyIds({ baseUrl, token, fetchImpl = fetchGraphql }) {
+  const ids = new Set();
+  let after = null;
+  do {
+    const data = await fetchImpl(baseUrl, token, MARKER_NOTES_QUERY, { after });
+    for (const cid of markerNoteCompanyIdsFromNotesPage(data.notes)) ids.add(cid);
+    after = data.notes.pageInfo.hasNextPage ? data.notes.pageInfo.endCursor : null;
+    if (after) await new Promise((r) => setTimeout(r, 700));
+  } while (after);
+  return [...ids];
+}
+
 async function snapshotOutboundCounts(baseUrl, token) {
   const q = `query { messageCampaigns { totalCount } messages { totalCount } }`;
   const data = await fetchGraphql(baseUrl, token, q);
@@ -482,6 +560,7 @@ export function parseArgs(argv) {
     else if (arg === '--token-secret') args.tokenSecret = next();
     else if (arg === '--apply') args.apply = true;
     else if (arg === '--apply-metadata') args.applyMetadata = true;
+    else if (arg === '--apply-metadata-write') args.applyMetadataWrite = true;
     else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!args.outputDir) throw new Error('--output-dir is required');
@@ -518,7 +597,12 @@ export async function main(argv = process.argv.slice(2)) {
   const runId = args.runId || `dc-proximity-${new Date().toISOString().slice(0, 10)}`;
 
   if (args.applyMetadata) {
-    const result = await ensureDcProximityMetadata({ baseUrl: args.baseUrl, token, repoRoot, dryRun: false });
+    const result = await ensureDcProximityMetadata({
+      baseUrl: args.baseUrl,
+      token,
+      repoRoot,
+      dryRun: !args.applyMetadataWrite,
+    });
     process.stdout.write(`${JSON.stringify({ mode: 'apply-metadata', ...result })}\n`);
     return;
   }
@@ -555,47 +639,91 @@ export async function main(argv = process.argv.slice(2)) {
     throw new Error(`${TAG_VALUE} not in CompanyRelationshipTagsEnum; run --apply-metadata first`);
   }
   const beforeCounts = await snapshotOutboundCounts(args.baseUrl, token);
-  const notes = await fetchGraphql(args.baseUrl, token,
-    `query { notes(first: 200, filter: { title: { like: "${NOTE_MARKER}%" } }) { edges { node { id title noteTargets { edges { node { targetCompanyId } } } } } } }`);
-  const existingNoteCompanyIds = notes.notes.edges.flatMap((e) => e.node.noteTargets.edges.map((t) => t.node.targetCompanyId)).filter(Boolean);
-  const existingTaggedIds = [];
+  const existingNoteCompanyIds = await fetchAllMarkerNoteCompanyIds({ baseUrl: args.baseUrl, token });
   const limit = Number.isInteger(args.limit) && args.limit > 0 ? Math.min(args.limit, MAX_APPLY) : MAX_APPLY;
-  const plan = planApply(staged.rows || [], { existingNoteCompanyIds, existingTaggedIds }, { limit });
+  const plan = planApply(staged.rows || [], { existingNoteCompanyIds }, { limit });
   const created = [];
   const tagUpdates = [];
-  try {
-    for (const row of plan.create) {
-      const company = await fetchGraphql(args.baseUrl, token,
-        `query($id: UUID!) { company(filter: { id: { eq: $id } }) { id relationshipTags } }`, { id: row.company_id });
-      const current = company.company?.relationshipTags || [];
-      const merged = mergeRelationshipTags(current);
-      if (!current.map((t) => upperTag(t)).includes(TAG_VALUE)) {
-        await fetchGraphql(args.baseUrl, token,
-          'mutation($id: UUID!, $data: CompanyUpdateInput!) { updateCompany(id: $id, data: $data) { id relationshipTags } }',
-          { id: row.company_id, data: { relationshipTags: merged } });
-        tagUpdates.push(row.company_id);
-      }
-      const note = await fetchGraphql(args.baseUrl, token,
-        'mutation($data: NoteCreateInput!) { createNote(data: $data) { id title } }',
-        { data: { title: noteTitle(runId), bodyV2: { markdown: noteBody(row, runId) } } });
-      const noteId = note.createNote.id;
-      await fetchGraphql(args.baseUrl, token,
-        'mutation($data: NoteTargetCreateInput!) { createNoteTarget(data: $data) { id } }',
-        { data: { noteId, targetCompanyId: row.company_id } });
-      created.push({ company_id: row.company_id, note_id: noteId });
-    }
-  } finally {
-    const afterCounts = await snapshotOutboundCounts(args.baseUrl, token);
+  const skippedApply = [];
+  let applyError = null;
+  const COMPANY_APPLY_QUERY = `query($id: UUID!) { company(filter: { id: { eq: $id } }) {
+    id name relationshipTags vertical domainName { primaryLinkUrl }
+    address { addressCity addressState addressCountry addressLat addressLng }
+  } }`;
+  const writeApplyResult = (afterCounts, extra = {}) => {
     writePrivate(resolve(outputDir, 'apply-result.json'), `${JSON.stringify({
       tool_version: TOOL_VERSION,
       run_id: runId,
       created,
       tag_updates: tagUpdates,
-      skipped: plan.skip,
+      skipped: [...plan.skip, ...skippedApply],
       before_counts: beforeCounts,
       after_counts: afterCounts,
+      error: applyError ? String(applyError.message || applyError) : null,
       undo: 'deleteNote for each note_id; remove DC_PROXIMITY tag manually if needed',
+      ...extra,
     }, null, 2)}\n`);
+  };
+  try {
+    for (const row of plan.create) {
+      const companyRes = await fetchGraphql(args.baseUrl, token, COMPANY_APPLY_QUERY, { id: row.company_id });
+      const live = companyRes.company;
+      const ex = isExcludedCompany(live);
+      if (ex.excluded) {
+        skippedApply.push({ company_id: row.company_id, reason: `apply_excluded:${ex.reason}` });
+        continue;
+      }
+      const current = live?.relationshipTags || [];
+      let noteId = null;
+      try {
+        if (!current.map((t) => upperTag(t)).includes(TAG_VALUE)) {
+          await fetchGraphql(args.baseUrl, token,
+            'mutation($id: UUID!, $data: CompanyUpdateInput!) { updateCompany(id: $id, data: $data) { id relationshipTags } }',
+            { id: row.company_id, data: { relationshipTags: mergeRelationshipTags(current) } });
+          tagUpdates.push(row.company_id);
+        }
+        const note = await fetchGraphql(args.baseUrl, token,
+          'mutation($data: NoteCreateInput!) { createNote(data: $data) { id title } }',
+          { data: { title: noteTitle(runId), bodyV2: { markdown: noteBody(row, runId) } } });
+        noteId = note.createNote.id;
+        created.push({ company_id: row.company_id, note_id: noteId });
+        await fetchGraphql(args.baseUrl, token,
+          'mutation($data: NoteTargetCreateInput!) { createNoteTarget(data: $data) { id } }',
+          { data: { noteId, targetCompanyId: row.company_id } });
+      } catch (error) {
+        if (noteId) {
+          try {
+            await fetchGraphql(args.baseUrl, token,
+              'mutation($id: UUID!) { deleteNote(id: $id) { id } }',
+              { id: noteId });
+          } catch {
+            /* preserve root error; orphan id stays in created for manual undo */
+          }
+          created.pop();
+        }
+        throw error;
+      }
+    }
+    let afterCounts = null;
+    try {
+      afterCounts = await snapshotOutboundCounts(args.baseUrl, token);
+      assertOutboundCountsUnchanged(beforeCounts, afterCounts);
+    } catch (error) {
+      applyError = error;
+      writeApplyResult(afterCounts, { counts_assertion_failed: true });
+      throw error;
+    }
+    writeApplyResult(afterCounts);
+  } catch (error) {
+    applyError = applyError || error;
+    let afterCounts = null;
+    try {
+      afterCounts = await snapshotOutboundCounts(args.baseUrl, token);
+    } catch {
+      afterCounts = null;
+    }
+    writeApplyResult(afterCounts);
+    throw error;
   }
   process.stdout.write(`${JSON.stringify({ mode: 'apply', notes_created: created.length, tags_updated: tagUpdates.length })}\n`);
 }

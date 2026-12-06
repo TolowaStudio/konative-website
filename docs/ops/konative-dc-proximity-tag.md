@@ -13,10 +13,14 @@ Staging (G8) always runs before any Twenty write. Vendors and robot domains are 
 `config/twenty-company-relationship-tags.json` is the field-metadata source of truth. Apply once per workspace (idempotent):
 
 ```bash
+# dry-run (default): reports whether PATCH would add DC_PROXIMITY
 node scripts/konative-dc-proximity-tag.mjs \
   --output-dir /absolute/private/path \
   --token-secret motion-twenty-crm-api-token \
   --apply-metadata
+
+# live workspace write (idempotent):
+node scripts/konative-dc-proximity-tag.mjs ... --apply-metadata --apply-metadata-write
 ```
 
 ## Run
