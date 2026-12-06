@@ -7,9 +7,9 @@ const supabaseFrom = vi.fn();
 vi.mock("@/lib/supabase", () => ({ supabase: { from: (...a: unknown[]) => supabaseFrom(...a) } }));
 vi.mock("@/lib/db", async () => {
   const fallback = await import("@/lib/db/supabaseFallback");
-  class CloudflareBindingUnavailableError extends Error {}
+  class DatabaseUnavailableError extends Error {}
   return {
-    CloudflareBindingUnavailableError,
+    DatabaseUnavailableError,
     queryTbcpAwards: (...a: unknown[]) => queryTbcpAwards(...a),
     isD1TbcpReady: () => isD1TbcpReady(),
     readWithSupabaseFallback: fallback.readWithSupabaseFallback,

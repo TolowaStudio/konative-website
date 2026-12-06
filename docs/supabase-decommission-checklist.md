@@ -1,12 +1,11 @@
 # Supabase decommission checklist — Konative
 
-**Target:** Turn off Supabase project `tcbworxmlmxoyzcvdjhh` after D1 migration verified in production.
+**Target:** Turn off Supabase project `tcbworxmlmxoyzcvdjhh` after Cloud SQL intel migration verified in production.
 
 ## Pre-flight
 
-- [ ] `npm run d1:provision` — creates D1 + KV, patches `wrangler.jsonc`, applies schema
-- [ ] `npm run d1:migrate-from-supabase` — copies all tables to D1
-- [ ] Deploy Worker with D1/KV/AE bindings (`deploy.yml`)
+- [ ] Cloud SQL schema + data migration (TOL-314) complete
+- [ ] Deploy Cloud Run with `DATABASE_URI` and verify intel routes
 - [ ] Verify `/tribal/index` loads from D1 (check Worker logs — no Supabase fallback)
 - [ ] Verify `/api/v1/map-data`, `/projects`, sponsors work on D1
 - [ ] Wire Analytics Engine for `/api/v1/analytics/*` (replace `analytics_events` table)
