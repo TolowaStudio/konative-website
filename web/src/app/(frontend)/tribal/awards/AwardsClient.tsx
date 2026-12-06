@@ -23,6 +23,7 @@ interface Award {
 
 interface AwardsClientProps {
   awards: Award[];
+  asOfLabel?: string | null;
 }
 
 function fmt(n: number | null) {
@@ -37,7 +38,7 @@ const PROJECT_TYPE_LABELS: Record<string, string> = {
   "A": "Adoption",
 };
 
-export default function AwardsClient({ awards: initialAwards }: AwardsClientProps) {
+export default function AwardsClient({ awards: initialAwards, asOfLabel }: AwardsClientProps) {
   const [awards] = useState<Award[]>(initialAwards);
   const [search, setSearch] = useState("");
   const [filterNofo, setFilterNofo] = useState("");
@@ -86,6 +87,11 @@ export default function AwardsClient({ awards: initialAwards }: AwardsClientProp
           <p style={{ fontFamily: BODY, fontSize: 16, color: "rgba(255,255,255,0.55)", maxWidth: 600, lineHeight: 1.7, marginBottom: 40 }}>
             Every grant from the NTIA Tribal Broadband Connectivity Program — searchable, filterable, and linked to enterprise connectivity opportunities.
           </p>
+          {asOfLabel ? (
+            <p style={{ fontFamily: BODY, fontSize: 12, color: "rgba(255,255,255,0.45)", marginBottom: 20 }}>
+              {asOfLabel}
+            </p>
+          ) : null}
           {/* Stats strip */}
           <div style={{ display: "flex", gap: 48, flexWrap: "wrap" }}>
             {[

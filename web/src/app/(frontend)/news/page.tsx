@@ -18,9 +18,9 @@ import {
 import { getSanityReadClient } from "../../../sanity/readClient";
 
 export const metadata: Metadata = {
-  title: "News Archive — Konative",
+  title: "Infrastructure News Desk — Konative",
   description:
-    "Archive of curated news (through August 2026) on tribal data centers, tribal energy, broadband grants, and connectivity infrastructure — domestic and international, any market. The feed is paused.",
+    "Live curated feed on tribal data centers, tribal energy, broadband grants, fiber, and data-center connectivity — US and Canada. Updated daily via automated ingest.",
 };
 
 export const revalidate = 3600;

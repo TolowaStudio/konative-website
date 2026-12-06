@@ -7,7 +7,12 @@ import {
   readWithSupabaseFallback,
 } from "@/lib/db";
 import { JsonLd, breadcrumbSchema, SITE_URL } from "@/components/seo/JsonLd";
+import { formatAsOfLabel } from "@/lib/publicContentFreshness";
+
 import IndexTableClient, { type AwardRow } from "./IndexTableClient";
+
+/** NTIA publishes TBCP awards in batches; this index reflects the last public import. */
+const TBCP_INDEX_AS_OF = "2026-11-01T00:00:00.000Z";
 
 // Revalidate hourly — data changes when NTIA announces new awards.
 export const revalidate = 3600;
@@ -207,6 +212,20 @@ export default async function TribalIndexPage() {
               Talk to a connectivity advisor →
             </Link>
           </p>
+
+          {formatAsOfLabel(TBCP_INDEX_AS_OF) ? (
+            <p
+              style={{
+                fontFamily: BODY,
+                fontSize: 12,
+                color: "rgba(255,255,255,0.45)",
+                marginBottom: 20,
+                letterSpacing: "0.04em",
+              }}
+            >
+              {formatAsOfLabel(TBCP_INDEX_AS_OF)}
+            </p>
+          ) : null}
 
           {/* Stats strip */}
           <div style={{ display: "flex", gap: 48, flexWrap: "wrap" }}>

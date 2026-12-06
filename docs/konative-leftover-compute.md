@@ -10,7 +10,7 @@ Live site runs on **Cloud Run**. This doc covers cron/tile automation that still
 | Workflow | Was firing | Now |
 |----------|------------|-----|
 | `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | Schedule removed; `workflow_dispatch` fails fast |
-| `ingest-news.yml` | Daily news ingest (frozen product rule) | Schedule removed; manual run fails fast |
+| `ingest-news.yml` | Daily news ingest (KON-15) | Restored: 06:00 UTC via GCP Secret Manager auth |
 | `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed; manual run fails fast |
 
 No DNS changes. No Cloud Run deploy required for these workflow edits.
