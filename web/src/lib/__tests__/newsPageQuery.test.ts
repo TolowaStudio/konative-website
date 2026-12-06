@@ -93,10 +93,26 @@ describe("filterNewsForDefaultDesk", () => {
 
 describe("fetchNewsPageData", () => {
   it("does not fall back to stale stories when the window is empty (KON-15)", async () => {
+    const staleDocs: NewsDoc[] = [
+      {
+        id: "news-stale",
+        title: "Hyperscaler expands fiber-fed data center campus",
+        summary: "Interconnection filing in legacy quarter.",
+        publishedAt: "2026-07-16T12:00:00.000Z",
+      },
+    ];
+
     const client = {
       fetch: async <T>(query: string): Promise<T> => {
         if (query.startsWith("count")) {
           return 0 as T;
+        }
+        const inCurationWindow = query.includes("publishedAt >= $since");
+        if (!inCurationWindow && query.includes("newsItem")) {
+          return staleDocs as T;
+        }
+        if (query.includes("[0...8]") || query.includes("[0...16]")) {
+          return [] as T;
         }
         return [] as T;
       },
@@ -111,6 +127,7 @@ describe("fetchNewsPageData", () => {
 
     expect(result.isShowingLatestFallback).toBe(false);
     expect(result.docs).toEqual([]);
+    expect(result.docs.some((doc) => doc.id === "news-stale")).toBe(false);
   });
 
   it("keeps the empty state when fallback filters also match nothing", async () => {

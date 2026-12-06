@@ -10,6 +10,18 @@ export type GovernorDeskStats = {
   hideStalledStat: boolean;
 };
 
+/** Pure freshness gate for stalled-project stat visibility (KON-15). */
+export function stalledStatFreshness(
+  newestStalledAt: string | undefined,
+  now = new Date(),
+): Pick<GovernorDeskStats, "asOfLabel" | "hideStalledStat"> {
+  const hideStalledStat = isOlderThanMaxAge(newestStalledAt, now);
+  return {
+    asOfLabel: formatAsOfLabel(newestStalledAt),
+    hideStalledStat,
+  };
+}
+
 export async function fetchGovernorDeskStats(): Promise<GovernorDeskStats> {
   const client = getSanityReadClient();
   const row = await client.fetch<{
@@ -24,13 +36,13 @@ export async function fetchGovernorDeskStats(): Promise<GovernorDeskStats> {
 
   const newestStalledAt =
     typeof row.newestStalledAt === "string" ? row.newestStalledAt : undefined;
-  const hideStalledStat = isOlderThanMaxAge(newestStalledAt);
+  const { hideStalledStat, asOfLabel } = stalledStatFreshness(newestStalledAt);
 
   return {
     stalledCount: row.stalled ?? 0,
     governorFocusCount: row.focus ?? 0,
     newestStalledAt,
-    asOfLabel: formatAsOfLabel(newestStalledAt),
+    asOfLabel,
     hideStalledStat,
   };
 }

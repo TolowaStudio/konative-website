@@ -33,7 +33,37 @@ describe("isKonativeNewsOnTopic (KON-15)", () => {
     ).toBe(false);
   });
 
-  it("accepts data-center, connectivity, tribal, and funding headlines", () => {
+  it("rejects generic CRE and fintech funding without infra context", () => {
+    expect(
+      isKonativeNewsOnTopic({
+        title: "Developer lands $85M funding for Bronx apartment tower",
+        summary: "Equity raise for multifamily development.",
+      }),
+    ).toBe(false);
+
+    expect(
+      isKonativeNewsOnTopic({
+        title: "Brooklyn rezoning clears way for 40-story office tower",
+        summary: "City council vote on mixed-use district.",
+      }),
+    ).toBe(false);
+
+    expect(
+      isKonativeNewsOnTopic({
+        title: "Fintech startup closes Series B funding",
+        summary: "Payments platform expansion.",
+      }),
+    ).toBe(false);
+
+    expect(
+      isKonativeNewsOnTopic({
+        title: "City approves zoning for new downtown block",
+        summary: "Permit process complete for mixed retail.",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts data-center, connectivity, tribal, and infra-tied funding headlines", () => {
     expect(
       isKonativeNewsOnTopic({
         title: "Hyperscaler adds 200 MW data center campus in Alberta",
@@ -52,6 +82,20 @@ describe("isKonativeNewsOnTopic (KON-15)", () => {
       isKonativeNewsOnTopic({
         title: "Utility commission approves substation for AI data center",
         summary: "Interconnect and transmission upgrades required.",
+      }),
+    ).toBe(true);
+
+    expect(
+      isKonativeNewsOnTopic({
+        title: "Gas-fired plant to power Permian data center campus",
+        summary: "Developer cites data center load in West Texas.",
+      }),
+    ).toBe(true);
+
+    expect(
+      isKonativeNewsOnTopic({
+        title: "Commercial Observer: Hyperscale signs lease for New Jersey data center shell",
+        summary: "Fiber-rich campus near major interconnect hub.",
       }),
     ).toBe(true);
   });
