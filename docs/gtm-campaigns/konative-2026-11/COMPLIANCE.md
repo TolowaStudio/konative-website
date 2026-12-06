@@ -118,10 +118,11 @@ person against:
 3. Ghost: members who unsubscribed.
 4. Any earlier reply asking not to be contacted.
 
-**needs:jeramey:** confirm sources 1–4. `web/src/lib/outreach/suppression.ts` (TS-4376) reads Twenty `doNotContact` and
-`outreachStatus` DNC/OPTED_OUT/BOUNCED and is called by `sendOutreachEmail`, so
-every send path is checked; it fails closed. Mailgun and Ghost exports must be
-marked in Twenty first.
+**needs:jeramey:** confirm sources 1–4. `web/src/lib/outreach/suppression.ts` and
+`sendPaths.ts` (K-09) read Twenty `doNotContact` and `outreachStatus`
+DNC/OPTED_OUT/BOUNCED; K-10/K-11/K-12 call the shared check (fail-closed).
+Import Mailgun/Ghost/TOL-3553 rows with
+`docs/operations/twenty-suppression-source.md` before any send.
 
 ## 4. Eligibility — PASS
 
