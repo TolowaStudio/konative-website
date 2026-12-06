@@ -20,7 +20,7 @@ import { getSanityReadClient } from "../../../sanity/readClient";
 export const metadata: Metadata = {
   title: "Infrastructure News Desk — Konative",
   description:
-    "Live curated feed on tribal data centers, tribal energy, broadband grants, fiber, and data-center connectivity — US and Canada. Updated daily via automated ingest.",
+    "Live curated feed on tribal data centers, tribal energy, broadband grants, fiber, and data-center connectivity — domestic and international, any market. Updated daily via automated ingest.",
 };
 
 export const revalidate = 3600;
@@ -317,8 +317,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
               }}
             >
               Policy, power, fiber, and capital signals for tribal and rural connectivity — domestic and
-              international, any market. This feed is paused: stories run through August 2026 and are kept
-              here as an archive.
+              international, any market. Stories from the last seven days; refreshed daily from vetted RSS sources.
             </p>
           </div>
           <div
