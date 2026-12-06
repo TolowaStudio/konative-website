@@ -120,6 +120,13 @@ jobs:
           else
             echo "konative-cal-webhook-secret missing — /api/cal/webhook stays fail-closed (503) until operator adds secret"
           fi
+          if gcloud secrets describe konative-TILES_UPSTREAM_BASE \
+            --project "${{ env.GCP_PROJECT }}" >/dev/null 2>&1; then
+            SECRETS="${SECRETS},TILES_UPSTREAM_BASE=konative-TILES_UPSTREAM_BASE:latest"
+            echo "konative-TILES_UPSTREAM_BASE found — binding map tile upstream"
+          else
+            echo "konative-TILES_UPSTREAM_BASE missing — /api/v1/tiles/* stays fail-closed (503) until operator adds secret"
+          fi
           gcloud run deploy "${{ env.SERVICE_NAME }}" \
             --project "${{ env.GCP_PROJECT }}" \
             --image "${IMAGE}" \
