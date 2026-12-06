@@ -290,7 +290,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                 margin: "0 0 10px",
               }}
             >
-              News Archive · Feed Paused
+              Infrastructure News · Live Desk
             </p>
             <h1
               style={{
