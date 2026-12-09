@@ -1,7 +1,7 @@
 # Konative leftover compute — disable runbook
 
-**Linear:** TOL-316 (R2 → GCS tiles), TOL-322 (`konative-cron` Worker scheduler), KON-7 (weekly ingest live again)  
-**Updated:** 2026-12-09
+**Linear:** TOL-316 (R2 → GCS tiles), TOL-322 (`konative-cron` Worker scheduler), KON-7 (weekly ingest audit)  
+**Updated:** 2026-12-09 — audit: `docs/operations/kon-7-weekly-ingest-audit.md`
 
 Live site runs on **Cloud Run**. This doc covers cron/tile automation that still pointed at retired Cloudflare R2 or duplicate Worker schedulers.
 
@@ -11,7 +11,7 @@ Live site runs on **Cloud Run**. This doc covers cron/tile automation that still
 |----------|------------|-----|
 | `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | Schedule removed; `workflow_dispatch` fails fast |
 | `ingest-news.yml` | Daily news ingest (frozen product rule) | Schedule removed; manual run fails fast |
-| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed; manual run fails fast |
+| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed **2026-08**; last `schedule` run **2026-08-24** (failure); manual run fails fast (KON-7) |
 
 No DNS changes. No Cloud Run deploy required for these workflow edits.
 
