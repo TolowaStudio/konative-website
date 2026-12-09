@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-09  
 **Repo:** `tolowa-studio/konative-website`  
-**Outcome:** Ingest **matters** (Canada map + queue API). No live weekly scheduler was confirmed in GCP. Supabase queue rows were refreshed once on 2026-12-09 (~05:44 UTC), not on the Monday cron cadence. **Single scheduler surface:** GCP Cloud Scheduler jobs `konative-ingest-canada-queue` and `konative-ingest-ieso` — create/update via `web/scripts/scheduler/apply.ts --apply` (TOL-547).
+**Outcome:** Ingest **matters** (Canada map + queue API). Before 2026-12-09 there was no live weekly scheduler (GHA schedule off since Aug 2026; TOL-547 apply had not been run). **Single scheduler surface:** GCP Cloud Scheduler jobs `konative-ingest-canada-queue` and `konative-ingest-ieso` in `us-west1` / `tolowa-studio` — applied 2026-12-09 via `web/scripts/scheduler/apply.ts --apply` (see verification table in `docs/konative-leftover-compute.md`).
 
 ## `ingest-weekly.yml` — enabled and firing?
 
@@ -26,9 +26,9 @@ Probed via public `GET https://konative.com/api/v1/queue` (Supabase `interconnec
 | Supabase `interconnection_queue` | **AESO** | `2026-12-09T05:44:51.013Z` (419 rows in AB radius query) |
 | Supabase `interconnection_queue` | **HQ** | No rows returned in QC radius query (0) |
 | Supabase `interconnection_queue` | **BCH** | No rows returned in BC radius query (0) |
-| Sanity `dataCenterProject` | **`ieso_queue` source** | **152** projects on map (`/api/v1/map-data`); `_updatedAt` / `lastSeenAt` not exposed on public APIs — treat as **stale relative to ISO feeds** until `/api/ingest-ieso` runs on schedule |
+| Sanity `dataCenterProject` | **`ieso_queue` source** | **152** on map (`/api/v1/map-data`); newest `_updatedAt` **2026-12-09T05:47:19Z** after manual `GET /api/ingest-ieso` (operator verification, same day) |
 
-The 2026-12-09 ~05:44 UTC Supabase timestamps align with a **one-shot** `ingestAllAuthorities` run (same path as `/api/ingest-canada-queue` and `/api/v1/queue/ingest`), **not** with Monday 07:00/08:00 UTC Cloud Scheduler slots (probe day was Wednesday).
+Pre-fix staleness: Supabase queue newest `last_updated` was **2026-08-09** until `GET /api/ingest-canada-queue` on 2026-12-09 refreshed **2,528** rows (`docs/konative-leftover-compute.md`).
 
 ## Other scheduler surfaces (must not compete)
 
@@ -36,7 +36,7 @@ The 2026-12-09 ~05:44 UTC Supabase timestamps align with a **one-shot** `ingestA
 |---------|---------------------|
 | `.github/workflows/ingest-weekly.yml` | Schedule removed; blocked manual dispatch |
 | Cloudflare Worker `konative-cron` | Documented as still deployed until `scripts/cloudflare-clear-konative-cron.mjs` — **clear after Cloud Scheduler is live** (`docs/konative-leftover-compute.md`) |
-| GCP Cloud Scheduler `konative-ingest-canada-queue` / `konative-ingest-ieso` | Definitions in `web/scripts/scheduler/jobs.ts`. **Fleet agent could not list jobs** (gcloud identity expired). Operator must verify and apply. |
+| GCP Cloud Scheduler `konative-ingest-canada-queue` / `konative-ingest-ieso` | **Live** (2026-12-09): created via `apply.ts --apply`; manual `gcloud scheduler jobs run konative-ingest-ieso` → **HTTP 200** (`User-Agent: Google-Cloud-Scheduler`). |
 
 ## Operator — make Cloud Scheduler the only live weekly caller
 
