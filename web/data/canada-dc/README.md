@@ -21,11 +21,14 @@ Research-backed inventory for Konative map, market pages, and `/canada` intellig
 
 ## Automated refresh
 
-| Job | Schedule | Route / script |
-|-----|----------|----------------|
-| ISO queue → Sanity | Weekly (Mon 07:00 UTC) | `GET /api/ingest-canada-queue` |
-| IESO Ontario loads | Weekly (Mon 08:00 UTC) | `GET /api/ingest-ieso` |
-| News extraction | Daily (existing) | `/api/extract-projects` |
+**Scheduler surface (only one):** GCP Cloud Scheduler in project `tolowa-studio`, region `us-west1` — jobs `konative-ingest-canada-queue` and `konative-ingest-ieso`. Definitions: `web/scripts/scheduler/jobs.ts`; apply: `npx tsx web/scripts/scheduler/apply.ts --apply`. Not GitHub Actions (`ingest-weekly.yml` is dispatch-only and fails fast). See `docs/operations/kon-7-weekly-ingest-audit.md`.
+
+| Cloud Scheduler job | Cron (UTC) | Target |
+|---------------------|------------|--------|
+| `konative-ingest-canada-queue` | Mon 07:00 | `GET https://konative.com/api/ingest-canada-queue` (Supabase queue → Sanity) |
+| `konative-ingest-ieso` | Mon 08:00 | `GET https://konative.com/api/ingest-ieso` (IESO JSON → Sanity) |
+
+News extraction remains **frozen** (do not enable `/api/ingest-news` automation).
 
 Manual CSV updates should run monthly or when major operators announce new builds.
 

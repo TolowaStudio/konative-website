@@ -1,7 +1,7 @@
 # Konative leftover compute — disable runbook
 
-**Linear:** TOL-316 (R2 → GCS tiles), TOL-322 (`konative-cron` Worker scheduler)  
-**Updated:** 2026-08-28
+**Linear:** TOL-316 (R2 → GCS tiles), TOL-322 (`konative-cron` Worker scheduler), KON-7 (weekly ingest audit)  
+**Updated:** 2026-12-09 — audit: `docs/operations/kon-7-weekly-ingest-audit.md`
 
 Live site runs on **Cloud Run**. This doc covers cron/tile automation that still pointed at retired Cloudflare R2 or duplicate Worker schedulers.
 
@@ -11,7 +11,7 @@ Live site runs on **Cloud Run**. This doc covers cron/tile automation that still
 |----------|------------|-----|
 | `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | Schedule removed; `workflow_dispatch` fails fast |
 | `ingest-news.yml` | Daily news ingest (frozen product rule) | Schedule removed; manual run fails fast |
-| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed; manual run fails fast |
+| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed **2026-08**; last `schedule` run **2026-08-24** (failure); manual run fails fast (KON-7) |
 
 No DNS changes. No Cloud Run deploy required for these workflow edits.
 
@@ -38,9 +38,19 @@ Token needs **Workers Scripts:Edit** on the Tolowa Studio account. `CLOUDFLARE_A
 
 **Railway:** `workers/index.js` + `workers/railway.toml` were never deployed for Konative cron — no Railway cron to clear.
 
+## KON-7 verification (2026-12-09)
+
+| Check | Result |
+|-------|--------|
+| `ingest-weekly.yml` enabled / firing | **No schedule** (`workflow_dispatch` only; fails fast). Last **scheduled** GitHub run: **2026-08-24** UTC (`event=schedule`, `conclusion=failure` — missing repo `CRON_SECRET`). No scheduled runs after TOL-322 disabled the cron. |
+| Newest Canada-queue rows (Supabase `interconnection_queue`) | **2026-08-09** `last_updated` before fix; **2026-12-09** after `GET /api/ingest-canada-queue` (2 528 rows refreshed). |
+| Newest IESO rows | Supabase queue same cadence; Sanity `dataCenterProject` with `source=ieso_queue` newest **`_updatedAt` 2026-12-09T05:47:19Z** after `GET /api/ingest-ieso`. |
+| Live scheduler | **GCP Cloud Scheduler** (`us-west1`, `tolowa-studio`): `konative-ingest-canada-queue`, `konative-ingest-ieso` — created via `web/scripts/scheduler/apply.ts --apply`. Manual `jobs run` on IESO returned **HTTP 200** (`User-Agent: Google-Cloud-Scheduler`). |
+| Duplicate surfaces | GitHub weekly workflow **off**; CF Worker schedules should still be cleared per TOL-322 below. |
+
 ## Weekly ingest — the one scheduler surface is Cloud Scheduler (TOL-547)
 
-Canada queue + IESO ingest had no live scheduler: the Worker above and `ingest-weekly.yml` were the only callers, and both are retired or being retired. Cloudflare is not in the stack, so the replacement is GCP Cloud Scheduler calling the live Cloud Run site (`https://konative.com`), same Monday UTC slots as before:
+Canada queue + IESO ingest had no live scheduler until KON-7 (2026-12-09): the Worker above and `ingest-weekly.yml` were the only callers, and both were retired without Cloud Scheduler jobs being applied. Cloudflare is not in the stack, so the replacement is GCP Cloud Scheduler calling the live Cloud Run site (`https://konative.com`), same Monday UTC slots as before:
 
 | Job | Cron (UTC) | Target |
 |-----|------------|--------|
@@ -105,6 +115,7 @@ curl -sfI "https://konative.com/api/v1/tiles/tiles/v1/manifest.json"  # or CDN U
 ## Re-enable checklist (do not merge until all checked)
 
 - [ ] `konative-cron` Worker schedules cleared (API shows 0 schedules)
+- [x] Cloud Scheduler weekly ingest jobs exist and one manual run returned 200 (KON-7, 2026-12-09)
 - [ ] GCS bucket + IAM + public/CDN path verified
 - [ ] `refresh-tiles.yml` migrated off R2; one manual layer refresh succeeds
 - [ ] Tiles proxy / manifest URLs point at GCS, not R2
