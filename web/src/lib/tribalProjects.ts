@@ -44,6 +44,14 @@ function slugFromId(id: string): string {
   return slugFromTribalProjectId(id);
 }
 
+export async function fetchTribalProjectRegistryAsOf(): Promise<string | null> {
+  const client = getSanityReadClient();
+  const iso = await client.fetch<string | null>(
+    `*[_type == "tribalProject" && defined(location)] | order(_updatedAt desc)[0]._updatedAt`,
+  );
+  return iso ?? null;
+}
+
 export async function fetchTribalProjects(): Promise<TribalProjectRow[]> {
   const client = getSanityReadClient();
   const rows = await client.fetch<

@@ -51,10 +51,11 @@ const sections = [
   },
   {
     href: "/news",
-    label: "News Archive",
-    eyebrow: "Archive · Paused",
+    label: "News Desk",
+    eyebrow: "Live Feed",
     headline: "Tribal data centers, energy, broadband grants, and infrastructure coverage",
-    summary: "Curated external briefings through August 2026 on DOE and NTIA programs, tribal DC projects, connectivity grants, and market signals. The feed is paused and kept as an archive.",
+    summary:
+      "Curated external briefings on DOE and NTIA programs, tribal DC projects, connectivity grants, and market signals — refreshed daily from vetted RSS sources (7-day live window).",
   },
   {
     href: "/governors",

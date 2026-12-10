@@ -4,6 +4,7 @@ import { XMLParser } from "fast-xml-parser";
 import type { SanityClient } from "@sanity/client";
 
 import { newsCurationSinceIso } from "./newsConstants";
+import { isKonativeNewsOnTopic } from "./newsTopicRelevance";
 
 type SourceDoc = {
   _id: string;
@@ -232,6 +233,11 @@ async function ingestSource(sanity: SanityClient, source: SourceDoc): Promise<Pe
     for (const item of parsedItems) {
       // Live desk only retains the curation window — skip older feed entries on create.
       if (item.publishedAt < newsCurationSinceIso()) {
+        skipped += 1;
+        continue;
+      }
+
+      if (!isKonativeNewsOnTopic({ title: item.title, summary: item.summary })) {
         skipped += 1;
         continue;
       }

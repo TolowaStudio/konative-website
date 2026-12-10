@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@sanity/client'
 import HeroBackdrop from '@/components/marketing/HeroBackdrop'
+import { formatAsOfLabel } from '@/lib/publicContentFreshness'
 
 export const revalidate = 3600;
 
@@ -131,9 +132,16 @@ async function getLiveStats() {
       "operational": count(*[_type == "dataCenterProject" && country == "CA" && status == "operational"]),
       "pipeline": count(*[_type == "dataCenterProject" && country == "CA" && status in ["announced","construction"]]),
       "stalled": count(*[_type == "dataCenterProject" && country == "CA" && status in ["stalled","blocked","paused","canceled"]]),
-      "totalMw": math::sum(*[_type == "dataCenterProject" && country == "CA" && defined(capacityMw)].capacityMw)
+      "totalMw": math::sum(*[_type == "dataCenterProject" && country == "CA" && defined(capacityMw)].capacityMw),
+      "registryUpdatedAt": *[_type == "dataCenterProject" && country == "CA"] | order(_updatedAt desc)[0]._updatedAt
     }`)
-    return stats as { operational: number; pipeline: number; stalled: number; totalMw: number }
+    return stats as {
+      operational: number
+      pipeline: number
+      stalled: number
+      totalMw: number
+      registryUpdatedAt?: string
+    }
   } catch {
     return null
   }
@@ -141,6 +149,7 @@ async function getLiveStats() {
 
 export default async function CanadaPage() {
   const live = await getLiveStats()
+  const liveAsOf = formatAsOfLabel(live?.registryUpdatedAt)
   const headlineStats = [
     {
       v: live?.totalMw ? `${Math.round(live.totalMw).toLocaleString()} MW` : '~10 GW',
@@ -194,6 +203,9 @@ export default async function CanadaPage() {
 
       {/* Headline stats */}
       <section style={{ padding: '2.5rem 2rem', borderBottom: '1px solid #1e293b' }}>
+        {liveAsOf ? (
+          <p style={{ maxWidth: 960, margin: '0 auto 1rem', fontSize: '0.75rem', color: '#94a3b8' }}>{liveAsOf}</p>
+        ) : null}
         <div style={{ maxWidth: 960, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
           {[
             ...headlineStats,

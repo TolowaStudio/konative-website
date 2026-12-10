@@ -18,9 +18,9 @@ import {
 import { getSanityReadClient } from "../../../sanity/readClient";
 
 export const metadata: Metadata = {
-  title: "News Archive — Konative",
+  title: "Infrastructure News Desk — Konative",
   description:
-    "Archive of curated news (through August 2026) on tribal data centers, tribal energy, broadband grants, and connectivity infrastructure — domestic and international, any market. The feed is paused.",
+    "Live curated feed on tribal data centers, tribal energy, broadband grants, fiber, and data-center connectivity — domestic and international, any market. Updated daily via automated ingest.",
 };
 
 export const revalidate = 3600;
@@ -290,7 +290,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                 margin: "0 0 10px",
               }}
             >
-              News Archive · Feed Paused
+              Infrastructure News · Live Desk
             </p>
             <h1
               style={{
@@ -317,8 +317,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
               }}
             >
               Policy, power, fiber, and capital signals for tribal and rural connectivity — domestic and
-              international, any market. This feed is paused: stories run through August 2026 and are kept
-              here as an archive.
+              international, any market. Stories from the last seven days; refreshed daily from vetted RSS sources.
             </p>
           </div>
           <div

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { JsonLd, breadcrumbSchema, SITE_URL } from "@/components/seo/JsonLd";
-import { fetchTribalProjects } from "@/lib/tribalProjects";
+import { formatAsOfLabel, isOlderThanMaxAge } from "@/lib/publicContentFreshness";
+import { fetchTribalProjectRegistryAsOf, fetchTribalProjects } from "@/lib/tribalProjects";
 
 import ProjectsGridClient from "./ProjectsGridClient";
 
@@ -26,8 +27,14 @@ export const metadata: Metadata = {
 };
 
 export default async function TribalProjectsPage() {
-  let projects = await fetchTribalProjects().catch(() => []);
+  const [projectsResult, registryAsOf] = await Promise.all([
+    fetchTribalProjects().catch(() => [] as Awaited<ReturnType<typeof fetchTribalProjects>>),
+    fetchTribalProjectRegistryAsOf().catch(() => null),
+  ]);
+  let projects = projectsResult;
   const isDataUnavailable = projects.length === 0;
+  const registryAsOfLabel = formatAsOfLabel(registryAsOf ?? undefined);
+  const hideRegistryCounts = isOlderThanMaxAge(registryAsOf ?? undefined);
 
   const usCount = projects.filter((p) => p.country === "US").length;
   const caCount = projects.filter((p) => p.country === "CA").length;
@@ -125,12 +132,24 @@ export default async function TribalProjectsPage() {
               Tribal news archive →
             </Link>
           </p>
+          {registryAsOfLabel ? (
+            <p
+              style={{
+                fontFamily: BODY,
+                fontSize: 12,
+                color: "rgba(255,255,255,0.45)",
+                marginBottom: 20,
+              }}
+            >
+              {registryAsOfLabel}
+            </p>
+          ) : null}
           <div style={{ display: "flex", gap: 48, flexWrap: "wrap" }}>
             {[
-              { label: "Projects tracked", value: projects.length.toString() },
-              { label: "United States", value: usCount.toString() },
-              { label: "Canada", value: caCount.toString() },
-              { label: "Operating", value: operatingCount.toString() },
+              { label: "Projects tracked", value: hideRegistryCounts ? "—" : projects.length.toString() },
+              { label: "United States", value: hideRegistryCounts ? "—" : usCount.toString() },
+              { label: "Canada", value: hideRegistryCounts ? "—" : caCount.toString() },
+              { label: "Operating", value: hideRegistryCounts ? "—" : operatingCount.toString() },
             ].map((s) => (
               <div key={s.label}>
                 <div
