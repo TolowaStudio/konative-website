@@ -4,7 +4,7 @@
 
 # LEGAL/REGULATORY LENS — Konative Pre-Signature Diligence Briefing (July 2026)
 
-*Diligence map for counsel — not legal advice. Konative = non-Native-owned, vendor-neutral AVANT sub-agent brokering connectivity to Tribal Nations and data-center clients.*
+*Diligence map for counsel — not legal advice. Konative is Native-owned (Tolowa Pacific LLC; Jeramey James, owner), a vendor-neutral AVANT sub-agent brokering connectivity to Tribal Nations and data-center clients.*
 
 ## Numbered Findings
 
