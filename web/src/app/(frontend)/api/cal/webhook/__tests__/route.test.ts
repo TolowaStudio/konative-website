@@ -184,4 +184,44 @@ describe("POST /api/cal/webhook", () => {
       expect(crmCalls()).toHaveLength(1);
     });
   });
+
+  describe("PostHog booking capture (KON-44)", () => {
+    const phCalls = () => mockFetch.mock.calls.filter(([url]) => String(url).includes("/capture/"));
+
+    it("captures one PII-free booking event from a real signed BOOKING_CREATED", async () => {
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      const res = await post(bookingBody);
+      expect(res.status).toBe(200);
+      expect(phCalls()).toHaveLength(1);
+      const body = JSON.parse(phCalls()[0][1].body);
+      expect(body.event).toBe("booking");
+      expect(body.api_key).toBe("test-ingest-token");
+      expect(body.properties.source).toBe("cal_webhook");
+      const serialized = JSON.stringify(body);
+      for (const pii of ["Pat", "example.org", "Example Nation", "Tribal broadband", "abc123"]) {
+        expect(serialized).not.toContain(pii);
+      }
+    });
+
+    it("does not capture for a bad signature or when CRM forwarding fails", async () => {
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      await post(bookingBody, { signature: "bad" });
+      expect(phCalls()).toHaveLength(0);
+      mockFetch.mockReset();
+      mockFetch.mockResolvedValue({ ok: false, status: 500, text: async () => "" });
+      const res = await post(bookingBody);
+      expect(res.status).toBe(502);
+      expect(phCalls()).toHaveLength(0);
+    });
+
+    it("still returns 200 when PostHog capture throws", async () => {
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      mockFetch.mockImplementation(async (url: string) => {
+        if (String(url).includes("/capture/")) throw new Error("down");
+        return { ok: true, text: async () => "" };
+      });
+      const res = await post(bookingBody);
+      expect(res.status).toBe(200);
+    });
+  });
 });
