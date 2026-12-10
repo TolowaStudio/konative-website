@@ -1,0 +1,22 @@
+{
+  "object": "company",
+  "field": "relationshipTags",
+  "fieldMetadataId": "8c57a92c-ea6c-4cb5-bb3a-47f21a6775fc",
+  "graphqlEnum": "CompanyRelationshipTagsEnum",
+  "description": "Konative KON-51: add DC_PROXIMITY for companies near announced North American datacenter campuses. Idempotent PATCH via scripts/konative-dc-proximity-tag.mjs --apply-metadata.",
+  "requiredOption": {
+    "value": "DC_PROXIMITY",
+    "label": "DC proximity",
+    "color": "turquoise"
+  },
+  "baselineOptions": [
+    "CLIENT",
+    "PROSPECT",
+    "SPONSOR",
+    "SPONSOR_TARGET",
+    "PARTNER",
+    "VENDOR",
+    "VENTURE",
+    "FORMER_CLIENT"
+  ]
+}
