@@ -61,6 +61,10 @@ describe("no Cloudflare / wrangler deploy leftovers in repo", () => {
       for (const file of walkFiles(root)) {
         if (!/\.(ts|tsx|mjs|js|json)$/.test(file)) continue;
         if (file.includes("__tests__")) continue;
+        // LEGACY_R2_TILES_CDN rewrites retired R2 manifest URLs at runtime (TOL-316).
+        if (file.endsWith(`${path.sep}web${path.sep}src${path.sep}lib${path.sep}tiles${path.sep}constants.ts`)) {
+          continue;
+        }
         const text = readFileSync(file, "utf8");
         if (text.includes("r2.dev") || text.includes("r2.cloudflarestorage.com")) {
           hits.push(path.relative(repoRoot, file));

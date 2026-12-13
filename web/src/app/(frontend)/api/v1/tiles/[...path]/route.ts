@@ -1,57 +1,81 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { tilesUpstreamBase } from '@/lib/tiles/upstream'
+import { NextRequest, NextResponse } from "next/server";
+import { fetchGcsObject } from "@/lib/tiles/gcsObject";
+import { tileProxyCacheControl } from "@/lib/tiles/tileCachePolicy";
+import { toGcsObjectKey } from "@/lib/tiles/proxyPath";
 
-// Proxy remote PMTiles through the app origin so browsers avoid cross-origin fetch limits.
+export const dynamic = "force-dynamic";
 
-export const dynamic = 'force-dynamic'
+const CORS: HeadersInit = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Range, Content-Type",
+  "Access-Control-Expose-Headers":
+    "Accept-Ranges, Content-Range, Content-Length, ETag",
+};
+
+function passthroughHeaders(upstream: Response, out: Headers): void {
+  for (const h of [
+    "Content-Type",
+    "Content-Range",
+    "Content-Length",
+    "Accept-Ranges",
+    "ETag",
+  ]) {
+    const v = upstream.headers.get(h);
+    if (v) out.set(h, v);
+  }
+  if (!out.get("Content-Type")) {
+    out.set("Content-Type", "application/vnd.pmtiles");
+  }
+  out.set("Cache-Control", tileProxyCacheControl(upstream.status));
+}
+
+async function proxyTile(
+  req: NextRequest,
+  pathSegments: string[],
+  method: "GET" | "HEAD",
+): Promise<NextResponse> {
+  const objectKey = toGcsObjectKey(pathSegments);
+  if (!objectKey) {
+    return NextResponse.json({ error: "invalid tile path" }, { status: 400 });
+  }
+
+  try {
+    const upstream = await fetchGcsObject(objectKey, {
+      method,
+      range: req.headers.get("Range"),
+    });
+
+    const out = new Headers(CORS);
+    passthroughHeaders(upstream, out);
+
+    if (method === "HEAD" || !upstream.body) {
+      return new NextResponse(null, { status: upstream.status, headers: out });
+    }
+
+    return new NextResponse(upstream.body, { status: upstream.status, headers: out });
+  } catch (err) {
+    console.error("[tiles-proxy] GCS fetch failed", err);
+    return NextResponse.json({ error: "tile fetch failed" }, { status: 502 });
+  }
+}
 
 export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-      'Access-Control-Allow-Headers': 'Range, Content-Type',
-    },
-  })
+  return new NextResponse(null, { status: 204, headers: CORS });
+}
+
+export async function HEAD(
+  req: NextRequest,
+  { params }: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await params;
+  return proxyTile(req, path, "HEAD");
 }
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
-  const upstreamBase = tilesUpstreamBase()
-  if (!upstreamBase) {
-    return NextResponse.json({ error: 'tile upstream not configured (TILES_UPSTREAM_BASE)' }, { status: 503 })
-  }
-
-  const { path } = await params
-  const upstreamUrl = `${upstreamBase}/${path.join('/')}`
-
-  const upstream: HeadersInit = {}
-  const range = req.headers.get('Range')
-  if (range) upstream['Range'] = range
-
-  try {
-    const remote = await fetch(upstreamUrl, {
-      headers: upstream,
-      next: { revalidate: 86400 },
-    })
-
-    const out = new Headers({
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'Range, Content-Type',
-      'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Range, Content-Length, ETag',
-      'Cache-Control': 'public, max-age=86400, stale-while-revalidate=3600',
-    })
-
-    for (const h of ['Content-Type', 'Content-Range', 'Content-Length', 'Accept-Ranges', 'ETag']) {
-      const v = remote.headers.get(h)
-      if (v) out.set(h, v)
-    }
-
-    return new NextResponse(remote.body, { status: remote.status, headers: out })
-  } catch {
-    return NextResponse.json({ error: 'tile fetch failed' }, { status: 502 })
-  }
+  const { path } = await params;
+  return proxyTile(req, path, "GET");
 }

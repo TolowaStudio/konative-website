@@ -7,7 +7,15 @@ Live site runs on **Cloud Run**. This doc covers tile and cron automation outsid
 
 ## Retired GitHub Actions (removed from repo)
 
-`refresh-tiles.yml`, `ingest-weekly.yml`, and other Cloudflare/R2 workflows are **deleted** (TS-4697). Do not restore wrangler-based tile uploads. A future GCS tile refresh workflow belongs in a separate change once `GCS_TILES_BUCKET` and IAM are live.
+| Workflow | Was firing | Now |
+|----------|------------|-----|
+| `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | **Deleted** (KON-41 / TS-4697) |
+| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | **Deleted** (KON-41) |
+| `ingest-news.yml` | Daily news ingest (KON-15) | Restored: 06:00 UTC via GCP Secret Manager auth |
+
+`refresh-tiles.yml`, `ingest-weekly.yml`, and other Cloudflare/R2 workflows must stay deleted. Do not restore wrangler-based tile uploads. A future GCS tile refresh workflow belongs in a separate change once `GCS_TILES_BUCKET` and IAM are live.
+
+No DNS changes. No Cloud Run deploy required for these workflow edits.
 
 ## Human action still required — TOL-322 Cloudflare Worker
 

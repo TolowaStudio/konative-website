@@ -75,10 +75,11 @@ describe("site accuracy (KON-8)", () => {
       expect(read("src/components/forms/ContactHoneypot.tsx")).not.toMatch(/Mesh ledger/i);
     });
 
-    it("news is labelled as a paused archive in the page and the footer", () => {
+    it("news desk is labelled live, not a paused archive (KON-15 supersedes paused copy)", () => {
       const news = read("src/app/(frontend)/news/page.tsx");
-      expect(news).toMatch(/News Archive · Feed Paused/);
-      expect(news).toMatch(/feed is paused/i);
+      expect(news).not.toMatch(/feed is paused/i);
+      expect(news).not.toMatch(/Feed Paused/);
+      expect(news).toMatch(/refreshed daily/i);
       expect(read("src/components/Footer.tsx")).toMatch(/\["News Archive", "\/news"\]/);
     });
 
