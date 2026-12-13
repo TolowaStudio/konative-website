@@ -1,6 +1,17 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import LateralEstimator from '@/app/(frontend)/tools/lateral-estimator/LateralEstimator';
+
+vi.mock('next/link', () => ({
+  default: (props: { href: string; children?: unknown }) =>
+    createElement('a', { href: props.href }, props.children as never),
+}));
+
 import {
   ESTIMATOR_USE_SESSION_KEY,
   analyticsEventForContactSubmit,
@@ -241,5 +252,62 @@ describe('konativeWebAnalytics (KON-44)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('LateralEstimator component wiring', () => {
+    let container: HTMLDivElement;
+    let root: Root;
+    let analyticsEvents: Array<{ event: string; properties?: Record<string, string> }>;
+    const listener = (e: Event) => analyticsEvents.push((e as CustomEvent).detail);
+
+    function changeInput(el: HTMLInputElement | HTMLSelectElement, value: string) {
+      const proto =
+        el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value);
+      act(() => {
+        el.dispatchEvent(
+          new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }),
+        );
+      });
+    }
+
+    beforeEach(() => {
+      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+      sessionStorage.clear();
+      analyticsEvents = [];
+      window.addEventListener('tolowa:analytics', listener);
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      root = createRoot(container);
+    });
+
+    afterEach(() => {
+      act(() => root.unmount());
+      container.remove();
+      window.removeEventListener('tolowa:analytics', listener);
+    });
+
+    it('emits nothing on mount, one estimator_use on first touch, and none on later changes', () => {
+      act(() => root.render(createElement(LateralEstimator)));
+      expect(analyticsEvents).toEqual([]);
+
+      const distance = container.querySelector<HTMLInputElement>('#lateral-distance')!;
+      changeInput(distance, '12');
+      expect(analyticsEvents).toHaveLength(1);
+      expect(analyticsEvents[0]!.event).toBe('estimator_use');
+      expect(Object.keys(analyticsEvents[0]!.properties ?? {})).not.toContain('distance');
+      expect(JSON.stringify(analyticsEvents[0])).not.toContain('12');
+
+      changeInput(distance, '15');
+      changeInput(container.querySelector<HTMLSelectElement>('#terrain-factor')!, 'rocky-urban');
+      expect(analyticsEvents).toHaveLength(1);
+    });
+
+    it('does not emit again when the session flag is already set', () => {
+      sessionStorage.setItem(ESTIMATOR_USE_SESSION_KEY, '1');
+      act(() => root.render(createElement(LateralEstimator)));
+      changeInput(container.querySelector<HTMLInputElement>('#lateral-distance')!, '9');
+      expect(analyticsEvents).toEqual([]);
+    });
   });
 });
