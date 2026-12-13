@@ -1,0 +1,17 @@
+{
+  "domain": "gokonative.com",
+  "sesRegion": "us-east-1",
+  "easyDkimTokens": [],
+  "mailFromSubdomain": "mail",
+  "sesProductionAccess": {
+    "status": "unknown",
+    "requestedAt": null,
+    "caseId": null,
+    "notes": "Populate after AWS console or CLI submission (KON-53)."
+  },
+  "listmonk": {
+    "adminHostname": "listmonk.tolowastudio.com",
+    "smtpSecretPhaseKey": "aws-ses-smtp-listmonk",
+    "fromAddress": "Konative <dispatch@gokonative.com>"
+  }
+}
