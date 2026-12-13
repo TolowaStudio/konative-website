@@ -10,7 +10,7 @@ Live site runs on **Cloud Run**. This doc covers cron/tile automation that still
 | Workflow | Was firing | Now |
 |----------|------------|-----|
 | `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | Schedule removed; `workflow_dispatch` fails fast |
-| `ingest-news.yml` | Daily news ingest (frozen product rule) | Schedule removed; manual run fails fast |
+| `ingest-news.yml` | Daily news ingest (KON-15) | Restored: 06:00 UTC via GCP Secret Manager auth |
 | `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed **2026-08**; last `schedule` run **2026-08-24** (failure); manual run fails fast (KON-7) |
 
 No DNS changes. No Cloud Run deploy required for these workflow edits.
@@ -119,7 +119,7 @@ curl -sfI "https://konative.com/api/v1/tiles/tiles/v1/manifest.json"  # or CDN U
 - [ ] GCS bucket + IAM + public/CDN path verified
 - [ ] `refresh-tiles.yml` migrated off R2; one manual layer refresh succeeds
 - [ ] Tiles proxy / manifest URLs point at GCS, not R2
-- [ ] News ingest still **off** unless product explicitly approves
+- [x] News ingest restored by KON-15 (`ingest-news.yml`, GCP Secret Manager auth); not part of the weekly Cloud Scheduler surface
 - [ ] Only **one** scheduler surface for weekly ingest: Cloud Scheduler (TOL-547). Not GHA, not the Worker
 
 ## References

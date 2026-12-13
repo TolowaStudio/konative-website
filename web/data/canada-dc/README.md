@@ -28,7 +28,7 @@ Research-backed inventory for Konative map, market pages, and `/canada` intellig
 | `konative-ingest-canada-queue` | Mon 07:00 | `GET https://konative.com/api/ingest-canada-queue` (Supabase queue → Sanity) |
 | `konative-ingest-ieso` | Mon 08:00 | `GET https://konative.com/api/ingest-ieso` (IESO JSON → Sanity) |
 
-News extraction remains **frozen** (do not enable `/api/ingest-news` automation).
+News ingest is a separate surface (restored by KON-15 via `ingest-news.yml`); it is not part of the weekly Cloud Scheduler jobs above.
 
 Manual CSV updates should run monthly or when major operators announce new builds.
 
