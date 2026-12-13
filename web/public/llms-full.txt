@@ -124,7 +124,7 @@ matters most. Fiber cable lead times run 20 weeks to a year (mid-2026).
 - /connectivity — Enterprise connectivity brokerage
 - /data-center-connectivity — Data-center connectivity brokerage
 - /tribal — Tribal & rural enterprise connectivity (pillar)
-- /tribal/funding-navigator — $790M Tribal broadband funding navigator (TBCP R3 + NEGP)
+- /tribal/funding-navigator — $790M Tribal broadband funding navigator (TBCP R3 + NEGP; closed Nov 17, 2026)
 - /tribal/carrier-check — Free 48-hour tribal carrier availability report
 - /tools/lateral-estimator — Fiber lateral cost & timeline estimator
 - /markets — Data-center market intelligence with connectivity briefs (25+ markets)

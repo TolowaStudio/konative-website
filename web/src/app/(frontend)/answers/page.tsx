@@ -304,7 +304,7 @@ export default function AnswersPage() {
             }}
           >
             What does a connectivity broker do? How Konative sources fiber, internet, colocation, and interconnection from 100+ suppliers at no cost. Tribal data center development, federal funding, and sovereignty-preserving infrastructure deals.
-            Applying for NTIA TBCP Round 3 funding? See the <Link href="/ntia" style={{ color: ORANGE, textDecoration: "underline" }}>NTIA Round 3 page</Link> for eligibility, deadlines, and how connectivity fits into a funded proposal.
+            Applied for NTIA TBCP Round 3 or NEGP? Both closed November 17, 2026. See the <Link href="/ntia" style={{ color: ORANGE, textDecoration: "underline" }}>NTIA Round 3 page</Link> for award timing and how connectivity fits into a funded project.
           </p>
 
           {/* Category jump links */}

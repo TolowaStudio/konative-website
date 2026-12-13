@@ -15,6 +15,13 @@ function isNonEmpty(s: string | undefined): boolean {
   return Boolean((s ?? "").trim());
 }
 
+function isValidIso8601Timestamp(s: string): boolean {
+  const trimmed = s.trim();
+  if (!trimmed) return false;
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed);
+}
+
 function validateFieldValue(
   variant: SnapshotDraft["variant"],
   value: SnapshotFieldValue,
@@ -34,6 +41,8 @@ function validateFieldValue(
   }
   if (!isNonEmpty(value.capturedAt)) {
     failures.push(`missing-captured-at:${value.fieldId}`);
+  } else if (!isValidIso8601Timestamp(value.capturedAt)) {
+    failures.push(`invalid-captured-at:${value.fieldId}`);
   }
   const inferred =
     value.dataSource === "fcc_public_filings" ||

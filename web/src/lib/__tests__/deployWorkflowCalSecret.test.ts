@@ -70,4 +70,13 @@ describe("deploy-cloud-run.yml secret list (TOL-3556)", () => {
     expect(secrets).toContain("ADMIN_ACCESS_TOKEN=konative-ADMIN_ACCESS_TOKEN:latest");
     expect(secrets).toContain("CAL_WEBHOOK_SECRET=konative-cal-webhook-secret:latest");
   });
+
+  it("binds Brevo site-mail secrets and does not bind Resend (KON-52)", () => {
+    const { status, secrets } = buildSecretList([]);
+    expect(status).toBe(0);
+    expect(secrets).toContain("BREVO_API_KEY=konative-BREVO_API_KEY:latest");
+    expect(secrets).toContain("BREVO_FROM=konative-BREVO_FROM:latest");
+    expect(secrets).toContain("BREVO_TO=konative-BREVO_TO:latest");
+    expect(secrets).not.toMatch(/RESEND/);
+  });
 });

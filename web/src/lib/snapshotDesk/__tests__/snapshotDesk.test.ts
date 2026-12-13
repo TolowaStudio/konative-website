@@ -7,7 +7,11 @@ import {
   isSnapshotK14Unblocked,
 } from "@/lib/snapshotDesk/gate";
 import { getFieldTemplate, namedDataSourcePerField } from "@/lib/snapshotDesk/fieldTemplate";
-import { buyerFacingMoneyHasDisclaimer, renderSnapshotDesk } from "@/lib/snapshotDesk/render";
+import {
+  buyerFacingMoneyHasDisclaimer,
+  markdownSectionForField,
+  renderSnapshotDesk,
+} from "@/lib/snapshotDesk/render";
 import {
   BUDGETARY_DISCLAIMER,
   SNAPSHOT_ACCURACY_BAR_VERSION,
@@ -85,6 +89,16 @@ describe("K-E1 accuracy bar", () => {
     expect(r.failures).toContain("data-source-mismatch:on_net_read");
   });
 
+  it("rejects non-ISO capturedAt timestamps", () => {
+    const draft = validDcDraft();
+    draft.fields = draft.fields.map((f) =>
+      f.fieldId === "site_address" ? { ...f, capturedAt: "yes" } : f,
+    );
+    const r = evaluateAccuracyBar(draft);
+    expect(r.ok).toBe(false);
+    expect(r.failures).toContain("invalid-captured-at:site_address");
+  });
+
   it("requires source links for public median MRC", () => {
     const draft = validDcDraft();
     draft.fields = draft.fields.map((f) =>
@@ -99,7 +113,9 @@ describe("K-E1 accuracy bar", () => {
 describe("K-E1 snapshot render", () => {
   it("labels buyer-facing money as budgetary, not a quote (G3)", () => {
     const rendered = renderSnapshotDesk(validDcDraft({ humanApprovedBy: undefined }));
-    expect(rendered.markdown).toContain(BUDGETARY_DISCLAIMER);
+    const mrcSection = markdownSectionForField(rendered.markdown, "indicative_mrc_band", "dc_site_brief");
+    expect(mrcSection).not.toBeNull();
+    expect(mrcSection).toContain(BUDGETARY_DISCLAIMER);
     expect(buyerFacingMoneyHasDisclaimer(rendered.markdown, "indicative_mrc_band", "dc_site_brief")).toBe(true);
   });
 

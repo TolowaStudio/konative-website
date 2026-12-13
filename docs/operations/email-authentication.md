@@ -18,9 +18,9 @@ It exits 3 while Ghost has no proven `@konative.com` sender; remove Ghost's
 
 | Sender | Signs / return path | DNS | Delivered-message proof | Verdict |
 |---|---|---|---|---|
-| Resend (site forms, `team@konative.com`) | DKIM `resend`; SPF on `send.konative.com` | ready | Message of 2026-11-24 at Gmail: DKIM pass `d=konative.com`, SPF pass `send.konative.com`, DMARC pass | **Passes** |
+| Brevo (site forms / Cal webhook, `dispatch@konative.com`) | DKIM `brevo1`, `brevo2` | ready | Re-prove after TS-4957 deploy | **Not proven** |
+| Resend (legacy; retired for site forms Dec 2026) | DKIM `resend`; SPF on `send.konative.com` | ready | Message of 2026-11-24 at Gmail | Historical |
 | Microsoft 365 mailbox | DKIM `selector1`, `selector2`; root SPF | ready | none found | **Not proven** |
-| Brevo (transactional) | DKIM `brevo1`, `brevo2`; return path on Brevo's domain, so DMARC relies on DKIM | ready | none found | **Not proven** |
 | Kit (broadcast) | DKIM `cka`, `cka2`; return path `ckespa.konative.com` | ready | none found; no known konative.com send | **Not proven** |
 | Mailgun (`mg.konative.com`) | n/a | records still published | reported deleted at Mailgun on 2026-11-26 (not re-checked here) | **Retired**, see cleanup |
 | Ghost (Konative Dispatch) | depends on Ghost's mail settings, not read here | n/a | none found | **Not passing as configured**, see below |

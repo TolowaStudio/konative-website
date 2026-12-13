@@ -6,7 +6,11 @@ import {
   SITE_URL,
 } from "@/components/seo/JsonLd";
 import { queryTbcpAwardsList, readWithSupabaseFallback } from "@/lib/db";
+import { formatAsOfLabel } from "@/lib/publicContentFreshness";
+
 import AwardsClient from "./AwardsClient";
+
+const TBCP_AWARDS_AS_OF = "2026-11-01T00:00:00.000Z";
 
 export const revalidate = 3600;
 export const dynamic = "force-dynamic";
@@ -145,7 +149,7 @@ export default async function TBCPAwardsPage() {
   return (
     <>
       <JsonLd data={[breadcrumbJsonLd, datasetJsonLd, collectionPageJsonLd]} />
-      <AwardsClient awards={awards} />
+      <AwardsClient awards={awards} asOfLabel={formatAsOfLabel(TBCP_AWARDS_AS_OF)} />
     </>
   );
 }

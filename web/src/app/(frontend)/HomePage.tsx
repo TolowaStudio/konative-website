@@ -42,8 +42,8 @@ export default function HomePage() {
             <img className="home-map-image" src="/images/connectivity-map-hero.png" alt="North America connectivity opportunity map with data center, network, and Indigenous land signal layers" />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(8,17,31,0) 40%, rgba(8,17,31,.74) 100%)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", left: 18, right: 18, bottom: 18, background: "rgba(8,17,31,.86)", border: "1px solid rgba(255,255,255,.12)", padding: 16 }}>
-              <p style={{ color: RED, fontSize: 10, fontWeight: 800, letterSpacing: ".16em", textTransform: "uppercase", marginBottom: 8 }}>Live sourcing surface</p>
-              <p style={{ color: "rgba(255,255,255,.76)", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Public infrastructure signals become reviewed market questions, not automated claims.</p>
+              <p style={{ color: RED, fontSize: 10, fontWeight: 800, letterSpacing: ".16em", textTransform: "uppercase", marginBottom: 8 }}>How we use the map</p>
+              <p style={{ color: "rgba(255,255,255,.76)", fontSize: 13, lineHeight: 1.55, margin: 0 }}>Public infrastructure data is where we start. We confirm every site with suppliers before we quote it.</p>
             </div>
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function HomePage() {
 
       <section style={{ maxWidth: 1280, margin: "0 auto", padding: "96px 32px" }}>
         <p style={{ ...eyebrow, color: RED }}>Start with your situation</p>
-        <h2 style={sectionTitle}>Two go-to-market lanes. One sourcing desk.</h2>
+        <h2 style={sectionTitle}>Two kinds of projects. One team sourcing them.</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,430px),1fr))", gap: 18, marginTop: 42 }}>
           <Door href="/tribal/grants" number="01" title="TBCP 3 awardees & Tribal enterprise" body="Turn TBCP 3 and NEGP awards (rolling from Spring 2027), award records, renewals, gaming uptime, healthcare, education, and rural enterprise needs into carrier-neutral sourcing and installed service." cta="Plan funded connectivity" />
           <Door href="/data-center-connectivity" number="02" title="Data-center connectivity" body="Determine whether a site can obtain the internet, transport, dark fiber, wavelengths, cloud access, DCI, and physical diversity its operating plan requires." cta="Evaluate site connectivity" />

@@ -31,6 +31,13 @@ Capture architecture decisions that affect the future WebOS starter.
 - Tradeoffs: No UI or Twenty write path in this slice — desk uses render + manual send until K-14 wires delivery.
 - Affected files: `web/src/lib/snapshotDesk/**`, `docs/deal-engine/k-e1-*.md`, `web/.env.local.example`
 
+### 2026-12-04 — K-E6 channel partner program (deal engine v2)
+- Context: Carrier/CLEC referral partners (FiberUnity pilot) need written agent-of-record and split terms, Pathfinder conflict checks, and G10 naming gates before automation.
+- Decision: Add `docs/deal-engine/k-e6-*` runbooks plus `web/src/lib/channelPartner/*` (terms evaluator, Pathfinder check, env-gated automation). Partnership contact intake routes to `channel-partner-desk` in CRM webhook payload. Rates stay out of the public repo (G4).
+- Why: Same pattern as K-E1 snapshot desk — testable gates, human workflow first, automation off until Jake + K-14.
+- Tradeoffs: FiberUnity registry flags default false until human updates code or a future private config sync lands.
+- Affected files: `docs/deal-engine/k-e6-*`, `web/src/lib/channelPartner/**`, `web/src/lib/forms/submit.ts`
+
 ### 2026-09-18 — K-0 shadow `gate.send_safety` before Mailgun
 - Context: Desk GO to wire TypeSafe Jev send safety at Konative canary batch creation and canary→sending without merging campaign send automation.
 - Decision: Add `@/lib/jev/*` gate client + `@/lib/outreach/campaign/batchLifecycle` call sites; env `KONATIVE_JEV_SEND_GATE=shadow|steer|off`; auth via `TYPESAFE_API_KEY` (GSM `typesafe-jev-api-key`); optional Baton invoke URL; JSONL receipts `konative.jev-send-safety-receipt.v1`.

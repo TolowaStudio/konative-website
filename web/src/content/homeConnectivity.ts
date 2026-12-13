@@ -145,7 +145,7 @@ export const HOME_CONNECTIVITY_DEFAULT: HomeConnectivityContent = {
       eyebrow: "Free Trust Resource — Not Brokerage",
       title: "TBCP / NEGP\nnavigator.",
       desc:
-        "$790M Tribal broadband applications are due Sept 17, 2026. Free eligibility navigator — grant help is separate from Konative commission work. When you have a named enterprise site with a commercial connectivity question, use the continuity snapshot.",
+        "TBCP Round 3 and NEGP closed Nov 17, 2026; NTIA expects rolling awards from Spring 2027. Free program-facts navigator — grant help is separate from Konative commission work. When you have a named enterprise site with a commercial connectivity question, use the continuity snapshot.",
       cta: "Open Navigator →",
       href: "/tribal/funding-navigator",
       primary: false,

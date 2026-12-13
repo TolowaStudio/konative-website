@@ -50,9 +50,29 @@ export function renderSnapshotDesk(draft: SnapshotDraft): RenderedSnapshotDesk {
   return { title: VARIANT_TITLE[draft.variant], markdown, text };
 }
 
+/** Markdown body for one template field (from its `##` heading through the next `##` or document end). */
+export function markdownSectionForField(
+  markdown: string,
+  fieldId: string,
+  variant: SnapshotDraft["variant"],
+): string | null {
+  const def = fieldDefById(variant, fieldId);
+  if (!def) return null;
+  const heading = `## ${def.label}`;
+  const start = markdown.indexOf(heading);
+  if (start === -1) return null;
+  const afterHeading = start + heading.length;
+  const rest = markdown.slice(afterHeading);
+  const nextHeading = rest.search(/\n## /);
+  const slice = nextHeading === -1 ? rest : rest.slice(0, nextHeading);
+  return slice;
+}
+
 /** Guardrail: buyer-facing money sections must include the budgetary line (G3). */
 export function buyerFacingMoneyHasDisclaimer(markdown: string, fieldId: string, variant: SnapshotDraft["variant"]): boolean {
   const def = fieldDefById(variant, fieldId);
   if (!def?.buyerFacingMoney) return true;
-  return markdown.includes(BUDGETARY_DISCLAIMER);
+  const section = markdownSectionForField(markdown, fieldId, variant);
+  if (!section) return false;
+  return section.includes(BUDGETARY_DISCLAIMER);
 }

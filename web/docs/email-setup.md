@@ -1,27 +1,25 @@
 # Transactional email setup for form submissions
 
-## Current provider: Resend
+## Current provider: Brevo
 
-`web/src/lib/forms/submit.ts` sends transactional notifications (form submission alerts) via **Resend**.
+`web/src/lib/forms/submit.ts` and `/api/cal/webhook` send transactional notifications (form submission and booking alerts) via **Brevo** (`POST /v3/smtp/email`).
 
 ## Setup steps
 
-1. Create or log into a Resend account: [https://resend.com](https://resend.com).
-2. Add sending domain (`konative.com` or subdomain like `mail.konative.com`).
-3. Add DNS records Resend provides (SPF, DKIM, optional DMARC) in the **Bunny DNS** panel for `konative.com` (see `web/docs/dns-setup.md`).
-4. Verify the domain in Resend.
-5. Create an API key scoped to production mail sending.
-6. Set secrets:
-   - **Production:** GCP Secret Manager → Cloud Run at deploy (`konative-RESEND_API_KEY`, `konative-RESEND_FROM`, `konative-RESEND_TO` via `.github/workflows/deploy-cloud-run.yml`)
+1. Use the Konative Brevo account with `konative.com` authenticated (DKIM `brevo1` / `brevo2`).
+2. Confirm `dispatch@konative.com` (or your chosen from address) is an allowed sender in Brevo.
+3. Create or reuse an API key with transactional send permission.
+4. Set secrets:
+   - **Production:** GCP Secret Manager → Cloud Run at deploy (`konative-BREVO_API_KEY`, `konative-BREVO_FROM`, `konative-BREVO_TO` via `.github/workflows/deploy-cloud-run.yml`). Seed values before the first post-migration deploy (API key from fleet `brevo-api-key`; from/to can mirror former `konative-RESEND_*` with from updated to the Brevo-verified sender).
    - **Local dev:** `web/.env.local`:
-     - `RESEND_API_KEY`
-     - `RESEND_FROM` (example: `Konative <team@konative.com>`)
-     - `RESEND_TO` (notification recipient)
+     - `BREVO_API_KEY`
+     - `BREVO_FROM` (example: `Konative <dispatch@konative.com>`)
+     - `BREVO_TO` (notification recipient)
 
 ## Bulk / campaign email
 
-Newsletter and outreach blasts use separate paths (Ghost for newsletter; Mailgun for outreach scripts). See `web/src/lib/outreach/mailgun.ts` and related docs — not Resend.
+Newsletter uses Ghost. Outreach scripts use Mailgun or Cloudflare Email — not this Brevo path.
 
 ## Historical note
 
-Earlier versions of this doc referenced **Cloudflare Email Sending** migration and **Cloudflare Worker secrets** (`wrangler secret put`). Cloudflare Workers are retired for Konative application hosting; production mail credentials belong in **GCP Secret Manager**, not Worker bindings or Vercel env.
+Site forms previously used Resend (`RESEND_*` env vars). Resend account teardown is tracked separately (TS-4969).
