@@ -1,5 +1,6 @@
 "use client";
 
+import { dispatchContactSubmitAnalytics } from "@/lib/konativeWebAnalytics";
 import { mergeContactUrlParams } from "@/lib/forms/contactParams";
 import { bookingUrl } from "@/lib/booking";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
@@ -72,10 +73,8 @@ export default function ContactPage() {
 
       setFormState("success");
       form.reset();
-      window.dispatchEvent(
-        new CustomEvent("tolowa:analytics", {
-          detail: { event: "demo_request", properties: { form: "contact", page: "contact" } },
-        }),
+      dispatchContactSubmitAnalytics(
+        typeof data.projectType === "string" ? data.projectType : projectType,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");

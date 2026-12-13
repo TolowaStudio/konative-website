@@ -10,6 +10,7 @@ import {
   verifyCalSignature,
 } from "@/lib/forms/calBooking";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
+import { captureBookingServerSide } from "@/lib/serverBookingAnalytics";
 import { forwardToCrm } from "@/lib/forms/submit";
 
 /**
@@ -82,6 +83,9 @@ export async function POST(request: Request) {
     console.error(`[cal-webhook] notification failed for ${booking.externalId}:`, err);
     return NextResponse.json({ error: "Failed to send notification" }, { status: 502 });
   }
+
+  // Real confirmation signal for PostHog `booking` (KON-44); best-effort, after CRM + email succeed.
+  await captureBookingServerSide(booking);
 
   return NextResponse.json({ success: true, id: booking.externalId });
 }
