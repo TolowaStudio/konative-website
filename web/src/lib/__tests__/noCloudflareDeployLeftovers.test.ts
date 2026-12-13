@@ -7,7 +7,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 
 const FORBIDDEN_REPO_PATHS = [
   ".github/workflows/refresh-tiles.yml",
-  ".github/workflows/ingest-weekly.yml",
+  // ingest-weekly.yml is kept dispatch-only (KON-7) — not a Cloudflare/wrangler deploy leftover.
   "scripts/cloudflare-clear-konative-cron.mjs",
   "scripts/migrate-tiles-to-r2.sh",
   "web/wrangler.jsonc",

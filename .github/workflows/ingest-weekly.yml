@@ -1,0 +1,24 @@
+name: Konative Weekly Ingest — Canada Queue + IESO
+
+# DISABLED (TOL-322 / KON-7): No schedule — weekly ingest is GCP Cloud Scheduler only.
+# Jobs: konative-ingest-canada-queue (Mon 07:00 UTC), konative-ingest-ieso (Mon 08:00 UTC).
+# Apply: web/scripts/scheduler/apply.ts --apply
+#
+# Do NOT re-add `on.schedule` here. Last GHA schedule run: 2026-08-24 (failed).
+# Audit: docs/operations/kon-7-weekly-ingest-audit.md · runbook: docs/konative-leftover-compute.md
+
+on:
+  workflow_dispatch: # manual trigger only — fails fast below
+
+jobs:
+  ingest:
+    name: Trigger weekly ingestion endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Blocked — use Cloud Scheduler (KON-7)
+        run: |
+          echo "::error::ingest-weekly.yml is not a scheduler. Use GCP Cloud Scheduler jobs konative-ingest-canada-queue and konative-ingest-ieso."
+          echo "::error::See docs/operations/kon-7-weekly-ingest-audit.md and web/scripts/scheduler/apply.ts"
+          exit 1
