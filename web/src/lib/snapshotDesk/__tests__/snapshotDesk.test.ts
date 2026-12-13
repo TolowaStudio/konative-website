@@ -89,14 +89,77 @@ describe("K-E1 accuracy bar", () => {
     expect(r.failures).toContain("data-source-mismatch:on_net_read");
   });
 
-  it("rejects non-ISO capturedAt timestamps", () => {
+  it.each(["yes", "December 3, 2026", "12/03/2026"])("rejects non-ISO capturedAt timestamps (%s)", (capturedAt) => {
     const draft = validDcDraft();
     draft.fields = draft.fields.map((f) =>
-      f.fieldId === "site_address" ? { ...f, capturedAt: "yes" } : f,
+      f.fieldId === "site_address" ? { ...f, capturedAt } : f,
     );
     const r = evaluateAccuracyBar(draft);
     expect(r.ok).toBe(false);
     expect(r.failures).toContain("invalid-captured-at:site_address");
+  });
+
+  it("rejects MRC wording that reads like a firm quote", () => {
+    const draft = validDcDraft();
+    draft.fields = draft.fields.map((f) =>
+      f.fieldId === "indicative_mrc_band" ? { ...f, body: "Guaranteed $4500/mo locked rate." } : f,
+    );
+    const r = evaluateAccuracyBar(draft);
+    expect(r.ok).toBe(false);
+    expect(r.failures).toContain("mrc-looks-like-firm-quote");
+  });
+
+  it("fails when a non-NDA field carries a carrier brand (G3)", () => {
+    const draft = validDcDraft();
+    draft.fields = draft.fields.map((f) =>
+      f.fieldId === "diversity_read" ? { ...f, body: "Lumen has on-net fiber at entrance A." } : f,
+    );
+    const r = evaluateAccuracyBar(draft);
+    expect(r.ok).toBe(false);
+    expect(r.failures).toContain("forbidden-carrier-claim:diversity_read");
+  });
+
+  it("reports unknown and duplicate field ids", () => {
+    const draft = validDcDraft();
+    draft.fields = [...draft.fields, dcField("not_in_template", "client_intake", "extra")];
+    expect(evaluateAccuracyBar(draft).failures).toContain("unknown-field:not_in_template");
+
+    const dup = validDcDraft();
+    dup.fields = [...dup.fields, dcField("site_address", "client_intake", "dup row")];
+    expect(evaluateAccuracyBar(dup).failures).toContain("duplicate-field-id");
+  });
+
+  it("passes a complete tribal continuity draft", () => {
+    const fields: SnapshotFieldValue[] = [
+      dcField("site_address", "client_intake", "Tribal admin building"),
+      dcField("renewal_window", "client_intake", "2027-H1"),
+      dcField("current_carriers", "client_intake", "Client-stated primary and backup"),
+      dcField("alternatives_read", "human_analyst_synthesis", "Gap on diverse entrance B."),
+      dcField("indicative_mrc_band", "public_median_benchmarks", "Low five figures USD/mo band.", {
+        sourceLink: "https://example.com/tribal-median-2026",
+      }),
+      dcField("non_public_proof", "carrier_se_correspondence", "SE email confirms alternate path feasibility."),
+      dcField("recommended_next_step", "human_analyst_synthesis", "Schedule continuity workshop."),
+    ];
+    const draft: SnapshotDraft = {
+      variant: "tribal_continuity",
+      siteLabel: "Tribal admin building",
+      fields,
+      humanApprovedBy: "jeramey",
+      humanApprovedAt: "2026-12-03T20:30:00Z",
+    };
+    expect(evaluateAccuracyBar(draft).ok).toBe(true);
+    const rendered = renderSnapshotDesk(draft);
+    expect(
+      buyerFacingMoneyHasDisclaimer(rendered.markdown, "indicative_mrc_band", "tribal_continuity"),
+    ).toBe(true);
+    expect(
+      decideSnapshotDelivery(draft, {
+        autoDeliverEnabled: true,
+        k14Unblocked: true,
+        accuracyBarVersion: SNAPSHOT_ACCURACY_BAR_VERSION,
+      }),
+    ).toEqual({ deliver: true });
   });
 
   it("requires source links for public median MRC", () => {
@@ -119,10 +182,14 @@ describe("K-E1 snapshot render", () => {
     expect(buyerFacingMoneyHasDisclaimer(rendered.markdown, "indicative_mrc_band", "dc_site_brief")).toBe(true);
   });
 
-  it("does not assert on-net, carrier brands, or commission (G3, G4)", () => {
-    const rendered = renderSnapshotDesk(validDcDraft());
-    const all = rendered.markdown + rendered.text;
-    expect(all).not.toMatch(/commission|Verizon|AT&T|Lumen|on-net at this address is guaranteed/i);
+  it("allows carrier-bearing text in NDA-gated on-net fields", () => {
+    const draft = validDcDraft();
+    draft.fields = draft.fields.map((f) =>
+      f.fieldId === "on_net_read"
+        ? { ...f, body: "Verizon and AT&T on-net at entrance A (partner lookup)." }
+        : f,
+    );
+    expect(evaluateAccuracyBar(draft).ok).toBe(true);
   });
 });
 
@@ -132,6 +199,18 @@ describe("K-E1 delivery gate", () => {
     k14Unblocked: true,
     accuracyBarVersion: SNAPSHOT_ACCURACY_BAR_VERSION,
   };
+
+  it("reads env flags when set to true", () => {
+    const env = {
+      SNAPSHOT_DESK_AUTO_DELIVER_ENABLED: "true",
+      SNAPSHOT_DESK_K14_UNBLOCKED: "TRUE",
+    } as NodeJS.ProcessEnv;
+    expect(isSnapshotAutoDeliverEnabled(env)).toBe(true);
+    expect(isSnapshotK14Unblocked(env)).toBe(true);
+    expect(isSnapshotAutoDeliverEnabled({ SNAPSHOT_DESK_AUTO_DELIVER_ENABLED: "1" } as NodeJS.ProcessEnv)).toBe(
+      false,
+    );
+  });
 
   it("is OFF by default (G1)", () => {
     expect(isSnapshotAutoDeliverEnabled({} as NodeJS.ProcessEnv)).toBe(false);
@@ -170,5 +249,14 @@ describe("K-E1 delivery gate", () => {
     const draft = validDcDraft();
     draft.fields = draft.fields.filter((f) => f.fieldId !== "non_public_proof");
     expect(decideSnapshotDelivery(draft, enabledK14)).toEqual({ deliver: false, reason: "accuracy-bar-failed" });
+  });
+
+  it("blocks when accuracy bar version does not match deps", () => {
+    expect(
+      decideSnapshotDelivery(validDcDraft(), {
+        ...enabledK14,
+        accuracyBarVersion: "k-e1-stale",
+      }),
+    ).toEqual({ deliver: false, reason: "accuracy-bar-version-mismatch" });
   });
 });

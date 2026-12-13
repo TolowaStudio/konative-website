@@ -15,11 +15,22 @@ function isNonEmpty(s: string | undefined): boolean {
   return Boolean((s ?? "").trim());
 }
 
+/** ISO-8601 calendar dates and date-times (UTC `Z` or explicit offset). */
+const ISO_8601_CAPTURED_AT =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
 function isValidIso8601Timestamp(s: string): boolean {
   const trimmed = s.trim();
-  if (!trimmed) return false;
-  const parsed = Date.parse(trimmed);
-  return Number.isFinite(parsed);
+  if (!trimmed || !ISO_8601_CAPTURED_AT.test(trimmed)) return false;
+  return Number.isFinite(Date.parse(trimmed));
+}
+
+/** G3/G4: carrier brands and commission language belong only in NDA-gated fields. */
+const FORBIDDEN_PUBLIC_CARRIER_PATTERN =
+  /\b(verizon|at&t|lumen|t-mobile|comcast|centurylink|zayo|cogent)\b|commission|on-net at this address is guaranteed/i;
+
+function bodyViolatesPublicCarrierRules(body: string): boolean {
+  return FORBIDDEN_PUBLIC_CARRIER_PATTERN.test(body);
 }
 
 function validateFieldValue(
@@ -51,6 +62,9 @@ function validateFieldValue(
   if (inferred && !isNonEmpty(value.sourceLink)) {
     failures.push(`missing-source-link:${value.fieldId}`);
   }
+  if (!def.mayExposeCarrierNames && bodyViolatesPublicCarrierRules(value.body)) {
+    failures.push(`forbidden-carrier-claim:${value.fieldId}`);
+  }
   return failures;
 }
 
@@ -65,6 +79,18 @@ export function evaluateAccuracyBar(draft: SnapshotDraft): AccuracyBarResult {
 
   if (!isNonEmpty(draft.siteLabel)) {
     failures.push("missing-site-label");
+  }
+
+  const templateIds = new Set(template.map((def) => def.fieldId));
+
+  if (byId.size !== draft.fields.length) {
+    failures.push("duplicate-field-id");
+  }
+
+  for (const extra of draft.fields) {
+    if (!templateIds.has(extra.fieldId)) {
+      failures.push(`unknown-field:${extra.fieldId}`);
+    }
   }
 
   for (const def of template) {
