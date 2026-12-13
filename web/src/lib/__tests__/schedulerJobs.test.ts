@@ -13,12 +13,22 @@ import { planJobs, run, type Gcloud } from "../../../scripts/scheduler/apply";
 
 const SECRET = "s3cr3t-token-value";
 const webRoot = path.resolve(__dirname, "../../..");
+const repoRoot = path.resolve(webRoot, "..");
 
 function routeFile(p: string): string {
   return path.join(webRoot, "src/app/(frontend)", p, "route.ts");
 }
 
 describe("job definitions", () => {
+  it("documents Cloud Scheduler as the sole weekly ingest surface (KON-7)", () => {
+    const doc = readFileSync(path.join(repoRoot, "docs/konative-leftover-compute.md"), "utf8");
+    for (const job of INGEST_JOBS) {
+      expect(doc, `runbook must name ${job.name}`).toContain(job.name);
+    }
+    expect(doc).toMatch(/one scheduler surface is Cloud Scheduler/i);
+    expect(doc).toMatch(/KON-7 verification/i);
+  });
+
   it("cover exactly the two retired weekly jobs, on their old Monday UTC slots", () => {
     expect(INGEST_JOBS.map((j) => [j.path, j.schedule])).toEqual([
       ["/api/ingest-canada-queue", "0 7 * * 1"],
