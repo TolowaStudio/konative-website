@@ -53,7 +53,7 @@ test('subscribersToImportCsv includes header and attribs JSON', () => {
   const csv = subscribersToImportCsv([
     validateRow({ email: 'u@example.test', listSlug: 'seg', name: 'User' }, 0),
   ]);
-  assert.match(csv, /^email,name,status,attribs/);
+  assert.match(csv, /^email,name,status,attributes/);
   assert.match(csv, /u@example\.test,User,enabled,\{\}/);
 });
 
@@ -69,12 +69,14 @@ test('upsertSubscribers apply posts multipart CSV import params', async () => {
     dryRun: false,
     batchSize: 50,
     fetchImpl: async (_url, init) => {
-      sawMultipart = init.body instanceof FormData;
-      if (init.body instanceof FormData) {
-        paramsJson = init.body.get('params');
-        const file = init.body.get('file');
-        if (file && typeof file === 'object' && 'text' in file) {
-          fileBody = await file.text();
+      if (init.method === 'POST') {
+        sawMultipart = init.body instanceof FormData;
+        if (init.body instanceof FormData) {
+          paramsJson = init.body.get('params');
+          const file = init.body.get('file');
+          if (file && typeof file === 'object' && 'text' in file) {
+            fileBody = await file.text();
+          }
         }
       }
       return { status: 200, json: async () => ({ data: { status: 'none' } }) };
@@ -105,9 +107,9 @@ test('upsertSubscribers apply splits batches', async () => {
     subscribers: subs,
     dryRun: false,
     batchSize: 2,
-    fetchImpl: async () => {
-      posts++;
-      return { status: 200, json: async () => ({}) };
+    fetchImpl: async (_url, init) => {
+      if (init.method === 'POST') posts++;
+      return { status: 200, json: async () => ({ data: { status: 'finished' } }) };
     },
   });
   assert.equal(posts, 2);
@@ -201,7 +203,10 @@ test('runSync --apply resolves all slugs and imports', async () => {
       });
       assert.equal(res.dryRun, false);
       assert.equal(res.receipts.length, 2);
-      assert.equal(calls.filter((c) => c.url.endsWith('/api/import/subscribers')).length, 2);
+      assert.equal(
+        calls.filter((c) => c.method === 'POST' && c.url.endsWith('/api/import/subscribers')).length,
+        2,
+      );
     },
   );
 });
@@ -236,5 +241,51 @@ test('runSync --apply throws before any import if any list slug is missing', asy
       );
       assert.equal(calls.filter((c) => c.url.endsWith('/api/import/subscribers')).length, 0);
     },
+  );
+});
+
+test('upsertSubscribers polls GET /api/import/subscribers until finished', async () => {
+  const subs = [validateRow({ email: 'u@example.test', listSlug: 'seg' }, 0)];
+  let polls = 0;
+  await upsertSubscribers({
+    baseUrl: 'https://listmonk.test',
+    authHeader: 'Basic x',
+    listId: 1,
+    subscribers: subs,
+    dryRun: false,
+    pollIntervalMs: 0,
+    fetchImpl: async (_url, init) => {
+      if (init.method === 'POST') {
+        return { status: 200, json: async () => ({ data: { status: 'running' } }) };
+      }
+      polls++;
+      return {
+        status: 200,
+        json: async () => ({ data: { status: polls < 2 ? 'running' : 'finished' } }),
+      };
+    },
+  });
+  assert.equal(polls, 2);
+});
+
+test('upsertSubscribers throws if import job status is failed', async () => {
+  const subs = [validateRow({ email: 'u@example.test', listSlug: 'seg' }, 0)];
+  await assert.rejects(
+    () =>
+      upsertSubscribers({
+        baseUrl: 'https://listmonk.test',
+        authHeader: 'Basic x',
+        listId: 1,
+        subscribers: subs,
+        dryRun: false,
+        pollIntervalMs: 0,
+        fetchImpl: async (_url, init) => {
+          if (init.method === 'POST') {
+            return { status: 200, json: async () => ({}) };
+          }
+          return { status: 200, json: async () => ({ data: { status: 'failed' } }) };
+        },
+      }),
+    /import job failed/,
   );
 });
