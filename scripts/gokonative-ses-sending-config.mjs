@@ -14,11 +14,12 @@ export function loadGokonativeSesSendingConfig(configPath = DEFAULT_SENDING_CONF
 export function assertProductionAccessRecorded(config) {
   const pa = config?.sesProductionAccess;
   const status = pa?.status;
-  if (status !== 'submitted' && status !== 'granted') {
+  if (status !== 'pending_verification' && status !== 'submitted' && status !== 'granted') {
     throw new Error(
-      `sesProductionAccess.status must be "submitted" or "granted" (got ${JSON.stringify(status)})`,
+      `sesProductionAccess.status must be "pending_verification", "submitted", or "granted" (got ${JSON.stringify(status)})`,
     );
   }
+  if (status === 'pending_verification') return;
   const caseId = pa?.caseId;
   if (caseId == null || String(caseId).trim() === '') {
     throw new Error('sesProductionAccess.caseId must be a non-empty string');

@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import {
   groupByList,
   listSlugIndex,
   parseArgs,
+  runSync,
   subscribersToImportCsv,
   upsertSubscribers,
   validateRow,
@@ -82,7 +86,7 @@ test('upsertSubscribers apply posts multipart CSV import params', async () => {
     subscription_status: 'confirmed',
     delim: ',',
     lists: [12],
-    overwrite: true,
+    overwrite: false,
   });
   assert.match(fileBody, /u@example\.test/);
   assert.equal(res.dryRun, false);
@@ -124,4 +128,113 @@ test('upsertSubscribers dry-run does not call fetch', async () => {
   });
   assert.equal(res.dryRun, true);
   assert.equal(called, 0);
+});
+
+const withTempManifest = (rows, fn) => {
+  const dir = mkdtempSync(join(tmpdir(), 'listmonk-sync-test-'));
+  const manifestPath = join(dir, 'manifest.json');
+  writeFileSync(manifestPath, JSON.stringify(rows));
+  return Promise.resolve()
+    .then(() => fn(manifestPath))
+    .finally(() => rmSync(dir, { recursive: true, force: true }));
+};
+
+test('runSync throws when LISTMONK env vars are missing', async () => {
+  await assert.rejects(
+    () => runSync({ manifestPath: '/nonexistent.json', apply: false, env: {} }),
+    /LISTMONK_URL, LISTMONK_USER, and LISTMONK_PASSWORD must be set/,
+  );
+});
+
+test('runSync dry-run fetches lists but does not import', async () => {
+  const calls = [];
+  await withTempManifest([{ email: 'a@example.test', listSlug: 'seg-a' }], async (manifestPath) => {
+    const res = await runSync({
+      manifestPath,
+      apply: false,
+      env: { LISTMONK_URL: 'https://listmonk.test', LISTMONK_USER: 'u', LISTMONK_PASSWORD: 'p' },
+      fetchImpl: async (url, init) => {
+        calls.push({ url, method: init.method });
+        return {
+          status: 200,
+          json: async () => ({ data: { results: [{ id: 10, slug: 'seg-a' }] } }),
+        };
+      },
+    });
+    assert.equal(res.dryRun, true);
+    assert.equal(res.totalRows, 1);
+    assert.deepEqual(res.lists, ['seg-a']);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/api\/lists$/);
+  });
+});
+
+test('runSync --apply resolves all slugs and imports', async () => {
+  const calls = [];
+  await withTempManifest(
+    [
+      { email: 'a@example.test', listSlug: 'seg-a' },
+      { email: 'b@example.test', listSlug: 'seg-b' },
+    ],
+    async (manifestPath) => {
+      const res = await runSync({
+        manifestPath,
+        apply: true,
+        env: { LISTMONK_URL: 'https://listmonk.test', LISTMONK_USER: 'u', LISTMONK_PASSWORD: 'p' },
+        fetchImpl: async (url, init) => {
+          calls.push({ url, method: init.method });
+          if (url.endsWith('/api/lists')) {
+            return {
+              status: 200,
+              json: async () => ({
+                data: {
+                  results: [
+                    { id: 10, slug: 'seg-a' },
+                    { id: 20, slug: 'seg-b' },
+                  ],
+                },
+              }),
+            };
+          }
+          return { status: 200, json: async () => ({ data: { status: 'none' } }) };
+        },
+      });
+      assert.equal(res.dryRun, false);
+      assert.equal(res.receipts.length, 2);
+      assert.equal(calls.filter((c) => c.url.endsWith('/api/import/subscribers')).length, 2);
+    },
+  );
+});
+
+test('runSync --apply throws before any import if any list slug is missing', async () => {
+  const calls = [];
+  await withTempManifest(
+    [
+      { email: 'a@example.test', listSlug: 'seg-a' },
+      { email: 'b@example.test', listSlug: 'missing-slug' },
+    ],
+    async (manifestPath) => {
+      await assert.rejects(
+        () =>
+          runSync({
+            manifestPath,
+            apply: true,
+            env: {
+              LISTMONK_URL: 'https://listmonk.test',
+              LISTMONK_USER: 'u',
+              LISTMONK_PASSWORD: 'p',
+            },
+            fetchImpl: async (url, init) => {
+              calls.push({ url, method: init.method });
+              return {
+                status: 200,
+                json: async () => ({ data: { results: [{ id: 10, slug: 'seg-a' }] } }),
+              };
+            },
+          }),
+        /list slug not found in Listmonk: missing-slug/,
+      );
+      assert.equal(calls.filter((c) => c.url.endsWith('/api/import/subscribers')).length, 0);
+    },
+  );
 });

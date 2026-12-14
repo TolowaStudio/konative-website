@@ -186,7 +186,7 @@ export async function upsertSubscribers(opts) {
       subscription_status: 'confirmed',
       delim: ',',
       lists: [listId],
-      overwrite: true,
+      overwrite: false,
     });
     const form = new FormData();
     form.append('params', params);
@@ -237,11 +237,15 @@ export async function runSync(opts) {
   const slugToId = listSlugIndex(listsRes.json);
 
   const dryRun = !opts.apply;
-  const receipts = [];
-
+  const resolvedLists = [];
   for (const [listSlug, subs] of grouped) {
     const listId = slugToId.get(listSlug);
     if (!listId) throw new Error(`list slug not found in Listmonk: ${listSlug}`);
+    resolvedLists.push({ listId, subs });
+  }
+
+  const receipts = [];
+  for (const { listId, subs } of resolvedLists) {
     receipts.push(
       await upsertSubscribers({
         baseUrl,
