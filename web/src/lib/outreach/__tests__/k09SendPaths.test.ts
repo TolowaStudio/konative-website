@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { evaluateInquiryAutoReply, isAutoReplyEnabled } from "@/lib/forms/autoReply";
 import { checkTwentySuppression } from "@/lib/newsletter/suppression";
 import { sendOutreachEmail } from "@/lib/outreach/mailgun";
+import { assertNotSuppressed, createTwentySuppressionChecker, JULY_2026_BULK_NOTE_TITLE } from "@/lib/outreach/suppression";
 import { isCampaignSendEnabled } from "../../../../scripts/ntia-outreach-send";
 
 const DNC = "k09-suppression-test@example.com";
@@ -153,5 +154,72 @@ describe("K-09 send paths", () => {
         else process.env[key] = value;
       }
     }
+  });
+
+  it("a TOL-3553 fixture written by the sync is blocked by the shared check", async () => {
+    const writer = await import("../../../../../scripts/konative-twenty-suppression-sync.mjs");
+    const fixtureEmails = ["tol3553-fixture-a@example.com", "tol3553-fixture-b@example.com"];
+    const records = writer.validateRecords({
+      records: fixtureEmails.map((email) => ({ email, kind: "july-2026-bulk", source: "tol-3553" })),
+    });
+    const { planned } = writer.planSuppression(records, new Map(), new Set());
+    const peopleById = new Map<string, string>();
+    const noteEdges: unknown[] = [];
+    let personCount = 0;
+    const writeFetch = async (_url: string, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { query: string; variables: { data: Record<string, unknown> } };
+      const query = body.query;
+      if (query.includes("createPerson")) {
+        personCount += 1;
+        const id = `person-${personCount}`;
+        const emails = body.variables.data.emails as { primaryEmail: string };
+        peopleById.set(id, emails.primaryEmail);
+        return Response.json({ data: { createPerson: { id } } });
+      }
+      if (query.includes("createNoteTarget")) {
+        const email = peopleById.get(String(body.variables.data.targetPersonId));
+        expect(email).toBeTruthy();
+        noteEdges.push({
+          node: {
+            noteTargets: {
+              edges: [{ node: { targetPerson: { emails: { primaryEmail: email, additionalEmails: [] } } } }],
+            },
+          },
+        });
+        return Response.json({ data: { createNoteTarget: { id: `target-${personCount}` } } });
+      }
+      if (query.includes("createNote")) {
+        expect(body.variables.data.title).toBe(JULY_2026_BULK_NOTE_TITLE);
+        expect(body.variables.data.title).toBe(writer.JULY_2026_BULK_NOTE_TITLE);
+        return Response.json({ data: { createNote: { id: `note-${personCount}` } } });
+      }
+      throw new Error(`unexpected mutation ${query.slice(0, 80)}`);
+    };
+    await writer.applyPlan(
+      { TWENTY_API_URL: "https://crm.example", TWENTY_API_TOKEN: "t" },
+      planned,
+      writeFetch,
+    );
+    expect(noteEdges).toHaveLength(fixtureEmails.length);
+
+    const queries: string[] = [];
+    const checker = createTwentySuppressionChecker({
+      fetchImpl: async (_url: string, init?: RequestInit) => {
+        const query = JSON.parse(String(init?.body)).query as string;
+        queries.push(query);
+        if (query.includes("notes(")) {
+          return Response.json({ data: { notes: { edges: noteEdges, pageInfo: { hasNextPage: false } } } });
+        }
+        return Response.json({ data: { people: { edges: [], pageInfo: { hasNextPage: false } } } });
+      },
+      env: { TWENTY_API_TOKEN: "t", TWENTY_API_URL: "https://twenty.test" },
+    });
+    await expect(assertNotSuppressed(fixtureEmails, checker)).resolves.toEqual({
+      ok: false,
+      reason: "suppressed",
+      blocked: fixtureEmails,
+    });
+    await expect(assertNotSuppressed("not-in-cohort@example.com", checker)).resolves.toEqual({ ok: true });
+    expect(queries.some((query) => query.includes("notes(") && query.includes(JULY_2026_BULK_NOTE_TITLE))).toBe(true);
   });
 });

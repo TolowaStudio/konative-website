@@ -60,4 +60,6 @@ Do the first apply on a one-row file and confirm the person in Twenty before the
 
 Proof addresses, not the July cohort: `k09-suppression-test@example.com` (do-not-contact) and `k09-july-bulk-test@example.com` (July note). `assertNotSuppressed` blocks both. `scripts/test-konative-twenty-suppression-sync.mjs` fails if that block disappears, and it fails if K-10, K-11, or K-12 stop calling the shared check.
 
-The TOL-3553 recipient file is not in this repo. Load it with `kind` `july-2026-bulk` when the export is available. `motion-mailgun-api-key` was disabled on 2026-12-14, so the Mailgun bounce and unsubscribe lists could not be exported in that run.
+`web/src/lib/outreach/__tests__/k09SendPaths.test.ts` applies a two-row TOL-3553 fixture through the writer, then asserts `assertNotSuppressed` blocks those addresses and that the checker queries the same note title. That fixture is not the live cohort.
+
+The TOL-3553 recipient file is not in this repo. Load it with `kind` `july-2026-bulk` when the export is available. `motion-mailgun-api-key` was disabled on 2026-12-14, so the Mailgun bounce and unsubscribe lists could not be exported in that run. The ~101 July 2026 recipients stay unmarked until that export exists.
