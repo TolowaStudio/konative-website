@@ -215,8 +215,46 @@ test('tribal live send calls the shared check before Resend', () => {
   const send = src.lastIndexOf('await sendResendEmail(');
   assert.ok(check > 0, 'tribal send must call assertNotSuppressed');
   assert.ok(send > check, 'suppression check must run before Resend');
-  assert.match(src, /ALLOW_TRIBAL_OUTREACH_LIVE/);
+  assert.match(src, /ALLOW_TRIBAL_OUTREACH_LIVE === 'true'/);
 });
+
+function source(relativePath) {
+  return readFileSync(resolve(repoRoot, relativePath), 'utf8');
+}
+
+test('K-10, K-11, and K-12 call the shared check and stay off', () => {
+  const autoReply = source('web/src/lib/forms/autoReply.ts');
+  const contact = source('web/src/app/(frontend)/api/contact/route.ts');
+  const newsletterCheck = source('web/src/lib/newsletter/suppression.ts');
+  const newsletterRoute = source('web/src/app/(frontend)/api/newsletter/subscribe/route.ts');
+  const mailgun = source('web/src/lib/outreach/mailgun.ts');
+  const dispatch = source('web/src/lib/outreach/campaign/dispatchBatchMailgun.ts');
+  const ntia = source('web/scripts/ntia-outreach-send.ts');
+
+  assert.ok(autoReply.indexOf('await assertNotSuppressed(') > 0);
+  const evaluateAt = autoReply.indexOf('export async function evaluateInquiryAutoReply');
+  assert.match(autoReply.slice(evaluateAt, evaluateAt + 700), /suppressionFromSharedCheck/);
+  assert.match(autoReply, /INQUIRY_AUTO_REPLY_ENABLED \?\? ""\)\.trim\(\)\.toLowerCase\(\) === "true"/);
+  assert.match(contact, /evaluateInquiryAutoReply\(/);
+  assert.doesNotMatch(contact, /api\.mailgun\.net/);
+
+  assert.ok(newsletterCheck.indexOf('await assertNotSuppressed(') > 0);
+  const confirm = newsletterRoute.indexOf('await checkTwentySuppression(');
+  const magicLink = newsletterRoute.indexOf('/members/api/send-magic-link/');
+  assert.ok(confirm > 0 && magicLink > confirm);
+
+  const mailgunCheck = mailgun.indexOf('await assertNotSuppressed(');
+  const mailgunFetch = mailgun.indexOf('await fetch(');
+  assert.ok(mailgunCheck > 0 && mailgunFetch > mailgunCheck);
+  assert.match(dispatch, /sendOutreachEmail\(/);
+  assert.doesNotMatch(dispatch, /api\.mailgun\.net/);
+
+  const ntiaCheck = ntia.indexOf('await assertNotSuppressed(');
+  const ntiaSend = ntia.indexOf('return send(');
+  assert.ok(ntiaCheck > 0 && ntiaSend > ntiaCheck);
+  assert.match(ntia, /KONATIVE_CAMPAIGN_SEND_ENABLED \?\? ""\)\.trim\(\)\.toLowerCase\(\) === "true"/);
+});
+
 
 function json(body) {
   return { ok: true, status: 200, json: async () => body };

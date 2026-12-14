@@ -58,6 +58,6 @@ node scripts/konative-twenty-suppression-sync.mjs \
 
 Do the first apply on a one-row file and confirm the person in Twenty before the full file. This tool does not send mail.
 
-Proof addresses, not the July cohort: `k09-suppression-test@example.com` (do-not-contact) and `k09-july-bulk-test@example.com` (July note). A send check against either must return suppressed.
+Proof addresses, not the July cohort: `k09-suppression-test@example.com` (do-not-contact) and `k09-july-bulk-test@example.com` (July note). `assertNotSuppressed` blocks both. `scripts/test-konative-twenty-suppression-sync.mjs` fails if that block disappears, and it fails if K-10, K-11, or K-12 stop calling the shared check.
 
 The TOL-3553 recipient file is not in this repo. Load it with `kind` `july-2026-bulk` when the export is available. `motion-mailgun-api-key` was disabled on 2026-12-14, so the Mailgun bounce and unsubscribe lists could not be exported in that run.
