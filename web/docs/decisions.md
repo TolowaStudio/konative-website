@@ -37,3 +37,10 @@ Capture architecture decisions that affect the future WebOS starter.
 - Why: Fail-closed judgment layer in front of deterministic suppression/policy; matches signed TypeSafe decision map first fork.
 - Tradeoffs: Live NTIA script requires TypeSafe key when gate is shadow; dry-run defaults gate off unless env explicitly set.
 - Affected files: `web/src/lib/jev/**`, `web/src/lib/outreach/campaign/**`, `web/scripts/ntia-outreach-send.ts`, `web/docs/outreach/send-safety-gate-k0.md`
+
+### 2026-12-14 — K-09 one Twenty suppression source
+- Context: The shared check filtered Person `outreachStatus` on DNC and BOUNCED, which are not values in the live Twenty enum, and it did not read unmailable people or the July 2026 bulk cohort.
+- Decision: One read-only Twenty source: `doNotContact`, `OPTED_OUT`, `QUEUED`, `mailable = false`, and notes titled `konative-suppression:july-2026-bulk` (TOL-3553). K-10 (`evaluateInquiryAutoReply`, flag off, no send), K-11 (newsletter confirmation), and K-12 (`sendOutreachEmail`) call `assertNotSuppressed`. Fail closed.
+- Why: A filter the API rejects blocks every later send, including newsletter confirmation. The July cohort stays in the same workspace instead of a second list.
+- Tradeoffs: `QUEUED` is now blocked at send time (21 legacy records). The July note title is empty until those recipients are marked. `mailable = false` is the bounce signal because message `deliveryStatus = BOUNCED` is unused.
+- Affected files: `web/src/lib/outreach/suppression.ts`, `web/src/lib/forms/autoReply.ts`, `web/src/app/(frontend)/api/contact/route.ts`, `web/src/lib/newsletter/suppression.ts`
