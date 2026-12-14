@@ -14,7 +14,8 @@
  * FAIL-CLOSED: if Twenty is not configured, unreachable, or a cohort note has
  * no address, nobody is cleared.
  * Callers: K-10 `evaluateInquiryAutoReply`, K-11 `checkTwentySuppression`,
- * K-12 `sendOutreachEmail` (campaign Mailgun).
+ * K-12 `sendOutreachEmail` (campaign Mailgun), and the tribal Resend script
+ * before any live send. Writes belong in `scripts/konative-twenty-suppression-sync.mjs`.
  * Read-only: this module never writes to Twenty.
  */
 

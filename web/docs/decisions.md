@@ -44,3 +44,10 @@ Capture architecture decisions that affect the future WebOS starter.
 - Why: A filter the API rejects blocks every later send, including newsletter confirmation. The July cohort stays in the same workspace instead of a second list.
 - Tradeoffs: `QUEUED` is now blocked at send time (21 legacy records). The July note title is empty until those recipients are marked. `mailable = false` is the bounce signal because message `deliveryStatus = BOUNCED` is unused.
 - Affected files: `web/src/lib/outreach/suppression.ts`, `web/src/lib/forms/autoReply.ts`, `web/src/app/(frontend)/api/contact/route.ts`, `web/src/lib/newsletter/suppression.ts`
+
+### 2026-12-14 — K-09 suppression writer matches the live Twenty enum
+- Context: The shared check was already on main, but nothing wrote July 2026 bulk notes, and an earlier importer planned `outreachStatus` values `DNC` and `BOUNCED` that the live Person enum does not have.
+- Decision: `scripts/konative-twenty-suppression-sync.mjs` is the only writer. Opt-outs set `doNotContact` and `OPTED_OUT`. Bounces set `mailable = false`. Do-not-contact sets `doNotContact`. July 2026 bulk recipients (TOL-3553) get a note titled `konative-suppression:july-2026-bulk`. Dry-run is the default. Undo files stay outside the repo. Send flags stay off. The tribal Resend path calls the same check before a live send.
+- Why: A status the API rejects cannot be the suppression source. The note is the same marker the checker already queries.
+- Tradeoffs: The July cohort and Mailgun bounce/unsubscribe rows are not loaded by this change. `motion-mailgun-api-key` is disabled, and no cohort file was in the repo or the local private drives that were searched. Two `example.com` proof people were written so the live check can block a do-not-contact address and a July note. Undo for that write stays outside the repo.
+- Affected files: `scripts/konative-twenty-suppression-sync.mjs`, `scripts/test-konative-twenty-suppression-sync.mjs`, `web/scripts/tribal-outreach-send.ts`, `docs/operations/twenty-suppression-source.md`

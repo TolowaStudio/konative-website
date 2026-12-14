@@ -16,6 +16,7 @@
  *
  * Run: npx tsx scripts/tribal-outreach-send.ts --dry-run --segment A --limit 5
  * Send: ALLOW_TRIBAL_OUTREACH_LIVE=true npx tsx scripts/tribal-outreach-send.ts --live --segment A --limit 1
+ * Live sends call the shared Twenty suppression check first. The live flag stays off.
  *
  * FROM address: jjames@tolowa.net (Resend verified sender)
  * NOTE: Cloudflare Email Sending REST API returns 404 for /sending/domains —
@@ -25,6 +26,7 @@
 import { config } from 'dotenv'
 import path from 'path'
 import fs from 'fs'
+import { assertNotSuppressed, normalizeEmail } from '../src/lib/outreach/suppression'
 
 config({ path: path.join(__dirname, '../.env.local') })
 
@@ -367,6 +369,15 @@ async function main() {
   let sent = 0
   let errors = 0
   const results: Array<{ email: string; status: string; id?: string }> = []
+  let blocked = new Set<string>()
+  if (!isDryRun) {
+    const screened = await assertNotSuppressed(contacts.map((contact) => contact.email))
+    if (!screened.ok && screened.reason !== 'suppressed') {
+      console.error(`❌ Suppression check failed (${screened.reason}). No message was sent.`)
+      process.exit(1)
+    }
+    blocked = new Set(screened.ok ? [] : screened.blocked ?? [])
+  }
 
   for (let i = 0; i < contacts.length; i++) {
     const contact = contacts[i]
@@ -383,6 +394,13 @@ async function main() {
       }
       console.log(`Subject: ${email.subject}`)
       console.log(`\n${email.text.slice(0, 400)}...`)
+      continue
+    }
+
+    if (blocked.has(normalizeEmail(contact.email))) {
+      errors++
+      results.push({ email: contact.email, status: 'suppressed' })
+      console.error(`  ✗ ${contact.email}: suppressed`)
       continue
     }
 

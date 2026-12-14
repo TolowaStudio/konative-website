@@ -122,8 +122,11 @@ person against:
 for `doNotContact`, `outreachStatus` OPTED_OUT or QUEUED, and `mailable = false`
 (the live stand-in for a bounce; Person has no BOUNCED or DNC status), plus
 notes titled `konative-suppression:july-2026-bulk` for the TOL-3553 recipients.
-K-10, K-11, and K-12 call it and it fails closed. Mailgun and Ghost exports
-still have to be marked on those Twenty fields or that note before a send.
+K-10, K-11, and K-12 call it and it fails closed. The tribal Resend script
+calls it before a live send. `scripts/konative-twenty-suppression-sync.mjs`
+writes those same fields and notes. It does not send, and the send flags stay
+off. Mailgun and Ghost exports still have to be marked with that writer before
+a send; the July 2026 cohort is not in Twenty until that import runs.
 
 ## 4. Eligibility — PASS
 
