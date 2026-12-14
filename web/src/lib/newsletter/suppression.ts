@@ -1,6 +1,6 @@
-// Fail-closed Twenty suppression check for the newsletter confirmation path (G5).
-// Uses the same list and matching rules as outreach (TS-4376): doNotContact,
-// outreachStatus DNC / OPTED_OUT / BOUNCED, and additionalEmails.
+// K-11: fail-closed Twenty suppression check before the newsletter confirmation.
+// Same source as outreach (K-09): doNotContact, OPTED_OUT, QUEUED, mailable=false,
+// the July 2026 bulk note, and additionalEmails.
 
 import { assertNotSuppressed, createTwentySuppressionChecker } from "@/lib/outreach/suppression";
 

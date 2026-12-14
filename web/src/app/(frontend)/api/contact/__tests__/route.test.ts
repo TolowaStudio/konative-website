@@ -2,9 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTACT_HONEYPOT_FIELD, resetContactRateLimitForTests } from "@/lib/forms/contactAntiSpam";
 
 const submitFormMock = vi.hoisted(() => vi.fn());
+const evaluateAutoReplyMock = vi.hoisted(() => vi.fn(async () => ({ send: false as const, reason: "disabled" })));
 
 vi.mock("@/lib/forms/submit", () => ({
   submitForm: submitFormMock,
+}));
+
+vi.mock("@/lib/forms/autoReply", () => ({
+  evaluateInquiryAutoReply: evaluateAutoReplyMock,
 }));
 
 async function loadPost() {
@@ -23,6 +28,7 @@ describe("POST /api/contact", () => {
   beforeEach(() => {
     submitFormMock.mockReset();
     submitFormMock.mockResolvedValue({ ok: true, id: "sanity-doc-1" });
+    evaluateAutoReplyMock.mockClear();
     resetContactRateLimitForTests();
   });
 
@@ -39,6 +45,7 @@ describe("POST /api/contact", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ success: true, id: "dropped" });
     expect(submitFormMock).not.toHaveBeenCalled();
+    expect(evaluateAutoReplyMock).not.toHaveBeenCalled();
   });
 
   it("returns 429 when the per-IP rate limit is exceeded", async () => {
@@ -84,5 +91,10 @@ describe("POST /api/contact", () => {
     expect(response.status).toBe(200);
     expect(submitFormMock).toHaveBeenCalledOnce();
     expect(submitFormMock.mock.calls[0][0].payload).toEqual(validPayload);
+    expect(evaluateAutoReplyMock).toHaveBeenCalledWith({
+      name: "Test User",
+      email: "test@example.com",
+      fundingProgram: undefined,
+    });
   });
 });
