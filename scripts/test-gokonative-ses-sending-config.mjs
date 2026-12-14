@@ -6,9 +6,10 @@ import {
   loadGokonativeSesSendingConfig,
 } from './gokonative-ses-sending-config.mjs';
 
-test('committed config records SES production access submission', () => {
+test('committed config has valid sesProductionAccess schema', () => {
   const config = loadGokonativeSesSendingConfig();
   assert.doesNotThrow(() => assertProductionAccessRecorded(config));
+  assert.equal(config.sesProductionAccess.status, 'pending_verification');
 });
 
 test('assertProductionAccessRecorded rejects unknown status', () => {
