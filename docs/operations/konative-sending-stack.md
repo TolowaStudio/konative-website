@@ -12,7 +12,7 @@ load, Railway teardown after proof).
 | gokonative.com DNS (live Bunny) | Root SPF includes `amazonses.com` + M365; `mail.gokonative.com` SPF includes `amazonses.com`; DMARC `p=none`. **No SES Easy DKIM CNAMEs** published. |
 | gokonative.com in `tolowa-dns` | **Not codified** in `dnsconfig.js` / `lib/live.js` yet (Muse: TS child). |
 | AWS SES identity | Not verified in DNS; tokens not recorded in `config/gokonative-ses-sending.json`. |
-| Segments / test send | Not loaded; `sesProductionAccess.status` is `submitted` in config (Support case id may still need updating). |
+| Segments / test send | Not loaded; `sesProductionAccess.status` is `pending_verification` in config (update `status`, `requestedAt`, and `caseId` once AWS Support case is verified). |
 
 Site transactional mail stays on **Brevo** (`konative.com`) — see
 [email-authentication.md](./email-authentication.md). Bulk / campaign mail uses
