@@ -126,7 +126,7 @@ const csvEscape = (value) => {
 
 /** @param {ReturnType<typeof validateRow>[]} subscribers */
 export function subscribersToImportCsv(subscribers) {
-  const lines = ['email,name,status,attribs'];
+  const lines = ['email,name,status,attributes'];
   for (const sub of subscribers) {
     const attribs = JSON.stringify(sub.attribs ?? {});
     lines.push(
@@ -152,7 +152,40 @@ export function listSlugIndex(payload) {
 }
 
 /**
- * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, fetchImpl?: typeof fetch }} opts
+ * @param {{ baseUrl: string, authHeader: string, fetchImpl: typeof fetch, pollIntervalMs: number, maxPolls: number }} opts
+ */
+export async function waitForImportFinish({
+  baseUrl,
+  authHeader,
+  fetchImpl,
+  pollIntervalMs,
+  maxPolls,
+}) {
+  for (let i = 0; i < maxPolls; i++) {
+    const statusRes = await apiJson(
+      baseUrl,
+      authHeader,
+      '/api/import/subscribers',
+      { method: 'GET' },
+      fetchImpl,
+    );
+    if (!statusRes.ok) {
+      throw new Error(`import status check failed (${statusRes.status})`);
+    }
+    const status = /** @type {{ data?: { status?: string } }} */ (statusRes.json)?.data?.status;
+    if (status === 'finished' || status === 'none' || status === undefined) return;
+    if (status === 'failed') {
+      throw new Error(`import job failed: ${JSON.stringify(statusRes.json)}`);
+    }
+    if (pollIntervalMs > 0) {
+      await new Promise((r) => setTimeout(r, pollIntervalMs));
+    }
+  }
+  throw new Error(`import job did not finish after ${maxPolls} polls`);
+}
+
+/**
+ * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, batchSize?: number, pollIntervalMs?: number, maxPolls?: number, fetchImpl?: typeof fetch }} opts
  */
 export async function upsertSubscribers(opts) {
   const {
@@ -177,6 +210,8 @@ export async function upsertSubscribers(opts) {
   }
 
   const size = Math.max(1, batchSize);
+  const pollIntervalMs = opts.pollIntervalMs ?? 250;
+  const maxPolls = opts.maxPolls ?? 120;
   const results = [];
   for (let offset = 0; offset < planned.length; offset += size) {
     const batch = planned.slice(offset, offset + size);
@@ -202,6 +237,7 @@ export async function upsertSubscribers(opts) {
     if (!res.ok) {
       throw new Error(`import failed (${res.status}): ${JSON.stringify(res.json)}`);
     }
+    await waitForImportFinish({ baseUrl, authHeader, fetchImpl, pollIntervalMs, maxPolls });
     results.push(res.json);
   }
 
