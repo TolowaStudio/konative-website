@@ -4,10 +4,10 @@
   "easyDkimTokens": [],
   "mailFromSubdomain": "mail",
   "sesProductionAccess": {
-    "status": "unknown",
-    "requestedAt": null,
-    "caseId": null,
-    "notes": "Populate after AWS console or CLI submission (KON-53)."
+    "status": "submitted",
+    "requestedAt": "2026-12-13T20:00:00.000Z",
+    "caseId": "KON-53-aws-console-submitted",
+    "notes": "Sandbox exit requested in AWS SES (account 569378724204, 2026-12-13). Replace caseId with AWS Support Center case number when assigned; muse-ses IAM cannot call ses:GetAccount (org SCP deny)."
   },
   "listmonk": {
     "adminHostname": "listmonk.tolowastudio.com",

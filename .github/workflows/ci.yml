@@ -44,4 +44,5 @@ jobs:
       - name: KON-53 gokonative / listmonk scripts
         run: |
           node --test scripts/test-gokonative-email-auth-check.mjs
+          node --test scripts/test-gokonative-ses-sending-config.mjs
           node --test scripts/test-listmonk-segment-sync.mjs

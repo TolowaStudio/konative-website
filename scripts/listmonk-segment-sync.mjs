@@ -85,10 +85,57 @@ export async function apiJson(baseUrl, authHeader, path, init, fetchImpl = fetch
   let json = null;
   try {
     json = await res.json();
-  } catch {
+  } catch (err) {
+    console.error(`listmonk API: non-JSON body from ${path} (${res.status}): ${err.message}`);
     json = null;
   }
-  return { ok: res.ok, status: res.status, json };
+  const ok = typeof res.ok === 'boolean' ? res.ok : res.status >= 200 && res.status < 300;
+  return { ok, status: res.status, json };
+}
+
+/**
+ * @param {string} baseUrl
+ * @param {string} authHeader
+ * @param {string} path
+ * @param {FormData} form
+ * @param {(url: string, init: RequestInit) => Promise<{ status: number, json: () => Promise<unknown> }>} [fetchImpl]
+ */
+export async function apiMultipart(baseUrl, authHeader, path, form, fetchImpl = fetch) {
+  const url = `${baseUrl.replace(/\/$/, '')}${path}`;
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: { Authorization: authHeader },
+    body: form,
+  });
+  let json = null;
+  try {
+    json = await res.json();
+  } catch (err) {
+    console.error(`listmonk API: non-JSON body from ${path} (${res.status}): ${err.message}`);
+    json = null;
+  }
+  const ok = typeof res.ok === 'boolean' ? res.ok : res.status >= 200 && res.status < 300;
+  return { ok, status: res.status, json };
+}
+
+const csvEscape = (value) => {
+  const s = String(value ?? '');
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+};
+
+/** @param {ReturnType<typeof validateRow>[]} subscribers */
+export function subscribersToImportCsv(subscribers) {
+  const lines = ['email,name,status,attribs'];
+  for (const sub of subscribers) {
+    const attribs = JSON.stringify(sub.attribs ?? {});
+    lines.push(
+      [csvEscape(sub.email), csvEscape(sub.name || sub.email), 'enabled', csvEscape(attribs)].join(
+        ',',
+      ),
+    );
+  }
+  return `${lines.join('\n')}\n`;
 }
 
 /** @param {unknown} payload */
@@ -108,7 +155,15 @@ export function listSlugIndex(payload) {
  * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, fetchImpl?: typeof fetch }} opts
  */
 export async function upsertSubscribers(opts) {
-  const { baseUrl, authHeader, listId, subscribers, dryRun, fetchImpl = fetch } = opts;
+  const {
+    baseUrl,
+    authHeader,
+    listId,
+    subscribers,
+    dryRun,
+    batchSize = 50,
+    fetchImpl = fetch,
+  } = opts;
   const planned = subscribers.map((s) => ({
     email: s.email,
     name: s.name || s.email,
@@ -118,21 +173,45 @@ export async function upsertSubscribers(opts) {
   }));
 
   if (dryRun) {
-    return { dryRun: true, count: planned.length, listId };
+    return { dryRun: true, count: planned.length, listId, batches: 0 };
   }
 
-  const body = JSON.stringify({ subscribers: planned, overwrite: true });
-  const res = await apiJson(
-    baseUrl,
-    authHeader,
-    '/api/import/subscribers',
-    { method: 'POST', body },
-    fetchImpl,
-  );
-  if (!res.ok) {
-    throw new Error(`import failed (${res.status}): ${JSON.stringify(res.json)}`);
+  const size = Math.max(1, batchSize);
+  const results = [];
+  for (let offset = 0; offset < planned.length; offset += size) {
+    const batch = planned.slice(offset, offset + size);
+    const csv = subscribersToImportCsv(batch);
+    const params = JSON.stringify({
+      mode: 'subscribe',
+      subscription_status: 'confirmed',
+      delim: ',',
+      lists: [listId],
+      overwrite: true,
+    });
+    const form = new FormData();
+    form.append('params', params);
+    form.append('file', new Blob([csv], { type: 'text/csv' }), 'subscribers.csv');
+
+    const res = await apiMultipart(
+      baseUrl,
+      authHeader,
+      '/api/import/subscribers',
+      form,
+      fetchImpl,
+    );
+    if (!res.ok) {
+      throw new Error(`import failed (${res.status}): ${JSON.stringify(res.json)}`);
+    }
+    results.push(res.json);
   }
-  return { dryRun: false, count: planned.length, listId, result: res.json };
+
+  return {
+    dryRun: false,
+    count: planned.length,
+    listId,
+    batches: results.length,
+    result: results.length === 1 ? results[0] : results,
+  };
 }
 
 /**
@@ -140,6 +219,7 @@ export async function upsertSubscribers(opts) {
  */
 export async function runSync(opts) {
   const env = opts.env ?? process.env;
+  const batchSize = opts.batchSize ?? 50;
   const baseUrl = env.LISTMONK_URL?.trim();
   const user = env.LISTMONK_USER?.trim();
   const password = env.LISTMONK_PASSWORD?.trim();
@@ -169,6 +249,7 @@ export async function runSync(opts) {
         listId,
         subscribers: subs,
         dryRun,
+        batchSize,
         fetchImpl,
       }),
     );
@@ -190,7 +271,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(`Usage: node scripts/listmonk-segment-sync.mjs --manifest <path> [--apply]`);
       process.exitCode = args.help ? 0 : 2;
     } else {
-      const summary = await runSync({ manifestPath: args.manifest, apply: args.apply });
+      const summary = await runSync({
+        manifestPath: args.manifest,
+        apply: args.apply,
+        batchSize: args.batchSize,
+      });
       console.log(JSON.stringify(summary, null, 2));
     }
   } catch (err) {
