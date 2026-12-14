@@ -73,42 +73,45 @@ export function systemLookup(resolver = new Resolver({ timeout: 5000, tries: 3 }
 
 const hasDkimKey = (records) => records.some((r) => /(^|;)\s*p=[A-Za-z0-9+/]/.test(r));
 
-const sesDkimCnameOk = (records, token) =>
-  records.some((target) => {
-    const norm = target.toLowerCase().replace(/\.$/, '');
-    return norm === `${token}.dkim.amazonses.com` || norm.endsWith(`.dkim.amazonses.com`);
-  });
+const sesDkimCnameOk = (records, token) => {
+  const expected = `${String(token).toLowerCase()}.dkim.amazonses.com`;
+  return records.some((target) => target.toLowerCase().replace(/\.$/, '') === expected);
+};
 
 /** @param {ReturnType<typeof buildSenders>[number]} sender @param {string} domain */
 async function checkSender(sender, domain, lookup) {
-  const problems = sender.blocker ? [sender.blocker] : [];
+  const dnsProblems = [];
 
   for (const selector of sender.dkim ?? []) {
     const host = `${selector}._domainkey.${domain}`;
-    if (!hasDkimKey(await lookup(host, 'TXT'))) problems.push(`no DKIM public key at ${host}`);
+    if (!hasDkimKey(await lookup(host, 'TXT'))) dnsProblems.push(`no DKIM public key at ${host}`);
   }
 
   for (const token of sender.sesEasyDkim ?? []) {
     const host = `${token}._domainkey.${domain}`;
     const cnames = await lookup(host, 'CNAME');
     if (!sesDkimCnameOk(cnames, token)) {
-      problems.push(`no SES Easy DKIM CNAME at ${host} → ${token}.dkim.amazonses.com`);
+      dnsProblems.push(`no SES Easy DKIM CNAME at ${host} → ${token}.dkim.amazonses.com`);
     }
   }
 
   const spfRules = sender.spf ? (Array.isArray(sender.spf) ? sender.spf : [sender.spf]) : [];
   for (const { host, include } of spfRules) {
     const spf = (await lookup(host, 'TXT')).filter((r) => /^v=spf1(\s|$)/i.test(r));
-    if (spf.length !== 1) problems.push(`${host} has ${spf.length} SPF records, needs exactly 1`);
+    if (spf.length !== 1) dnsProblems.push(`${host} has ${spf.length} SPF records, needs exactly 1`);
     else if (!spf[0].split(/\s+/).includes(`include:${include}`)) {
-      problems.push(`SPF at ${host} lacks include:${include}`);
+      dnsProblems.push(`SPF at ${host} lacks include:${include}`);
     }
   }
+
+  const configBlocker = sender.blocker ?? null;
+  const problems = configBlocker ? [configBlocker, ...dnsProblems] : [...dnsProblems];
+  const blocked = Boolean(configBlocker) && dnsProblems.length === 0;
 
   return {
     name: sender.name,
     ready: problems.length === 0,
-    blocked: Boolean(sender.blocker),
+    blocked,
     proof: sender.proof ?? null,
     problems,
   };
