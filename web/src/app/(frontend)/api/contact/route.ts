@@ -5,6 +5,7 @@ import {
   isContactHoneypotTripped,
   stripContactHoneypot,
 } from "@/lib/forms/contactAntiSpam";
+import { evaluateInquiryAutoReply } from "@/lib/forms/autoReply";
 import { sendInquiryAutoReply } from "@/lib/forms/inquiryAutoReplySend";
 import { submitForm } from "@/lib/forms/submit";
 import { submitFormResponse } from "@/lib/forms/formResponse";
@@ -44,9 +45,16 @@ export async function POST(request: Request) {
     emailSubject: `New Konative Contact: ${b?.name ?? "Unknown"} from ${b?.organization ?? "Unknown"}`,
   });
 
-  // K-10: acknowledgement stays off unless INQUIRY_AUTO_REPLY_ENABLED=true.
-  // A failure here must not change the inquiry result already stored.
+  // K-10: the acknowledgement gate calls the shared suppression check.
+  // The flag defaults off. sendInquiryAutoReply sends only when
+  // INQUIRY_AUTO_REPLY_ENABLED=true. A failure here must not change the
+  // inquiry result already stored.
   if (result.ok) {
+    await evaluateInquiryAutoReply({
+      name: b?.name,
+      email: b?.email,
+      fundingProgram: b?.fundingProgram,
+    });
     try {
       await sendInquiryAutoReply({
         name: b?.name,

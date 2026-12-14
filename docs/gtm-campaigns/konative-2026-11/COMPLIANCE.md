@@ -118,8 +118,7 @@ person against:
 3. Ghost: members who unsubscribed.
 4. Any earlier reply asking not to be contacted.
 
-**needs:jeramey:** confirm sources 1–4. `web/src/lib/outreach/suppression.ts` reads Twenty `doNotContact` and
-`outreachStatus` DNC/OPTED_OUT/BOUNCED and fails closed. K-10 (`sendInquiryAutoReply`), K-11 (newsletter confirmation), and K-12 (campaign dispatch) call that check. Mailgun, Ghost, and TOL-3553 rows are marked in Twenty with `scripts/konative-twenty-suppression-sync.mjs` (`docs/operations/twenty-suppression-source.md`); July 2026 bulk recipients use mark `DNC` and source `tol-3553`. Send flags stay off until Jeramey turns a channel on.
+**needs:jeramey:** confirm sources 1–4. `web/src/lib/outreach/suppression.ts` is the one check. It reads Twenty people for `doNotContact`, `outreachStatus` OPTED_OUT, QUEUED, DNC, or BOUNCED, and `mailable = false` (the live stand-in for a bounce; Person has no BOUNCED or DNC status). Node matching still treats DNC / BOUNCED if a record carries those strings. Notes titled `konative-suppression:july-2026-bulk` cover the TOL-3553 recipients. It fails closed when Twenty is not configured, unreachable, or a cohort note has no address. K-10 (`evaluateInquiryAutoReply` and `sendInquiryAutoReply`), K-11 (newsletter confirmation), and K-12 (campaign dispatch and `ntia-outreach-send`) call that check. Mailgun, Ghost, and TOL-3553 rows are marked in Twenty with `scripts/konative-twenty-suppression-sync.mjs` (`docs/operations/twenty-suppression-source.md`); July 2026 bulk recipients use mark `DNC` and source `tol-3553`, and the same cohort is read from the July 2026 bulk note. Send flags stay off until Jeramey turns a channel on. Mailgun and Ghost exports still have to be marked on those Twenty fields or that note before a send.
 
 ## 4. Eligibility — PASS
 

@@ -1,16 +1,32 @@
 /**
- * One suppression source (Twenty) and one check every send path calls (TS-4376, K-09).
+ * One suppression source (Twenty) and one check every send path calls (K-09).
  *
- * Source of truth: Twenty `people` carrying `doNotContact = true` or an
- * `outreachStatus` of DNC / OPTED_OUT / BOUNCED. The July 2026 bulk recipients
- * (TOL-3553) are marked in Twenty with the same fields, so there is no second list.
+ * Live Person fields on crm.tolowastudio.com (read 2026-12-14):
+ * - do-not-contact: `doNotContact = true`
+ * - opt-outs: `outreachStatus = OPTED_OUT`
+ * - bounces / not mailable: `mailable = false` (there is no BOUNCED person status)
+ * - legacy bulk queue: `outreachStatus = QUEUED` (warm-path already refuses these)
+ * - July 2026 bulk recipients (TOL-3553): a Twenty note titled
+ *   `konative-suppression:july-2026-bulk` targeted at the person (`targetPerson`).
+ *   Same workspace, not a second list. Node matching still treats DNC / BOUNCED
+ *   if a record carries those strings.
  *
- * FAIL-CLOSED: if Twenty is not configured or unreachable, nobody is cleared.
- * `sendOutreachEmail` calls `assertNotSuppressed`. K-10, K-11, and K-12 call that
- * same check (`sendPaths.ts`). This module never writes to Twenty.
+ * FAIL-CLOSED: if Twenty is not configured, unreachable, or a cohort note has
+ * no address, nobody is cleared.
+ * `sendOutreachEmail` calls `assertNotSuppressed`. K-10 calls it from
+ * `evaluateInquiryAutoReply` and from `sendInquiryAutoReply` (`sendPaths.ts`).
+ * K-11 calls `checkTwentySuppression`. K-12 calls it from campaign Mailgun
+ * (`sendOutreachEmail`) and from `ntia-outreach-send`.
+ * Read-only: this module never writes to Twenty.
  */
 
-export const SUPPRESSED_OUTREACH_STATUSES = ["DNC", "OPTED_OUT", "BOUNCED"] as const;
+/** Statuses recognized on a person node. DNC and BOUNCED are not live enums. */
+export const SUPPRESSED_OUTREACH_STATUSES = ["OPTED_OUT", "QUEUED", "DNC", "BOUNCED"] as const;
+
+/** Enum values that exist on Person.outreachStatus and are safe to filter on. */
+export const TWENTY_SUPPRESSION_STATUS_FILTER = ["OPTED_OUT", "QUEUED"] as const;
+
+export const JULY_2026_BULK_NOTE_TITLE = "konative-suppression:july-2026-bulk";
 
 export type SuppressionChecker = (emails: string[]) => Promise<SuppressionResult>;
 
@@ -36,14 +52,24 @@ export function splitRecipients(to: string | string[]): string[] {
 }
 
 function suppressedPeopleQuery(after: string | null): string {
-  const statuses = SUPPRESSED_OUTREACH_STATUSES.map((s) => JSON.stringify(s)).join(",");
+  const statuses = TWENTY_SUPPRESSION_STATUS_FILTER.join(", ");
   const cursor = after ? `, after: ${JSON.stringify(after)}` : "";
   return `{ people(first: 200${cursor}, filter: { or: [
     { doNotContact: { eq: true } },
+    { mailable: { eq: false } },
     { outreachStatus: { in: [${statuses}] } }
   ] }) {
     pageInfo { hasNextPage endCursor }
-    edges { node { emails { primaryEmail additionalEmails } doNotContact outreachStatus } }
+    edges { node { emails { primaryEmail additionalEmails } doNotContact outreachStatus mailable } }
+  } }`;
+}
+
+function julyBulkNotesQuery(after: string | null): string {
+  const cursor = after ? `, after: ${JSON.stringify(after)}` : "";
+  const title = JSON.stringify(JULY_2026_BULK_NOTE_TITLE);
+  return `{ notes(first: 200${cursor}, filter: { title: { eq: ${title} } }) {
+    pageInfo { hasNextPage endCursor }
+    edges { node { noteTargets { edges { node { targetPerson { emails { primaryEmail additionalEmails } } } } } } }
   } }`;
 }
 
@@ -54,14 +80,126 @@ export interface TwentySuppressionDeps {
   env?: Record<string, string | undefined>;
 }
 
+interface EmailsField {
+  primaryEmail?: string;
+  additionalEmails?: string[] | null;
+}
+
+interface PageInfo {
+  hasNextPage?: boolean;
+  endCursor?: string | null;
+}
+
 /** Pure: is this Twenty person node suppressed? */
 export function isSuppressedPerson(node: {
   doNotContact?: unknown;
   outreachStatus?: unknown;
+  mailable?: unknown;
 }): boolean {
   if (node.doNotContact === true) return true;
+  if (node.mailable === false) return true;
   const status = typeof node.outreachStatus === "string" ? node.outreachStatus.toUpperCase() : "";
   return (SUPPRESSED_OUTREACH_STATUSES as readonly string[]).includes(status);
+}
+
+function addressesOf(emails: EmailsField | null | undefined): string[] {
+  if (!emails) return [];
+  const raw = [emails.primaryEmail, ...(emails.additionalEmails ?? [])];
+  return raw.map((value) => (value ? normalizeEmail(value) : "")).filter(Boolean);
+}
+
+async function graphql(
+  fetchImpl: typeof fetch,
+  base: string,
+  token: string,
+  query: string,
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; reason: string }> {
+  let res: Response;
+  try {
+    res = await fetchImpl(`${base}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query }),
+    });
+  } catch {
+    return { ok: false, reason: "suppression-source-unreachable" };
+  }
+  if (!res.ok) return { ok: false, reason: `suppression-source-http-${res.status}` };
+  let body: { data?: Record<string, unknown>; errors?: unknown[] };
+  try {
+    body = await res.json();
+  } catch {
+    return { ok: false, reason: "suppression-source-invalid-json" };
+  }
+  if (body.errors?.length || !body.data) return { ok: false, reason: "suppression-source-error" };
+  return { ok: true, data: body.data };
+}
+
+async function collectPages(
+  fetchImpl: typeof fetch,
+  base: string,
+  token: string,
+  queryFor: (after: string | null) => string,
+  read: (
+    data: Record<string, unknown>,
+  ) => { ok: true; emails: string[]; pageInfo?: PageInfo } | { ok: false; reason: string },
+): Promise<{ ok: true; emails: string[] } | { ok: false; reason: string }> {
+  const emails: string[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const result = await graphql(fetchImpl, base, token, queryFor(after));
+    if (!result.ok) return result;
+    const parsed = read(result.data);
+    if (!parsed.ok) return parsed;
+    emails.push(...parsed.emails);
+    const info = parsed.pageInfo;
+    if (!info?.hasNextPage) return { ok: true, emails };
+    if (!info.endCursor) return { ok: false, reason: "suppression-source-error" };
+    after = info.endCursor;
+  }
+  return { ok: false, reason: "suppression-source-too-large" };
+}
+
+function readSuppressedPeople(
+  data: Record<string, unknown>,
+): { ok: true; emails: string[]; pageInfo?: PageInfo } | { ok: false; reason: string } {
+  const people = data.people as
+    | { edges?: { node?: Parameters<typeof isSuppressedPerson>[0] & { emails?: EmailsField } }[]; pageInfo?: PageInfo }
+    | undefined;
+  if (!people) return { ok: false, reason: "suppression-source-error" };
+  const emails: string[] = [];
+  for (const edge of people.edges ?? []) {
+    if (!edge?.node || !isSuppressedPerson(edge.node)) continue;
+    emails.push(...addressesOf(edge.node.emails));
+  }
+  return { ok: true, emails, pageInfo: people.pageInfo };
+}
+
+function readJulyBulkNotes(
+  data: Record<string, unknown>,
+): { ok: true; emails: string[]; pageInfo?: PageInfo } | { ok: false; reason: string } {
+  const notes = data.notes as
+    | {
+        edges?: {
+          node?: {
+            noteTargets?: {
+              edges?: { node?: { targetPerson?: { emails?: EmailsField } | null } }[];
+            };
+          };
+        }[];
+        pageInfo?: PageInfo;
+      }
+    | undefined;
+  if (!notes) return { ok: false, reason: "suppression-source-error" };
+  const emails: string[] = [];
+  for (const edge of notes.edges ?? []) {
+    for (const target of edge?.node?.noteTargets?.edges ?? []) {
+      const addrs = addressesOf(target?.node?.targetPerson?.emails);
+      if (addrs.length === 0) return { ok: false, reason: "suppression-source-error" };
+      emails.push(...addrs);
+    }
+  }
+  return { ok: true, emails, pageInfo: notes.pageInfo };
 }
 
 export function createTwentySuppressionChecker(deps: TwentySuppressionDeps = {}): SuppressionChecker {
@@ -74,55 +212,13 @@ export function createTwentySuppressionChecker(deps: TwentySuppressionDeps = {})
     const wanted = [...new Set(emails.flatMap((e) => splitRecipients(e)))];
     if (wanted.length === 0) return { ok: true, blocked: [] };
 
-    const blocked = new Set<string>();
     const fetchImpl = deps.fetchImpl ?? fetch;
-    let after: string | null = null;
-    for (let page = 0; ; page++) {
-      if (page >= MAX_PAGES) return { ok: false, reason: "suppression-source-too-large" };
-      let res: Response;
-      try {
-        res = await fetchImpl(`${base}/graphql`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ query: suppressedPeopleQuery(after) }),
-        });
-      } catch {
-        return { ok: false, reason: "suppression-source-unreachable" };
-      }
-      if (!res.ok) return { ok: false, reason: `suppression-source-http-${res.status}` };
-      let body: {
-        data?: {
-          people?: {
-            edges?: { node: Record<string, unknown> }[];
-            pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
-          };
-        };
-        errors?: unknown[];
-      };
-      try {
-        body = await res.json();
-      } catch {
-        return { ok: false, reason: "suppression-source-invalid-json" };
-      }
-      if (body.errors?.length || !body.data?.people) {
-        return { ok: false, reason: "suppression-source-error" };
-      }
-      for (const edge of body.data.people.edges ?? []) {
-        if (!edge?.node) continue;
-        const node = edge.node as {
-          emails?: { primaryEmail?: string; additionalEmails?: string[] };
-          doNotContact?: unknown;
-          outreachStatus?: unknown;
-        };
-        if (!isSuppressedPerson(node)) continue;
-        const addrs = [node.emails?.primaryEmail, ...(node.emails?.additionalEmails ?? [])];
-        for (const a of addrs) if (a) blocked.add(normalizeEmail(a));
-      }
-      const info = body.data.people.pageInfo;
-      if (!info?.hasNextPage) break;
-      if (!info.endCursor) return { ok: false, reason: "suppression-source-error" };
-      after = info.endCursor;
-    }
+    const people = await collectPages(fetchImpl, base, token, suppressedPeopleQuery, readSuppressedPeople);
+    if (!people.ok) return people;
+    const july = await collectPages(fetchImpl, base, token, julyBulkNotesQuery, readJulyBulkNotes);
+    if (!july.ok) return july;
+
+    const blocked = new Set([...people.emails, ...july.emails]);
     return { ok: true, blocked: wanted.filter((e) => blocked.has(e)) };
   };
 }

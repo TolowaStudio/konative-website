@@ -1,6 +1,6 @@
 // K-11: fail-closed Twenty suppression check before Ghost signup confirmation.
-// Uses the same list and matching rules as outreach (K-09): doNotContact,
-// outreachStatus DNC / OPTED_OUT / BOUNCED, and additionalEmails.
+// Same source as outreach (K-09): doNotContact, outreachStatus DNC / OPTED_OUT /
+// BOUNCED / QUEUED, mailable=false, the July 2026 bulk note, and additionalEmails.
 
 import { assertNotSuppressed, createTwentySuppressionChecker } from "@/lib/outreach/suppression";
 

@@ -44,6 +44,7 @@ describe("sendInquiryAutoReply", () => {
               ],
               pageInfo: { hasNextPage: false },
             },
+            notes: { edges: [], pageInfo: { hasNextPage: false } },
           },
         }),
         { status: 200 },
