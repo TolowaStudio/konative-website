@@ -16,6 +16,7 @@
  *
  * Run: npx tsx scripts/tribal-outreach-send.ts --dry-run --segment A --limit 5
  * Send: ALLOW_TRIBAL_OUTREACH_LIVE=true npx tsx scripts/tribal-outreach-send.ts --live --segment A --limit 1
+ * Live sends call the shared Twenty suppression check and skip blocked addresses.
  *
  * FROM address: jjames@tolowa.net (Resend verified sender)
  * NOTE: Cloudflare Email Sending REST API returns 404 for /sending/domains —
@@ -25,6 +26,7 @@
 import { config } from 'dotenv'
 import path from 'path'
 import fs from 'fs'
+import { assertNotSuppressed } from '../src/lib/outreach/suppression'
 
 config({ path: path.join(__dirname, '../.env.local') })
 
@@ -387,6 +389,14 @@ async function main() {
     }
 
     try {
+      const cleared = await assertNotSuppressed(contact.email)
+      if (!cleared.ok) {
+        errors++
+        results.push({ email: contact.email, status: cleared.reason })
+        console.log(`  ✗ blocked ${contact.email}: ${cleared.reason}`)
+        continue
+      }
+
       const sendStatus = await sendResendEmail(contact, email)
 
       sent++

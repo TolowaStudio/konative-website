@@ -118,10 +118,8 @@ person against:
 3. Ghost: members who unsubscribed.
 4. Any earlier reply asking not to be contacted.
 
-**needs:jeramey:** confirm sources 1–4. `web/src/lib/outreach/suppression.ts` (TS-4376) reads Twenty `doNotContact` and
-`outreachStatus` DNC/OPTED_OUT/BOUNCED and is called by `sendOutreachEmail`, so
-every send path is checked; it fails closed. Mailgun and Ghost exports must be
-marked in Twenty first.
+**needs:jeramey:** confirm sources 1–4. `web/src/lib/outreach/suppression.ts` reads Twenty `doNotContact` and
+`outreachStatus` DNC/OPTED_OUT/BOUNCED and fails closed. K-10 (`sendInquiryAutoReply`), K-11 (newsletter confirmation), and K-12 (campaign dispatch) call that check. Mailgun, Ghost, and TOL-3553 rows are marked in Twenty with `scripts/konative-twenty-suppression-sync.mjs` (`docs/operations/twenty-suppression-source.md`); July 2026 bulk recipients use mark `DNC` and source `tol-3553`. Send flags stay off until Jeramey turns a channel on.
 
 ## 4. Eligibility — PASS
 

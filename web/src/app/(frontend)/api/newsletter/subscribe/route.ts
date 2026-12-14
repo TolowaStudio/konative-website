@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
   if (base) {
     after(async () => {
       try {
-        // G5: never email a do-not-contact (or unverifiable) address.
+        // K-11 / G5: shared Twenty suppression check before any Ghost confirmation.
         const sup = await checkTwentySuppression(email);
         if (sup.suppressed) {
           console.warn(`[newsletter] confirmation not sent (${sup.reason})`);

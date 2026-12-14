@@ -89,6 +89,7 @@ describe("campaign batch lifecycle + send gate", () => {
     const dispatch = await dispatchCanaryBatchMailgun({
       batch,
       to: "test@example.com",
+      env: { KONATIVE_CAMPAIGN_SEND_ENABLED: "true" } as unknown as NodeJS.ProcessEnv,
       gate: {
         getMode: () => "shadow",
         resolveApiKey: () => "key",
@@ -132,6 +133,7 @@ describe("campaign batch lifecycle + send gate", () => {
       const dispatch = await dispatchCanaryBatchMailgun({
         batch,
         to: "dnc@example.com",
+        env: { KONATIVE_CAMPAIGN_SEND_ENABLED: "true" } as unknown as NodeJS.ProcessEnv,
         gate: { getMode: () => "off" },
       });
       expect(dispatch.ok).toBe(false);
@@ -141,5 +143,28 @@ describe("campaign batch lifecycle + send gate", () => {
       vi.unstubAllGlobals();
       for (const k of ["MAILGUN_API_KEY", "MAILGUN_DOMAIN", "TWENTY_API_URL", "TWENTY_API_TOKEN"]) delete process.env[k];
     }
+  });
+
+  it("K-12 stays off when KONATIVE_CAMPAIGN_SEND_ENABLED is unset", async () => {
+    const mailgun = await import("@/lib/outreach/mailgun");
+    const sendSpy = vi.spyOn(mailgun, "sendOutreachEmail").mockResolvedValue({ ok: true, id: "x" });
+    const batch = {
+      run_id: "r",
+      status: "canary" as const,
+      audience: "tbcp-segment-a",
+      suppression_checked: true,
+      touch,
+      canary_recipient_count: 1,
+      receipts: [],
+    };
+    const dispatch = await dispatchCanaryBatchMailgun({
+      batch,
+      to: "person@example.com",
+      env: {} as NodeJS.ProcessEnv,
+      gate: { getMode: () => "off" },
+    });
+    expect(dispatch).toMatchObject({ ok: false, reason: "disabled" });
+    expect(sendSpy).not.toHaveBeenCalled();
+    sendSpy.mockRestore();
   });
 });

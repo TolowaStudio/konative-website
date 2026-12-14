@@ -6,8 +6,8 @@
  * (TOL-3553) are marked in Twenty with the same fields, so there is no second list.
  *
  * FAIL-CLOSED: if Twenty is not configured or unreachable, nobody is cleared.
- * `sendOutreachEmail` calls `assertNotSuppressed`; K-10/K-11/K-12 send through it.
- * Read-only: this module never writes to Twenty.
+ * `sendOutreachEmail` calls `assertNotSuppressed`. K-10, K-11, and K-12 call that
+ * same check (`sendPaths.ts`). This module never writes to Twenty.
  */
 
 export const SUPPRESSED_OUTREACH_STATUSES = ["DNC", "OPTED_OUT", "BOUNCED"] as const;

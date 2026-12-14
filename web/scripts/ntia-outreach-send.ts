@@ -46,6 +46,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createCanaryBatch, transitionCanaryToSending } from "../src/lib/outreach/campaign/batchLifecycle";
 import { sendOutreachEmail } from "../src/lib/outreach/mailgun";
+import { isCampaignSendEnabled } from "../src/lib/outreach/sendPaths";
 import { renderNtiaRound3Email, type TbcpAwardRow } from "../src/lib/outreach/ntiaTemplate";
 import { resolveOutreachScriptSendGateMode } from "../src/lib/jev/sendGateMode";
 
@@ -78,6 +79,13 @@ const UNTOUCHED_STATUSES = ["not_started", "new"];
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+
+  if (!args.dryRun && !isCampaignSendEnabled()) {
+    console.error(
+      "KONATIVE_CAMPAIGN_SEND_ENABLED is not true. K-12 campaign sends stay off.",
+    );
+    process.exit(1);
+  }
 
   const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const SERVICE_KEY =
