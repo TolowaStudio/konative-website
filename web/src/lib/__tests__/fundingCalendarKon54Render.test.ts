@@ -85,3 +85,36 @@ describe("calendar constant matches the in-repo approved content (KON-54)", () =
     }
   });
 });
+
+describe("required programs and sitemap (KON-54)", () => {
+  const REQUIRED = [
+    "TBCP Round 3",
+    "NEGP",
+    "Digital Equity",
+    "E-Rate FY2027",
+    "BEAD",
+    "Indian Energy",
+    "ReConnect",
+    "Community Connect",
+  ];
+
+  it("lists each of the 8 required programs by name", () => {
+    const names = TRIBAL_FUNDING_CALENDAR_2027.map((p) => p.name);
+    for (const req of REQUIRED) {
+      expect(names.some((n) => n.includes(req)), `missing ${req}`).toBe(true);
+    }
+  });
+
+  it("emits /tribal/funding-calendar in the sitemap", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-test-key");
+    vi.stubEnv("NEXT_PUBLIC_SANITY_PROJECT_ID", "testproj");
+    vi.stubEnv("NEXT_PUBLIC_SANITY_DATASET", "production");
+    const { default: sitemap } = await import("@/app/sitemap");
+    const urls = (await sitemap()).map((e) => e.url);
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    expect(urls).toContain("https://konative.com/tribal/funding-calendar");
+  });
+});
