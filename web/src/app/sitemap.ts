@@ -72,7 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/tribal`, pageFile: 'src/app/(frontend)/tribal/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE}/ntia`, pageFile: 'src/app/(frontend)/ntia/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE}/tribal/funding-navigator`, pageFile: 'src/app/(frontend)/tribal/funding-navigator/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE}/tribal/funding-calendar`, pageFile: 'src/app/(frontend)/tribal/funding-calendar/page.tsx', changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${BASE}/tribal/funding-calendar`, pageFile: 'src/app/(frontend)/tribal/funding-calendar/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE}/tribal/sovereignty`, pageFile: 'src/app/(frontend)/tribal/sovereignty/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/tribal/carrier-check`, pageFile: 'src/app/(frontend)/tribal/carrier-check/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/tools/lateral-estimator`, pageFile: 'src/app/(frontend)/tools/lateral-estimator/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
