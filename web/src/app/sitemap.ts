@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { MARKETS } from './(frontend)/markets/[state]/page'
-import { lastModifiedFromPage } from '@/lib/seo/sitemapLastModified'
+import { lastModifiedForSitemapPage } from '@/lib/seo/sitemapPageLastModified'
 
 // Sitemap regenerates hourly so newly-published Ghost posts (Konative Dispatch
 // issues and blog posts) appear without a redeploy. See STRATEGY.md B1.
@@ -24,7 +24,7 @@ type StaticRouteDef = {
 function staticEntry(def: StaticRouteDef): MetadataRoute.Sitemap[number] {
   return {
     url: def.url,
-    lastModified: lastModifiedFromPage(def.pageFile),
+    lastModified: lastModifiedForSitemapPage(def.pageFile),
     changeFrequency: def.changeFrequency,
     priority: def.priority,
   }
@@ -58,7 +58,7 @@ async function fetchGhostPosts(): Promise<GhostPostSitemapItem[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const ghostFallback = lastModifiedFromPage('src/app/(frontend)/dispatch/page.tsx')
+  const ghostFallback = lastModifiedForSitemapPage('src/app/(frontend)/dispatch/page.tsx')
 
   // --- static, high-priority pages (connectivity-first) ----------------------
   // Canonical pages only — redirected routes (e.g., /powered-land, /land/*, /capacity/*,
@@ -101,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = staticRouteDefs.map(staticEntry)
 
   // --- per-state market pages ----------------------------------------------
-  const marketPageMtime = lastModifiedFromPage('src/app/(frontend)/markets/[state]/page.tsx')
+  const marketPageMtime = lastModifiedForSitemapPage('src/app/(frontend)/markets/[state]/page.tsx')
   const marketRoutes: MetadataRoute.Sitemap = Object.keys(MARKETS).map(slug => ({
     url: `${BASE}/markets/${slug}`,
     lastModified: marketPageMtime,
