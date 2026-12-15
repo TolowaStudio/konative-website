@@ -6,6 +6,9 @@ import {
   SupabaseFallbackDisabledError,
 } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
+import { parseAwardAmountUsd } from "@/lib/data/tbcpAwardAmount";
+
+export { formatUsdCompact, parseAwardAmountUsd, sumAwardAmountsUsd } from "@/lib/data/tbcpAwardAmount";
 
 /**
  * Server-side reader for the `tbcp_awards` table (D1 primary, Supabase fallback).
@@ -57,12 +60,6 @@ function roundBucket(raw: string | null): "1" | "2" | null {
   return null;
 }
 
-function toNumber(v: number | string | null): number {
-  if (v == null) return 0;
-  const n = typeof v === "number" ? v : parseFloat(v);
-  return Number.isFinite(n) ? n : 0;
-}
-
 /**
  * Aggregate the tbcp_awards table. Cached at the Next.js data-fetch layer via
  * the `revalidate` export on consuming components (public aggregate data).
@@ -112,7 +109,7 @@ export async function getTbcpSummary(
     };
 
     for (const row of rows) {
-      const amount = toNumber(row.award_amount_usd);
+      const amount = parseAwardAmountUsd(row.award_amount_usd);
       totalUsd += amount;
 
       const state = (row.state || "").trim();
@@ -162,16 +159,3 @@ export async function getTbcpSummary(
   }
 }
 
-/** Format a USD figure as a compact, human display string ("$2.14B", "$41.2M"). */
-export function formatUsdCompact(usd: number): string {
-  if (usd >= 1_000_000_000) {
-    return `$${(usd / 1_000_000_000).toFixed(2)}B`;
-  }
-  if (usd >= 1_000_000) {
-    return `$${(usd / 1_000_000).toFixed(1)}M`;
-  }
-  if (usd >= 1_000) {
-    return `$${Math.round(usd / 1_000)}K`;
-  }
-  return `$${Math.round(usd)}`;
-}
