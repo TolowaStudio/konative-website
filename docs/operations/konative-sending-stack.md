@@ -52,6 +52,24 @@ Phase secrets, PG backup on fleet or migrated DB).
    `Authentication-Results` shows DMARC pass for `@gokonative.com`.
 4. Decommission Railway `tolowa-n8n/listmonk` after 48h successful fleet operation.
 
+## Tribal broadband segment (KON-56)
+
+Prime Twenty segment: **228** companies with `tribalCategory = BROADBAND`, **925** people with
+primary email, **207** companies with at least one linked person (exclude the **21** with none).
+Load target: Listmonk list **#3** `Konative — Tribal Broadband (Twenty segment)` on
+`https://listmonk.tolowastudio.com` (Phase `listmonk-api-user`; ignore stale Railway `base_url`).
+
+```bash
+python3 scripts/twenty/konative_campaign_check.py
+node scripts/konative-tribal-broadband-segment-loader.mjs check
+node scripts/konative-tribal-broadband-segment-loader.mjs load \
+  --output-dir /absolute/private/kon-56-out \
+  --run-neverbounce --apply   # after send gate; writes tier report + idempotent import
+```
+
+Twenty token: Phase `motion-twenty-crm-api-token` via `motion-secret` (not `gcloud` GSM).
+Suppression: shared KON-47 check before import. Tier **C** rows never enter the manifest.
+
 ## Segment load (this repo)
 
 Export allowed subscribers outside the repo (never commit PII). Manifest shape:

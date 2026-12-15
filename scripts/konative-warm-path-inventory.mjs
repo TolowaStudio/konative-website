@@ -25,6 +25,7 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { isTribalScope } from './konative-crm-campaign-audit.mjs';
+import { resolveTwentyToken as resolvePhaseTwentyToken } from './twenty-phase-token.mjs';
 
 export const TOOL_VERSION = 'konative-warm-path-inventory-v0.1.0';
 export const NOTE_MARKER = '[konative-warm-path]';
@@ -333,26 +334,12 @@ async function readPeople({ baseUrl, token }) {
   return { people, relations };
 }
 
-const SECRET_NAME = /^[A-Za-z0-9_-]{1,255}$/;
-export const GSM_PROJECT = 'tolowa-studio';
-
 /**
  * Resolve the Twenty token. TWENTY_API_TOKEN wins when a human supplied it.
- * With --token-secret <name> the token is read from Secret Manager INSIDE this
- * process (same pattern as linear-ro, TOL-2027): it stays in memory, is never
- * printed, exported or written, and no error message includes it. This is what
- * lets an unattended lane run the read-only inventory without exporting a secret.
+ * Otherwise Phase secret via motion-secret (see twenty-phase-token.mjs).
  */
 export function resolveToken(args, env = process.env, spawn = spawnSync) {
-  const fromEnv = norm(env.TWENTY_API_TOKEN);
-  if (fromEnv) return fromEnv;
-  if (!args.tokenSecret) throw new Error('TWENTY_API_TOKEN is required (or pass --token-secret <Secret Manager name>)');
-  if (!SECRET_NAME.test(args.tokenSecret)) throw new Error('--token-secret must be a plain Secret Manager secret name');
-  const r = spawn('gcloud', ['secrets', 'versions', 'access', 'latest', `--secret=${args.tokenSecret}`, `--project=${GSM_PROJECT}`],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 });
-  const token = norm(r?.stdout);
-  if (r?.status !== 0 || !token) throw new Error(`Could not read secret ${args.tokenSecret} from Secret Manager (exit ${r?.status ?? 'none'}); no value printed`);
-  return token;
+  return resolvePhaseTwentyToken(args, env, spawn);
 }
 
 export function parseArgs(argv) {

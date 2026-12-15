@@ -145,8 +145,9 @@ export function listSlugIndex(payload) {
   /** @type {Map<string, number>} */
   const map = new Map();
   for (const row of results) {
-    const slug = row.slug ?? row.name;
-    if (slug && row.id) map.set(String(slug), row.id);
+    if (row.slug && row.id) map.set(String(row.slug), row.id);
+    if (row.name && row.id) map.set(String(row.name), row.id);
+    if (row.id) map.set(`id:${row.id}`, row.id);
   }
   return map;
 }
@@ -253,6 +254,17 @@ export async function upsertSubscribers(opts) {
 /**
  * @param {{ manifestPath: string, apply: boolean, env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch }} opts
  */
+export function resolveListId(slugToId, listSlug, fallbackListId) {
+  const direct = slugToId.get(listSlug);
+  if (direct) return direct;
+  if (fallbackListId != null) {
+    const byId = slugToId.get(`id:${fallbackListId}`);
+    if (byId) return byId;
+    return Number(fallbackListId);
+  }
+  return null;
+}
+
 export async function runSync(opts) {
   const env = opts.env ?? process.env;
   const batchSize = opts.batchSize ?? 50;
@@ -268,14 +280,14 @@ export async function runSync(opts) {
   const authHeader = basicAuthHeader(user, password);
   const fetchImpl = opts.fetchImpl ?? fetch;
 
-  const listsRes = await apiJson(baseUrl, authHeader, '/api/lists', { method: 'GET' }, fetchImpl);
+  const listsRes = await apiJson(baseUrl, authHeader, '/api/lists?per_page=100', { method: 'GET' }, fetchImpl);
   if (!listsRes.ok) throw new Error(`lists fetch failed (${listsRes.status})`);
   const slugToId = listSlugIndex(listsRes.json);
 
   const dryRun = !opts.apply;
   const resolvedLists = [];
   for (const [listSlug, subs] of grouped) {
-    const listId = slugToId.get(listSlug);
+    const listId = resolveListId(slugToId, listSlug, opts.listSlugFallbackId);
     if (!listId) throw new Error(`list slug not found in Listmonk: ${listSlug}`);
     resolvedLists.push({ listId, subs });
   }

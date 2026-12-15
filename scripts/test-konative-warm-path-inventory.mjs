@@ -11,7 +11,6 @@ import {
   buildInventory,
   buildPeopleQuery,
   classifyPerson,
-  GSM_PROJECT,
   noteBody,
   nodeToPerson,
   parseArgs,
@@ -133,27 +132,35 @@ test('private artifacts may not be written inside the repo', () => {
   assert.equal(assertOutputOutsideRepo('/elsewhere/out', '/repo'), '/elsewhere/out');
 });
 
-test('--token-secret reads the token in-process from Secret Manager, never via env or stdout', () => {
+test('--token-secret reads the token in-process from Phase, never via env or stdout', () => {
   const calls = [];
-  const spawn = (cmd, argv, opts) => { calls.push({ cmd, argv, opts }); return { status: 0, stdout: 'fake-token-value\n' }; };
+  const spawn = (cmd, argv, opts) => {
+    calls.push({ cmd, argv, opts });
+    return { status: 0, stdout: 'fake-token-value\n' };
+  };
   const args = parseArgs(['--output-dir', '/out', '--token-secret', 'motion-twenty-crm-api-token']);
   assert.equal(resolveToken(args, {}, spawn), 'fake-token-value');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].cmd, 'gcloud');
-  assert.ok(calls[0].argv.includes('--secret=motion-twenty-crm-api-token'));
-  assert.ok(calls[0].argv.includes(`--project=${GSM_PROJECT}`));
-  assert.deepEqual(calls[0].opts.stdio, ['ignore', 'pipe', 'ignore'], 'child stderr is dropped, stdout is captured, nothing inherits the terminal');
+  assert.equal(calls[0].cmd, 'motion-secret');
+  assert.ok(calls[0].argv.includes('motion-twenty-crm-api-token'));
+  assert.deepEqual(calls[0].opts.stdio, ['ignore', 'pipe', 'pipe'], 'stdout is captured; secrets never hit the terminal');
 });
 
 test('token resolution: env wins, no source is an error, a failed read never leaks a value', () => {
-  const never = () => { throw new Error('gcloud must not be called'); };
+  const never = () => { throw new Error('motion-secret must not be called'); };
   assert.equal(resolveToken({ tokenSecret: 'x' }, { TWENTY_API_TOKEN: ' from-env ' }, never), 'from-env');
-  assert.throws(() => resolveToken({}, {}, never), /TWENTY_API_TOKEN is required/);
-  assert.throws(() => resolveToken({ tokenSecret: 'a b; rm -rf' }, {}, never), /plain Secret Manager secret name/);
-  const failing = () => ({ status: 1, stdout: 'partial-secret-leak' });
-  assert.throws(() => resolveToken({ tokenSecret: 'motion-twenty-crm-api-token' }, {}, failing),
-    (e) => /Could not read secret/.test(e.message) && !e.message.includes('partial-secret-leak'));
-  assert.throws(() => resolveToken({ tokenSecret: 'motion-twenty-crm-api-token' }, {}, () => ({ status: 0, stdout: '  \n' })), /Could not read secret/);
+  const failingDefault = () => ({ status: 1, stdout: '' });
+  assert.throws(() => resolveToken({}, {}, failingDefault), /Could not read Twenty token/);
+  assert.throws(() => resolveToken({ tokenSecret: 'a b; rm -rf' }, {}, never), /plain secret name/);
+  const calls = [];
+  const spawn = (cmd, argv) => {
+    calls.push(argv[1]);
+    return { status: 1, stdout: 'partial-secret-leak' };
+  };
+  assert.throws(() => resolveToken({ tokenSecret: 'motion-twenty-crm-api-token' }, {}, spawn),
+    (e) => /Could not read Twenty token/.test(e.message) && !e.message.includes('partial-secret-leak'));
+  assert.equal(calls.length, 1);
+  assert.throws(() => resolveToken({ tokenSecret: 'motion-twenty-crm-api-token' }, {}, () => ({ status: 0, stdout: '  \n' })), /Could not read Twenty token/);
 });
 
 const tribalPerson = (i, over = {}) => person(String(i), {

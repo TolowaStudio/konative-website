@@ -46,3 +46,4 @@ jobs:
           node --test scripts/test-gokonative-email-auth-check.mjs
           node --test scripts/test-gokonative-ses-sending-config.mjs
           node --test scripts/test-listmonk-segment-sync.mjs
+          node --test scripts/test-konative-tribal-broadband-segment-loader.mjs

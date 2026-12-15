@@ -167,7 +167,7 @@ test('runSync dry-run fetches lists but does not import', async () => {
     assert.equal(res.totalRows, 1);
     assert.deepEqual(res.lists, ['seg-a']);
     assert.equal(calls.length, 1);
-    assert.match(calls[0].url, /\/api\/lists$/);
+    assert.match(calls[0].url, /\/api\/lists\?per_page=100$/);
   });
 });
 
@@ -185,7 +185,7 @@ test('runSync --apply resolves all slugs and imports', async () => {
         env: { LISTMONK_URL: 'https://listmonk.test', LISTMONK_USER: 'u', LISTMONK_PASSWORD: 'p' },
         fetchImpl: async (url, init) => {
           calls.push({ url, method: init.method });
-          if (url.endsWith('/api/lists')) {
+          if (url.includes('/api/lists')) {
             return {
               status: 200,
               json: async () => ({
