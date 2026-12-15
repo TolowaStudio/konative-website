@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createElement } from "react";
 // @ts-ignore -- @types/react-dom is not installed in this repo
 import { renderToStaticMarkup } from "react-dom/server";
@@ -58,5 +60,28 @@ describe("submitKitFundingCalendarSignup (KON-54)", () => {
   it("reports error on a readable non-2xx response", async () => {
     const f = vi.fn().mockResolvedValue({ type: "basic", ok: false, status: 422 });
     expect(await submitKitFundingCalendarSignup("a@b.org", f as unknown as typeof fetch)).toBe("error");
+  });
+});
+
+describe("calendar constant matches the in-repo approved content (KON-54)", () => {
+  const md = readFileSync(resolve(process.cwd(), "content/funding-calendar-2027.md"), "utf8");
+  const strip = (s: string) => s.replace(/[*_`]/g, "");
+  const mdText = strip(md);
+
+  it("every program name appears in web/content/funding-calendar-2027.md", () => {
+    for (const p of TRIBAL_FUNDING_CALENDAR_2027) {
+      expect(mdText.toLowerCase()).toContain(p.name.toLowerCase());
+    }
+  });
+
+  it("every dated key line shares its date text with the markdown", () => {
+    const dateRe = /(?:~)?(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d/g;
+    for (const p of TRIBAL_FUNDING_CALENDAR_2027) {
+      for (const line of p.keyDates) {
+        for (const d of line.match(dateRe) ?? []) {
+          expect(mdText).toContain(d.replace("~", ""));
+        }
+      }
+    }
   });
 });
