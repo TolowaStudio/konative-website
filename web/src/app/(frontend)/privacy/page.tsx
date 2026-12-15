@@ -55,7 +55,8 @@ const SECTIONS: Section[] = [
     title: "Who processes it for us",
     paragraphs: ["These service providers handle personal information on our behalf:"],
     items: [
-      ["Ghost", "Newsletter subscriber list, delivery and unsubscribe (our Ghost site is hosted on Railway)."],
+      ["Kit", "The Konative Briefing — newsletter subscriber list, delivery, and unsubscribe."],
+      ["Ghost", "Blog and archived briefing posts on our Ghost site (hosted on Railway); not used for new newsletter signups."],
       ["Resend", "Delivery of form notifications and confirmation email."],
       ["Mailgun", "Delivery of newsletter and other email, and records of bounces and unsubscribes."],
       ["Twenty", "Our customer relationship system (CRM), including do-not-contact markers (hosted on Railway)."],

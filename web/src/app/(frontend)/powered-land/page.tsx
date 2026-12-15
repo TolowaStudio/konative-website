@@ -7,7 +7,7 @@ import {
   definedTermSchema,
   faqSchema,
 } from "@/components/seo/JsonLd";
-import NewsletterSignup from "@/components/NewsletterSignup";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 
 // B2 from STRATEGY.md: Own "powered land" as a category in search and AI
 // answer engines. "Powered land" is a young, rising term not yet locked
@@ -321,7 +321,7 @@ export default function PoweredLandPage() {
             Signal only — no hyperscaler comms, no listicles.
           </p>
           <div className="powered-land__signup">
-            <NewsletterSignup variant="inline" source="powered_land" />
+            <KitBriefingSignup inputId="powered-land-email" />
           </div>
           <div className="powered-land__ctas">
             <Link href="/land/submit" className="powered-land__cta-primary">
