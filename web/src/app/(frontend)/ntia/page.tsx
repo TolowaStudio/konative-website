@@ -412,7 +412,7 @@ export default async function NtiaPage() {
           </div>
         </PitchSection>
 
-        {/* TBCP Round 1–2 intelligence — real data from Supabase */}
+        {/* TBCP Round 1–2 intelligence — real data from the intel database */}
         <TbcpIntelligence summary={tbcpSummary} background="#fff" />
 
         {/* Timeline */}

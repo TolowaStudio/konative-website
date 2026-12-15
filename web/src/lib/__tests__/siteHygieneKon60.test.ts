@@ -50,8 +50,6 @@ describe("KON-60 site hygiene batch", () => {
   });
 
   it("sitemap() emits /ntia and /tribal/funding-calendar with non-fallback lastModified", async () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL ??= "https://test.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= "test-anon-key";
     process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ??= "test-project";
     process.env.NEXT_PUBLIC_SANITY_DATASET ??= "production";
     const { default: sitemap } = await import("@/app/sitemap");

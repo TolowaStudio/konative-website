@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { resolvePgSslFromConnectionString } from "../postgres";
 
 describe("resolvePgSslFromConnectionString", () => {
-  it("enables relaxed TLS for sslmode=require (Supabase pooler)", () => {
+  it("enables relaxed TLS for sslmode=require (managed pooler)", () => {
     expect(
       resolvePgSslFromConnectionString(
-        "postgres://user:secret@aws-1-us-west-1.pooler.supabase.com:6543/postgres?sslmode=require",
+        "postgres://user:secret@pooler.example.com:6543/postgres?sslmode=require",
       ),
     ).toEqual({ rejectUnauthorized: false });
   });

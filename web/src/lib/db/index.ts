@@ -1,6 +1,5 @@
 /**
- * Konative data access — Cloudflare D1 first, Supabase fallback during migration.
- * Target: D1-only; remove Supabase once migration verified (2026-07-09 decision).
+ * Konative intelligence data access — D1 on Workers, Postgres on Cloud Run (DATABASE_URI).
  */
 export {
   CloudflareBindingUnavailableError,
@@ -9,19 +8,6 @@ export {
   getD1,
   rethrowD1OperationFailure,
 } from "./client";
-export {
-  readWithSupabaseFallback,
-  noteSupabaseFallback,
-  logSupabaseFallbackError,
-  isSupabaseFallbackDisabled,
-  SupabaseFallbackDisabledError,
-} from "./supabaseFallback";
-export {
-  isD1TbcpReady,
-  isD1QueueReady,
-  isD1SponsorshipReady,
-  resetD1ReadyCache,
-} from "./isPopulated";
 export {
   queryTbcpAwards,
   queryTbcpAwardsList,
@@ -32,6 +18,7 @@ export {
 export {
   queryActiveSponsorshipPlacement,
   querySponsorshipPlacements,
+  incrementSponsorshipCounter,
   type SponsorshipPlacementRow,
   type SponsorshipAnalyticsFilters,
 } from "./queries/sponsorship";
@@ -56,3 +43,22 @@ export {
   countGenerationPipeline,
   type GenerationPipelineMapRow,
 } from "./queries/generation-pipeline";
+export {
+  queryDcProjectsList,
+  queryDcFacilityWithScores,
+  queryDcFacilitiesByState,
+  type DcProjectListRow,
+  type DcFacilityDetailRow,
+  type DcAvailabilityScoreRow,
+} from "./queries/dc-projects";
+export {
+  queryNetworkFacilitiesByState,
+  queryGenerationPipelineByState,
+} from "./queries/market-intel";
+export {
+  queryInvestmentDeals,
+  mapDealForApi,
+  type InvestmentDealRow,
+} from "./queries/investment-deals";
+export { queryFeedSources, type FeedSourceDashboardRow } from "./queries/feed-sources";
+export { countIndexedWaterSites } from "./queries/data-sources";

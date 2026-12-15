@@ -1,17 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { queryDcFacilityWithScores } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-
 type FacilityRow = {
-  id: number
+  id: string
   name: string
   operator: string | null
   city: string | null
@@ -39,21 +34,15 @@ type ScoreRow = {
   lng: number
 }
 
-async function getFacility(id: number): Promise<{ facility: FacilityRow; scores: ScoreRow } | null> {
-  const [facRes, scoreRes] = await Promise.all([
-    supabase.from('dc_facilities').select('*').eq('id', id).single(),
-    supabase.from('dc_availability_scores').select('availability_score,power_score,water_score,fiber_score,land_score,permitting_score,momentum_score,lat,lng').eq('id', id).single(),
-  ])
-  if (facRes.error || !facRes.data) return null
-  return {
-    facility: facRes.data as FacilityRow,
-    scores: (scoreRes.data ?? { availability_score: 0, power_score: 0, water_score: 0, fiber_score: 0, land_score: 10, permitting_score: 8, momentum_score: 8, lat: 0, lng: 0 }) as ScoreRow,
-  }
+async function getFacility(id: string): Promise<{ facility: FacilityRow; scores: ScoreRow } | null> {
+  const result = await queryDcFacilityWithScores(id)
+  if (!result) return null
+  return { facility: result.facility as FacilityRow, scores: result.scores as ScoreRow }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
-  const result = await getFacility(Number(id))
+  const result = await getFacility(id)
   if (!result) return { title: 'Facility Not Found | Konative' }
   const { facility } = result
   return {
@@ -95,10 +84,9 @@ function ScoreBar({ label, value, max, color }: { label: string; value: number; 
 
 export default async function FacilityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numId = Number(id)
-  if (isNaN(numId)) return notFound()
+  if (!id?.trim()) return notFound()
 
-  const result = await getFacility(numId)
+  const result = await getFacility(id)
   if (!result) return notFound()
 
   const { facility: f, scores: s } = result
