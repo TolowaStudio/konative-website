@@ -5,6 +5,7 @@ import {
   KIT_FUNDING_CALENDAR_FORM_ACTION,
   KIT_FUNDING_CALENDAR_FORM_ID,
 } from "@/content/tribalFundingCalendar2027";
+import { submitKitFundingCalendarSignup } from "@/lib/kit/fundingCalendarSubscribe";
 
 const BODY = "Inter, sans-serif";
 const RED = "#C8001F";
@@ -52,21 +53,11 @@ export default function KitFundingCalendarSignup() {
     e.preventDefault();
     if (!email.trim()) return;
     setStatus("submitting");
-    try {
-      const body = new URLSearchParams({ email_address: email.trim() });
-      const res = await fetch(KIT_FUNDING_CALENDAR_FORM_ACTION, {
-        method: "POST",
-        mode: "no-cors",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body,
-      });
-      // no-cors yields opaque response; Kit returns 302 on success — treat submit as done.
-      void res;
+    const result = await submitKitFundingCalendarSignup(email);
+    if (result === "success") {
       setStatus("done");
       setEmail("");
-    } catch {
+    } else {
       setStatus("error");
     }
   }
