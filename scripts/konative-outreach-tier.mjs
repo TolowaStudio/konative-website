@@ -47,8 +47,11 @@ export function classifyOutreachTier(row) {
   if (!hasTitle) {
     return { tier: 'B', flags: [...flags, 'no_title'], reason: 'no_title' };
   }
-  if (hasName && hasTitle && (vr === 'valid' || vr === '')) {
+  if (hasName && hasTitle && vr === 'valid') {
     return { tier: 'A', flags, reason: 'valid_named_titled' };
+  }
+  if (hasName && hasTitle && !vr) {
+    return { tier: 'B', flags: [...flags, 'unverified'], reason: 'unverified' };
   }
   if (vr === 'valid') return { tier: hasName ? 'A' : 'B', flags, reason: hasName ? 'valid_named' : 'valid_no_name' };
   return { tier: 'B', flags, reason: 'default_b' };

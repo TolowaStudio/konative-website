@@ -3,7 +3,7 @@
  */
 
 export const SUPPRESSED_OUTREACH_STATUSES = ['OPTED_OUT', 'QUEUED', 'DNC', 'BOUNCED'];
-export const TWENTY_SUPPRESSION_STATUS_FILTER = ['OPTED_OUT', 'QUEUED'];
+export const TWENTY_SUPPRESSION_STATUS_FILTER = ['OPTED_OUT', 'QUEUED', 'DNC', 'BOUNCED'];
 export const JULY_2026_BULK_NOTE_TITLE = 'konative-suppression:july-2026-bulk';
 const MAX_PAGES = 100;
 

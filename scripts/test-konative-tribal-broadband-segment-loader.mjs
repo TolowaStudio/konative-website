@@ -21,7 +21,10 @@ import {
   summarizeSegment,
   toListmonkManifest,
 } from './konative-tribal-broadband-segment-loader.mjs';
-import { fetchSuppressedEmailSet } from './twenty-suppression.mjs';
+import {
+  fetchSuppressedEmailSet,
+  TWENTY_SUPPRESSION_STATUS_FILTER,
+} from './twenty-suppression.mjs';
 
 test('summarizeSegment matches prime segment shape', () => {
   const people = Array.from({ length: 925 }, (_, i) => ({
@@ -70,10 +73,22 @@ test('filterSuppressedRows removes Twenty-suppressed addresses', () => {
 
 test('assignTiers marks webmail and duplicates as Tier C', () => {
   const tiered = assignTiers([
-    { email: 'lead@tribal-nation.gov', name: 'Ada Lovelace', jobTitle: 'Broadband Director', companyId: 'c1' },
+    {
+      email: 'lead@tribal-nation.gov',
+      name: 'Ada Lovelace',
+      jobTitle: 'Broadband Director',
+      companyId: 'c1',
+      verificationResult: 'valid',
+    },
     { email: 'ada@gmail.com', name: 'Ada Lovelace', jobTitle: 'Director', companyId: 'c1' },
     { email: 'info@tribal-nation.gov', name: 'Office', jobTitle: 'IT', companyId: 'c2' },
-    { email: 'dup@tribal-nation.gov', name: 'One', jobTitle: 'IT', companyId: 'c3' },
+    {
+      email: 'dup@tribal-nation.gov',
+      name: 'One',
+      jobTitle: 'IT',
+      companyId: 'c3',
+      verificationResult: 'valid',
+    },
     { email: 'dup@tribal-nation.gov', name: 'Two', jobTitle: 'IT', companyId: 'c4' },
   ]);
   const byEmail = Object.fromEntries(tiered.map((r) => [r.email, r.tier]));
@@ -84,6 +99,26 @@ test('assignTiers marks webmail and duplicates as Tier C', () => {
   assert.equal(dups.length, 2);
   assert.equal(dups[0].tier, 'A');
   assert.equal(dups[1].tier, 'C');
+});
+
+test('classifyOutreachTier: verified valid + named + titled is Tier A', () => {
+  const r = classifyOutreachTier({
+    email: 'director@tribe.gov',
+    name: 'Pat Smith',
+    jobTitle: 'Director',
+    verificationResult: 'valid',
+  });
+  assert.equal(r.tier, 'A');
+});
+
+test('classifyOutreachTier: unverified named + titled is Tier B not A', () => {
+  const r = classifyOutreachTier({
+    email: 'director@tribe.gov',
+    name: 'Pat Smith',
+    jobTitle: 'Director',
+  });
+  assert.equal(r.tier, 'B');
+  assert.equal(r.reason, 'unverified');
 });
 
 test('toListmonkManifest excludes Tier C and carries tier attribs', () => {
@@ -209,6 +244,72 @@ test('fetchSuppressedEmailSet returns normalized email set from GraphQL pages', 
     fetchImpl,
   });
   assert.equal(set.has('blocked@example.com'), true);
+});
+
+test('fetchSuppressedEmailSet includes BOUNCED and DNC outreachStatus', async () => {
+  const fetchImpl = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const q = body.query;
+    if (q.includes('doNotContact')) {
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            people: {
+              pageInfo: { hasNextPage: false },
+              edges: [
+                {
+                  node: {
+                    doNotContact: false,
+                    mailable: true,
+                    outreachStatus: 'BOUNCED',
+                    emails: { primaryEmail: 'bounced@tribe.gov' },
+                  },
+                },
+                {
+                  node: {
+                    doNotContact: false,
+                    mailable: true,
+                    outreachStatus: 'DNC',
+                    emails: { primaryEmail: 'dnc@tribe.gov' },
+                  },
+                },
+              ],
+            },
+          },
+        }),
+      };
+    }
+    if (q.includes('konative-suppression')) {
+      return {
+        ok: true,
+        json: async () => ({
+          data: { notes: { pageInfo: { hasNextPage: false }, edges: [] } },
+        }),
+      };
+    }
+    throw new Error('unexpected query');
+  };
+  const set = await fetchSuppressedEmailSet({
+    baseUrl: 'https://crm.test',
+    token: 'tok',
+    fetchImpl,
+  });
+  assert.equal(set.has('bounced@tribe.gov'), true);
+  assert.equal(set.has('dnc@tribe.gov'), true);
+});
+
+test('filterSuppressedRows rejects BOUNCED addresses from suppression set', () => {
+  const rows = [{ email: 'bounced@tribe.gov' }, { email: 'ok@tribe.gov' }];
+  const { kept, rejected } = filterSuppressedRows(rows, new Set(['bounced@tribe.gov']));
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].email, 'ok@tribe.gov');
+  assert.equal(rejected[0].rejectReason, 'twenty_suppression');
+});
+
+test('suppressedPeopleQuery requests DNC and BOUNCED statuses', () => {
+  assert.ok(TWENTY_SUPPRESSION_STATUS_FILTER.includes('BOUNCED'));
+  assert.ok(TWENTY_SUPPRESSION_STATUS_FILTER.includes('DNC'));
 });
 
 test('resolveListmonkEnv prefers explicit env vars', () => {
