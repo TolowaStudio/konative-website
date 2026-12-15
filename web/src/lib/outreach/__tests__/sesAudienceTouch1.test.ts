@@ -17,4 +17,11 @@ describe("SES audience Touch 1 (KON-54)", () => {
     expect(html).not.toContain('href="https://konative.com"');
     expect(html).not.toContain('href="https://konative.com/"');
   });
+
+  it("HTML-escapes the first name in the greeting", () => {
+    const { html, text } = renderSesAudienceTouch1({ firstName: '<script>x</script> & "Q"' });
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("Hi &lt;script&gt;x&lt;/script&gt; &amp; &quot;Q&quot;,");
+    expect(text).toContain("<script>");
+  });
 });

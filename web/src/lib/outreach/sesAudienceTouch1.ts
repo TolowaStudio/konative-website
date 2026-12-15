@@ -39,7 +39,7 @@ export function renderSesAudienceTouch1(args?: { firstName?: string }): SesTouch
   ].join("\n");
 
   const html = `
-<p>${greeting}</p>
+<p>${greeting.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")}</p>
 <p>If you&rsquo;re tracking Tribal broadband funding into 2027, we maintain a single deadline calendar on konative.com &mdash; eight federal programs (TBCP Round 3, NEGP, Digital Equity, E-Rate FY2027, BEAD tribal consent windows, DOE Indian Energy, USDA ReConnect, and Community Connect) with honest notes when agencies haven&rsquo;t published dates yet.</p>
 <p><a href="${SES_TOUCH_1_CALENDAR_URL}">Open the 2027 Tribal Broadband Funding &amp; Deadline Calendar</a></p>
 <p>On that page you can also subscribe for calendar updates and The Konative Briefing.</p>
