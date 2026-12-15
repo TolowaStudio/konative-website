@@ -23,7 +23,7 @@ type Section = { title: string; paragraphs?: string[]; items?: [string, string][
 
 // Every statement here describes what the code and operations do today. When a form,
 // vendor or tracker changes, change this page (and LAST_UPDATED) in the same PR.
-const LAST_UPDATED = "November 26, 2026";
+const LAST_UPDATED = "December 14, 2026";
 
 const SECTIONS: Section[] = [
   {
@@ -55,12 +55,12 @@ const SECTIONS: Section[] = [
     title: "Who processes it for us",
     paragraphs: ["These service providers handle personal information on our behalf:"],
     items: [
-      ["Kit", "The Konative Briefing — newsletter subscriber list, delivery, and unsubscribe."],
-      ["Ghost", "Blog and archived briefing posts on our Ghost site (hosted on Railway); not used for new newsletter signups."],
-      ["Resend", "Delivery of form notifications and confirmation email."],
-      ["Mailgun", "Delivery of newsletter and other email, and records of bounces and unsubscribes."],
-      ["Twenty", "Our customer relationship system (CRM), including do-not-contact markers (hosted on Railway)."],
-      ["n8n", "Workflow automation that passes inquiries and bookings to the CRM (hosted on Railway)."],
+      ["Kit (ConvertKit)", "Konative Briefing newsletter signup, delivery, and unsubscribe for visitors who opt in on the site."],
+      ["Amazon SES and listmonk", "Outreach and campaign email to business contacts, including list management and unsubscribe handling."],
+      ["Brevo", "Transactional email — form submission and booking notifications, and other operational messages we send in response to your request."],
+      ["Mailgun", "Delivery of some campaign and operational email, and records of bounces and unsubscribes."],
+      ["Twenty", "Our customer relationship system (CRM), including do-not-contact markers."],
+      ["n8n", "Workflow automation that passes inquiries and bookings to the CRM."],
       ["Cal.com", "Call scheduling. The booking calendar is loaded from Cal.com, which also applies its own privacy policy."],
       ["PostHog (analytics)", "Website analytics, hosted in the United States."],
       ["Sanity", "Storage of form and newsletter submissions."],
