@@ -100,6 +100,11 @@ describe("POST /api/cal/webhook", () => {
     });
     expect(sent.data.requirement).toContain("2026-11-18T17:00:00.000Z");
     expect(sent.data.requirement).toContain("Tribal broadband");
+    expect(sent.attribution).toMatchObject({
+      utm_source: "konative.com",
+      utm_medium: "booking",
+      utm_campaign: "cal_booking",
+    });
 
     const mail = brevoCalls();
     expect(mail).toHaveLength(1);

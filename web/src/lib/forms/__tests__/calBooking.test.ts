@@ -54,6 +54,19 @@ describe("bookingToCrmData", () => {
     });
     expect(String(d.requirement)).not.toContain("Notes:");
   });
+
+  it("includes booking attribution fields for the CRM envelope", () => {
+    const d = bookingToCrmData({
+      externalId: "cal-1", name: "N", email: "a@b.co", organization: "", phone: "",
+      title: "Call", eventSlug: "15min", startTime: "", endTime: "", timeZone: "", notes: "",
+    });
+    expect(d).toMatchObject({
+      utm_source: "konative.com",
+      utm_medium: "booking",
+      utm_campaign: "cal_booking",
+      utm_content: "15min",
+    });
+  });
 });
 
 describe("event slug allowlist (TOL-3556)", () => {

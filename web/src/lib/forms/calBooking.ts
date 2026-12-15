@@ -124,6 +124,12 @@ export function bookingToCrmData(b: CalBooking): Record<string, unknown> {
     bookingUid: b.externalId,
     bookingStart: b.startTime,
     bookingEnd: b.endTime,
+    // Attribution travels in the separate `attribution` block on the CRM envelope;
+    // these fields let extractAttribution() pick them up for Cal-driven bookings.
+    utm_source: "konative.com",
+    utm_medium: "booking",
+    utm_campaign: "cal_booking",
+    utm_content: b.eventSlug || "webhook",
   };
 }
 

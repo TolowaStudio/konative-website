@@ -10,7 +10,9 @@ verifies `X-Cal-Signature-256` (HMAC-SHA256 of the raw body), and:
    name embeds the booking uid, so a Cal.com retry does not duplicate it;
 2. emails `BREVO_TO` (Brevo) with who, what and when.
 
-No n8n workflow change is required. The route is fail-closed: no
+After KON-10, re-import `konative-twenty-intake.workflow.json` (v2) so
+`calBooking` opportunities land in Twenty stage **MEETING** with attribution.
+The webhook route itself is unchanged. The route is fail-closed: no
 `CAL_WEBHOOK_SECRET` → 503, bad signature → 401, CRM or email failure → 502
 (Cal.com retries). Unlike the contact form it treats a missing or failing CRM
 webhook as an error regardless of `CRM_WEBHOOK_REQUIRED`, because a webhook
