@@ -173,7 +173,12 @@ export async function waitForImportFinish({
       throw new Error(`import status check failed (${statusRes.status})`);
     }
     const status = /** @type {{ data?: { status?: string } }} */ (statusRes.json)?.data?.status;
-    if (status === 'finished' || status === 'none' || status === undefined) return;
+    if (typeof status !== 'string') {
+      throw new Error(
+        `import status unreadable (HTTP ${statusRes.status}); refusing to treat the batch as finished`,
+      );
+    }
+    if (status === 'finished' || status === 'none') return;
     if (status === 'failed') {
       throw new Error(`import job failed: ${JSON.stringify(statusRes.json)}`);
     }

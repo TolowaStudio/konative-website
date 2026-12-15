@@ -289,3 +289,53 @@ test('upsertSubscribers throws if import job status is failed', async () => {
     /import job failed/,
   );
 });
+test('upsertSubscribers rejects when status poll returns 200 with non-JSON body', async () => {
+  const subs = [validateRow({ email: 'u@example.test', listSlug: 'seg' }, 0)];
+  let posts = 0;
+  await assert.rejects(
+    () =>
+      upsertSubscribers({
+        baseUrl: 'https://listmonk.test',
+        authHeader: 'Basic x',
+        listId: 1,
+        subscribers: subs,
+        dryRun: false,
+        batchSize: 1,
+        pollIntervalMs: 0,
+        fetchImpl: async (_url, init) => {
+          if (init.method === 'POST') {
+            posts += 1;
+            return { status: 200, json: async () => ({}) };
+          }
+          return {
+            status: 200,
+            json: async () => {
+              throw new SyntaxError('Unexpected token < in JSON');
+            },
+          };
+        },
+      }),
+    /import status unreadable/,
+  );
+  assert.equal(posts, 1);
+});
+
+test('upsertSubscribers rejects when status poll JSON has no status field', async () => {
+  const subs = [validateRow({ email: 'u@example.test', listSlug: 'seg' }, 0)];
+  await assert.rejects(
+    () =>
+      upsertSubscribers({
+        baseUrl: 'https://listmonk.test',
+        authHeader: 'Basic x',
+        listId: 1,
+        subscribers: subs,
+        dryRun: false,
+        pollIntervalMs: 0,
+        fetchImpl: async (_url, init) =>
+          init.method === 'POST'
+            ? { status: 200, json: async () => ({}) }
+            : { status: 200, json: async () => ({ data: {} }) },
+      }),
+    /import status unreadable/,
+  );
+});

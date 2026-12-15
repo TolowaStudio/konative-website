@@ -27,7 +27,7 @@ const healthyZone = () => {
       'v=spf1 include:amazonses.com include:spf.protection.outlook.com ~all',
     ],
     [`TXT ${MAIL}`]: ['v=spf1 include:amazonses.com ~all'],
-    [`TXT _dmarc.${DOMAIN}`]: ['v=DMARC1; p=none; rua=mailto:jjames@tolowa.net'],
+    [`TXT _dmarc.${DOMAIN}`]: ['v=DMARC1; p=none; rua=mailto:dmarc@example.test'],
     [`TXT selector1._domainkey.${DOMAIN}`]: ['k=rsa; p=MIGfMA0GCSq'],
     [`TXT selector2._domainkey.${DOMAIN}`]: ['k=rsa; p=MIGfMA0GCSq'],
   };
