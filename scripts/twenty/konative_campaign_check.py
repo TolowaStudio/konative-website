@@ -110,11 +110,20 @@ def page_query(token: str, query: str, root: str) -> tuple[list[dict], int]:
     return rows, total
 
 
-def main() -> int:
-    token = resolve_token()
-    companies, companies_total = page_query(token, COMPANIES_QUERY, "companies")
-    people, people_total = page_query(token, PEOPLE_QUERY, "people")
-    with_people = sum(1 for c in companies if c.get("people", {}).get("edges"))
+def company_has_linked_people(company: dict) -> bool:
+    edges = (company.get("people") or {}).get("edges") or []
+    return len(edges) > 0
+
+
+def build_summary(
+    companies: list[dict],
+    companies_total: int,
+    people: list[dict],
+    people_total: int,
+    *,
+    token_source: str,
+) -> dict:
+    with_people = sum(1 for c in companies if company_has_linked_people(c))
     with_email = sum(1 for p in people if (p.get("emails") or {}).get("primaryEmail"))
     summary = {
         "companies_total": companies_total,
@@ -123,12 +132,27 @@ def main() -> int:
         "people_total": people_total,
         "people_with_primary_email": with_email,
         "expected": {"companies": 228, "companies_with_people": 207, "people_with_email": 925},
-        "token_source": "TWENTY_API_TOKEN" if os.environ.get("TWENTY_API_TOKEN") else "motion-secret",
+        "token_source": token_source,
     }
     summary["ok"] = (
         summary["companies_total"] == 228
         and summary["companies_with_people"] == 207
         and summary["people_with_primary_email"] == 925
+    )
+    return summary
+
+
+def main() -> int:
+    token = resolve_token()
+    companies, companies_total = page_query(token, COMPANIES_QUERY, "companies")
+    people, people_total = page_query(token, PEOPLE_QUERY, "people")
+    token_source = "TWENTY_API_TOKEN" if os.environ.get("TWENTY_API_TOKEN") else "motion-secret"
+    summary = build_summary(
+        companies,
+        companies_total,
+        people,
+        people_total,
+        token_source=token_source,
     )
     print(json.dumps(summary, indent=2))
     return 0 if summary["ok"] else 3
