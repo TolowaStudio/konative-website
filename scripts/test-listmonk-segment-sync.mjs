@@ -88,7 +88,7 @@ test('upsertSubscribers apply posts multipart CSV import params', async () => {
     subscription_status: 'confirmed',
     delim: ',',
     lists: [12],
-    overwrite: false,
+    overwrite: true,
   });
   assert.match(fileBody, /u@example\.test/);
   assert.equal(res.dryRun, false);

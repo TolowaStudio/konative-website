@@ -59,35 +59,48 @@ export function classifyOutreachTier(row) {
  * @param {Array<{ email: string, companyId?: string } & Record<string, unknown>>} rows
  */
 export function applyDuplicateAndCompanyCaps(rows) {
-  const emailSeen = new Map();
-  const companyCounts = new Map();
-  const out = [];
+  const out = rows.map((r) => ({ ...r }));
+  const emailSeen = new Set();
 
-  for (let i = 0; i < rows.length; i++) {
-    const row = { ...rows[i] };
-    const email = String(row.email).toLowerCase();
-    const companyId = String(row.companyId ?? '');
-
+  for (let i = 0; i < out.length; i++) {
+    const email = String(out[i].email).toLowerCase();
     if (emailSeen.has(email)) {
-      row.tier = 'C';
-      row.tierFlags = [...(row.tierFlags ?? []), 'duplicate_email'];
-      row.tierReason = 'duplicate_email';
-      out.push(row);
-      continue;
+      out[i].tier = 'C';
+      out[i].tierFlags = [...(out[i].tierFlags ?? []), 'duplicate_email'];
+      out[i].tierReason = 'duplicate_email';
+    } else {
+      emailSeen.add(email);
     }
-    emailSeen.set(email, i);
-
-    const count = companyCounts.get(companyId) ?? 0;
-    if (companyId && count >= 2) {
-      row.tier = 'C';
-      row.tierFlags = [...(row.tierFlags ?? []), 'company_cap_exceeded'];
-      row.tierReason = 'company_cap_exceeded';
-      out.push(row);
-      continue;
-    }
-    if (companyId) companyCounts.set(companyId, count + 1);
-    out.push(row);
   }
+
+  const tierRank = (tier) => {
+    if (tier === 'A') return 0;
+    if (tier === 'B') return 1;
+    return 2;
+  };
+  /** @type {Map<string, number[]>} */
+  const byCompany = new Map();
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].tier === 'C') continue;
+    const companyId = String(out[i].companyId ?? '');
+    if (!companyId) continue;
+    if (!byCompany.has(companyId)) byCompany.set(companyId, []);
+    byCompany.get(companyId).push(i);
+  }
+
+  for (const indices of byCompany.values()) {
+    indices.sort((a, b) => {
+      const d = tierRank(out[a].tier) - tierRank(out[b].tier);
+      return d !== 0 ? d : a - b;
+    });
+    for (let k = 2; k < indices.length; k++) {
+      const i = indices[k];
+      out[i].tier = 'C';
+      out[i].tierFlags = [...(out[i].tierFlags ?? []), 'company_cap_exceeded'];
+      out[i].tierReason = 'company_cap_exceeded';
+    }
+  }
+
   return out;
 }
 

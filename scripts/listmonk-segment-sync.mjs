@@ -186,7 +186,7 @@ export async function waitForImportFinish({
 }
 
 /**
- * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, batchSize?: number, pollIntervalMs?: number, maxPolls?: number, fetchImpl?: typeof fetch }} opts
+ * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, batchSize?: number, pollIntervalMs?: number, maxPolls?: number, fetchImpl?: typeof fetch, overwrite?: boolean }} opts
  */
 export async function upsertSubscribers(opts) {
   const {
@@ -197,6 +197,7 @@ export async function upsertSubscribers(opts) {
     dryRun,
     batchSize = 50,
     fetchImpl = fetch,
+    overwrite = true,
   } = opts;
   const planned = subscribers.map((s) => ({
     email: s.email,
@@ -222,7 +223,7 @@ export async function upsertSubscribers(opts) {
       subscription_status: 'confirmed',
       delim: ',',
       lists: [listId],
-      overwrite: false,
+      overwrite,
     });
     const form = new FormData();
     form.append('params', params);
