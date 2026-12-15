@@ -56,6 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/data-center-connectivity`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${BASE}/tribal`,             lastModified: now, changeFrequency: 'weekly',  priority: 0.9 },
     { url: `${BASE}/tribal/funding-navigator`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/tribal/funding-calendar`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE}/tribal/sovereignty`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/tribal/carrier-check`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/tools/lateral-estimator`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
