@@ -51,7 +51,7 @@ curl -sf https://konative.com/api/v1/health                                  # e
 ```
 
 - [ ] Homepage returns `200`
-- [ ] `/api/v1/health` returns `200` when Supabase (and optional `DATABASE_URI`) are configured
+- [ ] `/api/v1/health` returns `200` when `DATABASE_URI` is configured and the intel tables are populated (503 when empty or unreachable)
 - [ ] Sanity Studio reachable at `/studio` when CMS env is set
 - [ ] DNS still points at the live Cloud Run front door (see `web/docs/dns-setup.md`)
 

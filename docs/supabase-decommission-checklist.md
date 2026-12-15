@@ -80,3 +80,24 @@ Log search that proves a site is migrated: zero `supabase_fallback` hits for tha
    throws is not migrated. After a normal deploy, search the logs for
    `supabase_fallback`; zero hits over a week is the green light for the "Code cleanup"
    section above.
+
+## KON-6 status (2026-12-16): live read paths are Supabase-free
+
+Superseding the TOL-324 slice notes above: the dual-source fallback layer
+(`supabaseFallback.ts`, `lib/supabase.ts`, `isPopulated.ts`, `countWithFallback`) is deleted.
+Every live page and `/api/v1/*` intel route reads one database through `@/lib/db`
+(D1 on Workers, Postgres via `DATABASE_URI` on Cloud Run). `grep -rni supabase web/src`
+returns nothing, enforced by `web/src/lib/db/__tests__/noSupabaseInLivePaths.test.ts`.
+`deploy-cloud-run.yml` and `web/Dockerfile` no longer carry Supabase env/secrets.
+
+`/api/v1/health` fails closed: a query error returns 503, and an empty
+`dc_facilities`, `generation_pipeline` or `network_facilities` table also returns 503
+(body lists `emptyTables`). The deploy smoke step already requires 200 when
+`konative-DATABASE_URI` exists, so an unmigrated database now blocks the deploy.
+
+Still open (operator / human-gated, not done by this change):
+
+- [ ] Table inventory with row counts and `dc_facilities` count + checksum reconciliation across Supabase, D1 and Cloud SQL (needs live credentials).
+- [ ] `water_sites`, `market_intel_articles`, `analytics_events` have no D1/Cloud SQL table. Water health count reads `data_sources`; analytics events go to structured logs (`persistEvent.ts`) until a destination table is chosen.
+- [ ] Retarget `web/scripts/*` seed/ingest scripts (still `@supabase/supabase-js`, devDependency only), then remove the dependency, `web/supabase/`, `d1-migrate.yml` and `d1:migrate-from-supabase`.
+- [ ] Delete `konative-SUPABASE_SERVICE_ROLE_KEY` and the `NEXT_PUBLIC_SUPABASE_*` GitHub secrets; record the Supabase project retirement date here. (`signal-agent.yml` still references Supabase secrets.)

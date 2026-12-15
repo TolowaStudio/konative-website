@@ -58,55 +58,20 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function fetchAll() {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-      // Short-circuit cleanly when Supabase env vars aren't wired up
-      // (e.g. preview deploys without secrets). Narrows supabaseKey
-      // from `string | undefined` to `string` for the rest of the fn.
-      if (!supabaseUrl || !supabaseKey) {
-        setLoading(false);
-        return;
-      }
-
-      const headers: Record<string, string> = {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-      };
-
       try {
-        const [healthRes, feedsRes, articlesRes, dealsRes] = await Promise.all([
+        const [healthRes, intelRes] = await Promise.all([
           fetch("/api/v1/health"),
-          fetch(`${supabaseUrl}/rest/v1/feed_sources?select=id,name,source_type,last_fetched_at,error_count,is_active&order=name`, { headers }),
-          fetch(`${supabaseUrl}/rest/v1/market_intel_articles?select=id,title,source_name,category,published_at,url&is_published=eq.true&order=published_at.desc&limit=10`, { headers }),
-          fetch(`${supabaseUrl}/rest/v1/investment_deals?select=id,entity_name,deal_type,deal_value_usd,status,power_capacity_mw&order=deal_value_usd.desc.nullslast`, { headers }),
+          fetch("/api/v1/dashboard/intel"),
         ]);
 
         if (healthRes.ok) setHealth(await healthRes.json());
-        if (feedsRes.ok) setFeeds(await feedsRes.json());
-        if (articlesRes.ok) {
-          const arts: Article[] = await articlesRes.json();
-          setArticles(arts);
-
-          // Build category counts from all articles
-          const allArtsRes = await fetch(
-            `${supabaseUrl}/rest/v1/market_intel_articles?select=category&is_published=eq.true`,
-            { headers },
-          );
-          if (allArtsRes.ok) {
-            const allArts: { category: string }[] = await allArtsRes.json();
-            const counts: Record<string, number> = {};
-            allArts.forEach((a) => {
-              counts[a.category] = (counts[a.category] || 0) + 1;
-            });
-            setCategories(
-              Object.entries(counts)
-                .map(([category, count]) => ({ category, count }))
-                .sort((a, b) => b.count - a.count),
-            );
-          }
+        if (intelRes.ok) {
+          const intel = await intelRes.json();
+          setFeeds(intel.feeds ?? []);
+          setArticles(intel.articles ?? []);
+          setDeals(intel.deals ?? []);
+          setCategories(intel.categories ?? []);
         }
-        if (dealsRes.ok) setDeals(await dealsRes.json());
       } catch (err) {
         console.error("Dashboard fetch error:", err);
       }

@@ -13,9 +13,9 @@ export { PostgresDatabaseUnavailableError };
 let pool: Pool | null = null;
 
 /**
- * Supabase transaction pooler (and similar managed Postgres) presents a cert chain
+ * Managed Postgres poolers presents a cert chain
  * that fails Node's default TLS verification when sslmode=require is parsed by pg.
- * Explicitly relax verification for SSL-required DSNs (Supabase serverless guidance).
+ * Explicitly relax verification for SSL-required DSNs (serverless pooler guidance).
  */
 export function resolvePgSslFromConnectionString(
   connectionString: string,
@@ -107,6 +107,21 @@ class PostgresStatement implements IntelPreparedStatement {
   async first<T = Record<string, unknown>>(): Promise<T | null> {
     const { results } = await this.all<T>();
     return results[0] ?? null;
+  }
+
+  async run(): Promise<{ meta: { changes: number } }> {
+    const { sql, values } = convertPlaceholders(this.sql, this.params);
+    try {
+      const result = await this.pool.query(sql, values);
+      return { meta: { changes: result.rowCount ?? 0 } };
+    } catch (error) {
+      console.error("Konative Postgres query failed", {
+        dependency: "postgres",
+        operation: "run",
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
 }
 
