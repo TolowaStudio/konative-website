@@ -15,11 +15,18 @@ export function stalledStatFreshness(
   newestStalledAt: string | undefined,
   now = new Date(),
 ): Pick<GovernorDeskStats, "asOfLabel" | "hideStalledStat"> {
-  const hideStalledStat = isOlderThanMaxAge(newestStalledAt, now);
+  // Missing stalledAt on records is not the same as a stale snapshot — still show counts (KON-59).
+  const hideStalledStat = newestStalledAt ? isOlderThanMaxAge(newestStalledAt, now) : false;
   return {
     asOfLabel: formatAsOfLabel(newestStalledAt),
     hideStalledStat,
   };
+}
+
+/** Sitemap + hero: desk is public when governor layer has seeded capital points. */
+export function isGovernorsDeskPublicReady(stats: GovernorDeskStats | null): boolean {
+  if (!stats) return false;
+  return stats.governorFocusCount > 0;
 }
 
 export async function fetchGovernorDeskStats(): Promise<GovernorDeskStats> {

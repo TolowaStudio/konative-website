@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next'
-import { MARKETS } from './(frontend)/markets/[state]/page'
+import { fetchGovernorDeskStats, isGovernorsDeskPublicReady } from '../lib/governorDeskStats'
+import { fetchMarketSlugsWithIndexedProjects } from '../lib/marketPageIndex'
+import { MARKETS } from '../lib/marketDefinitions'
 
 // Sitemap regenerates hourly so newly-published Ghost posts (Konative Dispatch
 // issues and blog posts) appear without a redeploy. See STRATEGY.md B1.
@@ -45,6 +47,12 @@ async function fetchGhostPosts(): Promise<GhostPostSitemapItem[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
 
+  const [governorStats, marketSlugsWithProjects] = await Promise.all([
+    fetchGovernorDeskStats().catch(() => null),
+    fetchMarketSlugsWithIndexedProjects().catch(() => new Set<string>()),
+  ])
+  const includeGovernors = isGovernorsDeskPublicReady(governorStats)
+
   // --- static, high-priority pages (connectivity-first) ----------------------
   // Canonical pages only — redirected routes (e.g., /powered-land, /land/*, /capacity/*,
   // /invest, /deals, /for/tribes, /assessment, /readiness-audit) must NOT appear in sitemap.
@@ -69,7 +77,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/privacy`,            lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
     { url: `${BASE}/terms`,              lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
     { url: `${BASE}/map`,                lastModified: now, changeFrequency: 'daily',   priority: 0.7 },
-    { url: `${BASE}/governors`,          lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    ...(includeGovernors
+      ? [{ url: `${BASE}/governors`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 }]
+      : []),
 
     // Secondary intelligence and dispatch
     { url: `${BASE}/news`,               lastModified: now, changeFrequency: 'daily',   priority: 0.7 },
@@ -82,12 +92,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   // --- per-state market pages ----------------------------------------------
-  const marketRoutes: MetadataRoute.Sitemap = Object.keys(MARKETS).map(slug => ({
-    url: `${BASE}/markets/${slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }))
+  const marketRoutes: MetadataRoute.Sitemap = Object.keys(MARKETS)
+    .filter((slug) => marketSlugsWithProjects.has(slug))
+    .map((slug) => ({
+      url: `${BASE}/markets/${slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }))
 
   // --- per-audience landing pages ------------------------------------------
   // NOTE: /for/tribes redirects to /tribal; /for/* redirects to /connectivity.

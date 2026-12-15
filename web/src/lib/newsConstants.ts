@@ -3,8 +3,8 @@
 /** Public /news desk only surfaces stories this recent — not the full Sanity archive. */
 export const NEWS_CURATION_WINDOW_DAYS = 7;
 
-/** When false, an empty curation window shows an empty desk — no months-old fallback tiles. */
-export const NEWS_SHOW_STALE_FALLBACK = false;
+/** When true, an empty 7-day window falls back to latest on-topic stories so /news is never bare (KON-59). */
+export const NEWS_SHOW_STALE_FALLBACK = true;
 
 /** ISO timestamp for the start of the live curation window (UTC). */
 export function newsCurationSinceIso(now = new Date()): string {
