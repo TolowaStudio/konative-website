@@ -1,0 +1,17 @@
+{
+  "domain": "gokonative.com",
+  "sesRegion": "us-east-1",
+  "easyDkimTokens": [],
+  "mailFromSubdomain": "mail",
+  "sesProductionAccess": {
+    "status": "pending_verification",
+    "requestedAt": null,
+    "caseId": null,
+    "notes": "SES sandbox exit status is not verified in-repo; update status, requestedAt, and caseId with the real AWS Support Center case number once verified."
+  },
+  "listmonk": {
+    "adminHostname": "listmonk.tolowastudio.com",
+    "smtpSecretPhaseKey": "aws-ses-smtp-listmonk",
+    "fromAddress": "Konative <dispatch@gokonative.com>"
+  }
+}
