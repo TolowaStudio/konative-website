@@ -17,8 +17,9 @@ export function twentyLaneFromAudience(audience: string): TwentyOpportunityLane 
   return "GENERAL";
 }
 
-export function formatAttributionForCrmNotes(attribution: Record<string, string>): string {
-  const entries = Object.entries(attribution).filter(([, v]) => v.trim());
+export function formatAttributionForCrmNotes(attribution: Record<string, string> | null | undefined): string {
+  // Attribution arrives as runtime JSON: tolerate null / non-string values.
+  const entries = Object.entries(attribution ?? {}).filter(([, v]) => typeof v === "string" && v.trim());
   if (!entries.length) return "";
   return entries.map(([k, v]) => `${k}=${v}`).join("; ");
 }

@@ -7,7 +7,7 @@
 | Contact / scope / tribal forms | `POST /api/contact` (and sibling submit routes) | Sanity → Brevo (`BREVO_TO`, typically deals@) → n8n `konative-intake` → Twenty opportunity **NEW** |
 | Cal.com booking | `POST /api/cal/webhook` on `BOOKING_CREATED` | Same n8n envelope (`schemaType: calBooking`) → Twenty opportunity **MEETING** + Brevo alert |
 
-**Source:** every envelope includes `source: "konative.com"`.
+**Source:** every envelope includes `source: "konative.com"`, and the Twenty opportunity `signalSource` is set to `konative.com`.
 
 ## Preconditions (production)
 
@@ -46,6 +46,9 @@ Book `jeramey-james/15min` with the same TEST identity (or POST a signed `BOOKIN
 ## Regression (repo)
 
 ```bash
+# executes the n8n Code nodes against sample envelopes (stage, lane, source, attribution)
 node scripts/test-konative-intake-workflow-contract.mjs
 cd web && npm test -- twentyIntake calBooking route.test
 ```
+
+See also [reply handling](reply-handling.md).
