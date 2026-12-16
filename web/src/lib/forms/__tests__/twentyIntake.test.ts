@@ -31,4 +31,9 @@ describe("formatAttributionForCrmNotes", () => {
       }),
     ).toBe("utm_source=konative.com; utm_campaign=booking");
   });
+
+  it("tolerates null attribution and null values", () => {
+    expect(formatAttributionForCrmNotes(null)).toBe("");
+    expect(formatAttributionForCrmNotes({ utm_source: null as unknown as string, a: "b" })).toBe("a=b");
+  });
 });
