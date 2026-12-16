@@ -89,6 +89,7 @@ const base = {
   assert.equal(result.stage, "MEETING");
   assert.equal(opportunity.stage, "MEETING");
   assert.equal(opportunity.signalSource, "konative.com");
+  assert.match(opportunity.notes, /Attribution: utm_source=konative\.com; utm_campaign=kon10-smoke/);
 }
 
 // Lane enum is the live one; null/absent attribution must not throw or add a notes line.
