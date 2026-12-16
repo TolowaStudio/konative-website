@@ -15,7 +15,7 @@ const TOKENS = ['tokaaa', 'tokbbb', 'tokccc'];
 
 const baseConfig = () => ({
   domain: DOMAIN,
-  sesRegion: 'us-east-1',
+  sesRegion: 'us-east-2',
   easyDkimTokens: [...TOKENS],
   mailFromSubdomain: 'mail',
 });
