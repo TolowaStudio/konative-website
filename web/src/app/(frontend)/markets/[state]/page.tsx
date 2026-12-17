@@ -270,8 +270,8 @@ async function getMarketData(abbr: string, name: string, country: string) {
   // Database reads are NOT settled: an unreachable or failing database must surface
   // as an error page, not render as a market with zero facilities (KON-6).
   const dbReads = Promise.all([
-    queryDcFacilitiesByState(abbr, 50),
-    queryNetworkFacilitiesByState(abbr, 30),
+    queryDcFacilitiesByState(abbr, 50, name),
+    queryNetworkFacilitiesByState(abbr, 30, name),
     queryGenerationPipelineByState(abbr, new Date().getFullYear(), 20),
   ])
 

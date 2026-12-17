@@ -120,12 +120,13 @@ describe("queryInvestmentDeals / mapDealForApi", () => {
 describe("market-intel by-state queries", () => {
   beforeEach(() => mocks.getD1.mockReset());
 
-  it("queryNetworkFacilitiesByState binds state pattern, exact state and limit", async () => {
+  it("queryNetworkFacilitiesByState binds the normalised exact state values and limit (no LIKE pattern)", async () => {
     const { db, calls } = fakeDb({ all: [{ pdb_id: 1, name: "n" }] });
     mocks.getD1.mockResolvedValue(db);
-    const rows = await queryNetworkFacilitiesByState("VA", 5);
+    const rows = await queryNetworkFacilitiesByState("va", 5, "Virginia");
     expect(rows).toHaveLength(1);
-    expect(calls[0].binds).toEqual(["%VA%", "VA", 5]);
+    expect(calls[0].binds).toEqual(["VA", "VIRGINIA", 5]);
+    expect(calls[0].sql).not.toMatch(/LIKE/i);
   });
 
   it("queryGenerationPipelineByState binds state, min year and limit", async () => {

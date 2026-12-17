@@ -59,6 +59,25 @@ describe("/projects page", () => {
     const text = collectText(await DetailPage({ params: Promise.resolve({ id: "f1" }) })).join(" ");
     expect(mocks.queryDcFacilityWithScores).toHaveBeenCalledWith("f1");
     expect(text).toContain("Ashburn One");
+    expect(text).toContain("Availability Score");
+    expect(text).not.toContain("Not yet scored");
+  });
+
+  it("detail page says a facility is not yet scored instead of showing invented scores", async () => {
+    mocks.queryDcFacilityWithScores.mockResolvedValue({
+      facility: {
+        id: "f2", name: "Unscored Site", operator: null, city: null, state: "TX",
+        county: null, country: "US", sqft: null, capacity_mw: null, status: "planned",
+        facility_type: null, source_url: null, source: null, ingested_at: null,
+      },
+      scores: null,
+    });
+    const { default: DetailPage } = await import("../[id]/page");
+    const text = collectText(await DetailPage({ params: Promise.resolve({ id: "f2" }) })).join(" ");
+    expect(text).toContain("Unscored Site");
+    expect(text).toContain("Not yet scored");
+    expect(text).not.toContain("Permitting");
+    expect(text).not.toContain("Momentum");
   });
 
   it("detail page 404s when the facility is absent and propagates database failures", async () => {

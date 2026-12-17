@@ -1,4 +1,6 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { parseJsonObject } from "@/lib/db/json";
+import { stateMatchValues } from "@/lib/db/queries/state-match";
 
 export interface DcProjectListRow {
   id: string;
@@ -40,15 +42,6 @@ export interface DcAvailabilityScoreRow {
   lng: number;
 }
 
-function parseRawData(raw: string | null): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
 export async function queryDcProjectsList(limit = 500): Promise<DcProjectListRow[]> {
   const db = await getD1();
   try {
@@ -71,7 +64,7 @@ export async function queryDcProjectsList(limit = 500): Promise<DcProjectListRow
 
 export async function queryDcFacilityWithScores(
   id: string,
-): Promise<{ facility: DcFacilityDetailRow; scores: DcAvailabilityScoreRow } | null> {
+): Promise<{ facility: DcFacilityDetailRow; scores: DcAvailabilityScoreRow | null } | null> {
   const db = await getD1();
   try {
     const facilityRow = await db
@@ -95,7 +88,7 @@ export async function queryDcFacilityWithScores(
 
     if (!facilityRow) return null;
 
-    const raw = parseRawData(facilityRow.raw_data);
+    const raw = parseJsonObject(facilityRow.raw_data);
     const facility: DcFacilityDetailRow = {
       id: facilityRow.id,
       name: facilityRow.name,
@@ -122,17 +115,9 @@ export async function queryDcFacilityWithScores(
       .bind(id)
       .first<DcAvailabilityScoreRow>();
 
-    const scores: DcAvailabilityScoreRow = scoreRow ?? {
-      availability_score: 0,
-      power_score: 0,
-      water_score: 0,
-      fiber_score: 0,
-      land_score: 10,
-      permitting_score: 8,
-      momentum_score: 8,
-      lat: 0,
-      lng: 0,
-    };
+    // No score row means the facility has not been scored yet. Return null and let
+    // the page say so; never invent scores or (0, 0) coordinates for it.
+    const scores: DcAvailabilityScoreRow | null = scoreRow ?? null;
 
     return { facility, scores };
   } catch (error) {
@@ -140,9 +125,15 @@ export async function queryDcFacilityWithScores(
   }
 }
 
+/**
+ * Facilities in a state. `state` is matched exactly (case-insensitive, trimmed)
+ * against the abbreviation or, when given, the full name. A substring match is
+ * wrong: `%VA%` matches "Nevada" and misses "Virginia".
+ */
 export async function queryDcFacilitiesByState(
   stateAbbr: string,
   limit = 50,
+  stateName?: string,
 ): Promise<
   Array<{
     id: string;
@@ -156,16 +147,17 @@ export async function queryDcFacilitiesByState(
   }>
 > {
   const db = await getD1();
-  const pattern = `%${stateAbbr}%`;
+  const values = stateMatchValues(stateAbbr, stateName);
   try {
     const { results } = await db
       .prepare(
         `SELECT id, name, operator, city, state, status, capacity_mw, facility_type
          FROM dc_facilities
-         WHERE state LIKE ? OR state = ?
+         WHERE UPPER(TRIM(state)) IN (${values.map(() => "?").join(", ")})
+         ORDER BY name, id
          LIMIT ?`,
       )
-      .bind(pattern, stateAbbr, limit)
+      .bind(...values, limit)
       .all<{
         id: string;
         name: string;

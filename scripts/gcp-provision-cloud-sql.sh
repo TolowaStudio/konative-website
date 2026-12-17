@@ -19,7 +19,7 @@ DB_NAME="${DB_NAME:-konative_intel}"
 DB_USER="${DB_USER:-konative_app}"
 RUNTIME_SA="konative-runtime@${GCP_PROJECT}.iam.gserviceaccount.com"
 SECRET_ID="konative-DATABASE_URI"
-MIGRATION_FILE="${MIGRATION_FILE:-web/db/migrations/0001_konative_intel.sql}"
+MIGRATION_DIR="${MIGRATION_DIR:-web/db/migrations}"
 CONNECTION_NAME="${GCP_PROJECT}:${GCP_REGION}:${INSTANCE_NAME}"
 
 echo "== Cloud SQL instance (${INSTANCE_NAME}) =="
@@ -80,9 +80,12 @@ gcloud projects add-iam-policy-binding "${GCP_PROJECT}" \
   --role="roles/cloudsql.client" \
   --condition=None >/dev/null 2>&1 || echo "  (skipped IAM bind — grant roles/cloudsql.client to ${RUNTIME_SA} manually if needed)"
 
-echo "== Apply schema (${MIGRATION_FILE}) =="
-if [[ ! -f "${MIGRATION_FILE}" ]]; then
-  echo "ERROR: Migration file not found: ${MIGRATION_FILE}" >&2
+echo "== Apply schema (${MIGRATION_DIR}/*.sql) =="
+shopt -s nullglob
+MIGRATION_FILES=("${MIGRATION_DIR}"/*.sql)
+shopt -u nullglob
+if [[ ${#MIGRATION_FILES[@]} -eq 0 ]]; then
+  echo "ERROR: No migration files found in ${MIGRATION_DIR}" >&2
   exit 1
 fi
 
@@ -102,9 +105,13 @@ trap 'kill "${PROXY_PID}" 2>/dev/null || true' EXIT
 sleep 3
 
 export PGPASSWORD="${DB_PASSWORD}"
-psql "host=127.0.0.1 port=9470 dbname=${DB_NAME} user=${DB_USER} sslmode=disable" \
-  -v ON_ERROR_STOP=1 \
-  -f "${MIGRATION_FILE}"
+# Files are idempotent (IF NOT EXISTS) and sort in apply order (0001, 0002, ...).
+for f in "${MIGRATION_FILES[@]}"; do
+  echo "  applying ${f}"
+  psql "host=127.0.0.1 port=9470 dbname=${DB_NAME} user=${DB_USER} sslmode=disable" \
+    -v ON_ERROR_STOP=1 \
+    -f "${f}"
+done
 unset PGPASSWORD
 echo "  Schema applied"
 

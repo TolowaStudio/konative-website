@@ -1,4 +1,6 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { toCount } from "@/lib/db/count";
+import { parseJsonObject } from "@/lib/db/json";
 
 export interface GenerationPipelineMapRow {
   plant_id: string | null;
@@ -15,15 +17,6 @@ export interface GenerationPipelineMapRow {
   lat: number;
 }
 
-function parseRawData(raw: string | null): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
 function mapGenerationRow(row: {
   plant_id: string | null;
   plant_name: string | null;
@@ -38,7 +31,7 @@ function mapGenerationRow(row: {
   raw_data: string | null;
 }): GenerationPipelineMapRow | null {
   if (row.lat == null || row.lng == null || row.capacity_mw == null) return null;
-  const raw = parseRawData(row.raw_data);
+  const raw = parseJsonObject(row.raw_data);
   return {
     plant_id: row.plant_id,
     plant_name: row.plant_name,
@@ -87,9 +80,9 @@ export async function countGenerationPipeline(): Promise<number> {
   const db = await getD1();
   try {
     const row = await db
-      .prepare(`SELECT COUNT(*) AS count FROM generation_pipeline`)
-      .first<{ count: number }>();
-    return row?.count ?? 0;
+      .prepare(`SELECT CAST(COUNT(*) AS INTEGER) AS count FROM generation_pipeline`)
+      .first<{ count: number | string }>();
+    return toCount(row?.count);
   } catch (error) {
     return rethrowD1OperationFailure("countGenerationPipeline", error);
   }
