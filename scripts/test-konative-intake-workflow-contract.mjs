@@ -4,6 +4,7 @@
  * (mocked Twenty GraphQL) and asserts stage, lane, source and attribution.
  */
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,7 @@ async function runNode(name, input, env, fetchImpl) {
   return fn({ first: () => ({ json: input }) }, env, fetchImpl);
 }
 
-const TOKEN = "test-token";
+const TOKEN = randomUUID();
 function normalize(envelope) {
   return runNode(
     "Validate + Normalize",
