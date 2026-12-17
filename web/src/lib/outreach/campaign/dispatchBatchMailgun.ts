@@ -32,6 +32,7 @@ export async function dispatchCanaryBatchMailgun(args: {
     dryRun: args.dryRun,
   };
 
+  // K-12: campaign mail goes through sendOutreachEmail, which calls the shared check.
   const send = await sendOutreachEmail(email);
   if (!send.ok) {
     return { ok: false, batch: args.batch, reason: send.reason ?? "mailgun-failed", send };

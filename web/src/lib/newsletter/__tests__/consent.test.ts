@@ -52,7 +52,10 @@ describe("newsletter signup consent", () => {
         ? {
             ok: true,
             json: async () => ({
-              data: { people: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } },
+              data: {
+                people: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } },
+                notes: { edges: [], pageInfo: { hasNextPage: false } },
+              },
             }),
           }
         : { ok: true, text: async () => "" },
@@ -118,6 +121,7 @@ describe("newsletter signup consent", () => {
                   ],
                   pageInfo: { hasNextPage: false },
                 },
+                notes: { edges: [], pageInfo: { hasNextPage: false } },
               },
             }),
           }
@@ -148,6 +152,7 @@ describe("newsletter signup consent", () => {
                   ],
                   pageInfo: { hasNextPage: false },
                 },
+                notes: { edges: [], pageInfo: { hasNextPage: false } },
               },
             }),
           }
@@ -176,6 +181,7 @@ describe("newsletter signup consent", () => {
                   ],
                   pageInfo: { hasNextPage: false },
                 },
+                notes: { edges: [], pageInfo: { hasNextPage: false } },
               },
             }),
           }
@@ -207,12 +213,50 @@ describe("newsletter signup consent", () => {
                   ],
                   pageInfo: { hasNextPage: false },
                 },
+                notes: { edges: [], pageInfo: { hasNextPage: false } },
               },
             }),
           }
         : { ok: true, text: async () => "" },
     );
     await post(req({ email: "alias@b.com", source: "blog", consent: true }));
+    expect(ghostCalls()).toHaveLength(0);
+  });
+
+  it("K-11: a July 2026 bulk note blocks the confirmation email", async () => {
+    mockFetch.mockImplementation(async (u: string) =>
+      String(u).includes("/graphql")
+        ? {
+            ok: true,
+            json: async () => ({
+              data: {
+                people: { edges: [], pageInfo: { hasNextPage: false } },
+                notes: {
+                  edges: [
+                    {
+                      node: {
+                        noteTargets: {
+                          edges: [
+                            {
+                              node: {
+                                targetPerson: {
+                                  emails: { primaryEmail: "bulk@b.com", additionalEmails: [] },
+                                },
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  ],
+                  pageInfo: { hasNextPage: false },
+                },
+              },
+            }),
+          }
+        : { ok: true, text: async () => "" },
+    );
+    await post(req({ email: "bulk@b.com", source: "blog", consent: true }));
     expect(ghostCalls()).toHaveLength(0);
   });
 

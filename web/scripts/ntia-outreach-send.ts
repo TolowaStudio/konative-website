@@ -19,8 +19,10 @@
  *   npx tsx --env-file=.env.local scripts/ntia-outreach-send.ts
  *   npx tsx --env-file=.env.local scripts/ntia-outreach-send.ts --dry-run
  *
- * Run (live send — requires MAILGUN_API_KEY + MAILGUN_DOMAIN in env):
- *   npx tsx --env-file=.env.local scripts/ntia-outreach-send.ts --send
+ * Run (live send — requires KONATIVE_CAMPAIGN_SEND_ENABLED=true, plus
+ * MAILGUN_API_KEY + MAILGUN_DOMAIN in env). The flag stays off until Jeramey
+ * turns it on. Live mode exits non-zero when it is unset.
+ *   KONATIVE_CAMPAIGN_SEND_ENABLED=true npx tsx --env-file=.env.local scripts/ntia-outreach-send.ts --send
  *
  * Optional flags:
  *   --limit=<n>       Cap the number of rows processed (default 25; be polite).
@@ -43,9 +45,12 @@
  * emails for these grantees. Do not assume this gap is already resolved.
  */
 
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { createCanaryBatch, transitionCanaryToSending } from "../src/lib/outreach/campaign/batchLifecycle";
-import { sendOutreachEmail } from "../src/lib/outreach/mailgun";
+import { sendOutreachEmail, type OutreachEmail, type OutreachResult } from "../src/lib/outreach/mailgun";
+import { assertNotSuppressed, type SuppressionChecker } from "../src/lib/outreach/suppression";
 import { renderNtiaRound3Email, type TbcpAwardRow } from "../src/lib/outreach/ntiaTemplate";
 import { resolveOutreachScriptSendGateMode } from "../src/lib/jev/sendGateMode";
 
@@ -76,8 +81,48 @@ function parseArgs(argv: string[]) {
  */
 const UNTOUCHED_STATUSES = ["not_started", "new"];
 
+/** K-12 live send stays off unless this is exactly "true". */
+export function isCampaignSendEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.KONATIVE_CAMPAIGN_SEND_ENABLED ?? "").trim().toLowerCase() === "true";
+}
+
+/**
+ * K-12 recipient step. The shared suppression check runs before Mailgun.
+ * A blocked or unverifiable address never reaches `send`.
+ */
+export async function deliverNtiaRecipient(args: {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  dryRun: boolean;
+  suppression?: SuppressionChecker;
+  send?: (email: OutreachEmail) => Promise<OutreachResult>;
+}): Promise<OutreachResult> {
+  const screened = await assertNotSuppressed(args.to, args.suppression);
+  if (!screened.ok) {
+    return { ok: false, reason: screened.reason, blocked: screened.blocked };
+  }
+  const send = args.send ?? sendOutreachEmail;
+  return send({
+    to: args.to,
+    subject: args.subject,
+    html: args.html,
+    text: args.text,
+    tags: ["ntia-round3", "tbcp-awardee"],
+    dryRun: args.dryRun,
+  });
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+
+  if (!args.dryRun && !isCampaignSendEnabled()) {
+    console.error(
+      "KONATIVE_CAMPAIGN_SEND_ENABLED is not true. Live campaign send stays off.",
+    );
+    process.exit(1);
+  }
 
   const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const SERVICE_KEY =
@@ -185,12 +230,11 @@ async function main() {
       }
     }
 
-    const result = await sendOutreachEmail({
+    const result = await deliverNtiaRecipient({
       to,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,
-      tags: ["ntia-round3", "tbcp-awardee"],
       dryRun: args.dryRun,
     });
 
@@ -236,7 +280,10 @@ async function main() {
   );
 }
 
-main().catch(err => {
-  console.error("Fatal:", err);
-  process.exit(1);
-});
+const invokedPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : "";
+if (import.meta.url === invokedPath) {
+  main().catch(err => {
+    console.error("Fatal:", err);
+    process.exit(1);
+  });
+}

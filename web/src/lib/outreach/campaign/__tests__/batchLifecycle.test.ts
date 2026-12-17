@@ -114,7 +114,10 @@ describe("campaign batch lifecycle + send gate", () => {
         calls.push(String(url));
         return new Response(
           JSON.stringify({
-            data: { people: { edges: [{ node: { emails: { primaryEmail: "dnc@example.com" }, doNotContact: true } }] } },
+            data: {
+              people: { edges: [{ node: { emails: { primaryEmail: "dnc@example.com" }, doNotContact: true } }] },
+              notes: { edges: [], pageInfo: { hasNextPage: false } },
+            },
           }),
         );
       }),
