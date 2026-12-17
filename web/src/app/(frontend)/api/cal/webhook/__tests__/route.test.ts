@@ -24,14 +24,14 @@ function sign(raw: string, secret = SECRET) {
   return createHmac("sha256", secret).update(raw).digest("hex");
 }
 
-async function post(body: unknown, opts: { signature?: string | null; raw?: string } = {}) {
+async function post(body: unknown, opts: { signature?: string | null; raw?: string; url?: string } = {}) {
   vi.resetModules();
   const { POST } = await import("../route");
   const raw = opts.raw ?? JSON.stringify(body);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const sig = opts.signature === undefined ? sign(raw) : opts.signature;
   if (sig !== null) headers["x-cal-signature-256"] = sig;
-  return POST(new Request("https://konative.com/api/cal/webhook", { method: "POST", headers, body: raw }));
+  return POST(new Request(opts.url ?? "https://konative.com/api/cal/webhook", { method: "POST", headers, body: raw }));
 }
 
 const crmCalls = () => mockFetch.mock.calls.filter(([url]) => url === "https://n8n.test/webhook/konative-intake");
@@ -222,6 +222,28 @@ describe("POST /api/cal/webhook", () => {
       });
       const res = await post(bookingBody);
       expect(res.status).toBe(200);
+      expect(phCalls()).toHaveLength(1);
+    });
+
+    it("logs a non-2xx PostHog response and still returns 200", async () => {
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockFetch.mockImplementation(async (url: string) =>
+        String(url).includes("/capture/") ? { ok: false, status: 503, text: async () => "" } : { ok: true, text: async () => "" },
+      );
+      const res = await post(bookingBody);
+      expect(res.status).toBe(200);
+      expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("503"));
+      errSpy.mockRestore();
+    });
+
+    it("tags env from the request host, not a hardcoded prod", async () => {
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      await post(bookingBody);
+      expect(JSON.parse(phCalls()[0][1].body).properties.env).toBe("prod");
+      mockFetch.mockClear();
+      await post(bookingBody, { url: "https://konative-website-staging-abc.a.run.app/api/cal/webhook" });
+      expect(JSON.parse(phCalls()[0][1].body).properties.env).toBe("preview");
     });
   });
 });

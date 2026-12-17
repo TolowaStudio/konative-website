@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { SITE_SUPER_PROPERTIES } from "@/lib/analyticsEnv";
+import { SITE_SUPER_PROPERTIES, analyticsEnv } from "@/lib/analyticsEnv";
 
 /**
  * Server-side `booking` capture (KON-44). The site has no Cal.com embed: every booking
@@ -9,14 +9,17 @@ import { SITE_SUPER_PROPERTIES } from "@/lib/analyticsEnv";
  * seeds a deterministic event uuid so a Cal.com webhook retry is deduplicated by PostHog.
  * Best-effort: never throws, never blocks the webhook response on failure.
  */
-export async function captureBookingServerSide(booking: { externalId: string; eventSlug: string }): Promise<void> {
+export async function captureBookingServerSide(
+  booking: { externalId: string; eventSlug: string },
+  requestHost?: string,
+): Promise<void> {
   const token = (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim();
   if (!token) return;
   const host = (process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").replace(/\/+$/, "");
-  const h = createHash("sha256").update(booking.externalId).digest("hex");
-  const uuid = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
   try {
-    await fetch(`${host}/capture/`, {
+    const h = createHash("sha256").update(String(booking.externalId)).digest("hex");
+    const uuid = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+    const response = await fetch(`${host}/capture/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -26,13 +29,17 @@ export async function captureBookingServerSide(booking: { externalId: string; ev
         distinct_id: "cal-webhook",
         properties: {
           ...SITE_SUPER_PROPERTIES,
-          env: "prod",
+          env: analyticsEnv(requestHost),
           source: "cal_webhook",
           event_type: booking.eventSlug || "unknown",
           $process_person_profile: false,
         },
       }),
+      signal: AbortSignal.timeout(3000),
     });
+    if (!response.ok) {
+      console.error(`[cal-webhook] PostHog booking capture returned ${response.status}`);
+    }
   } catch (err) {
     console.error("[cal-webhook] PostHog booking capture failed:", err);
   }

@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   }
 
   // Real confirmation signal for PostHog `booking` (KON-44); best-effort, after CRM + email succeed.
-  await captureBookingServerSide(booking);
+  await captureBookingServerSide(booking, new URL(request.url).hostname);
 
   return NextResponse.json({ success: true, id: booking.externalId });
 }
