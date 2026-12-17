@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import NewsletterSignup from "@/components/NewsletterSignup";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 import {
   ghostContentFetch,
   ghostContentKey,
@@ -12,12 +12,12 @@ export const revalidate = 300; // 5 min ISR — fresh enough, light on Ghost
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "Konative Dispatch — Connectivity procurement and infrastructure intelligence",
+  title: "The Konative Briefing — Connectivity procurement and infrastructure intelligence",
   description:
-    "Konative Dispatch covers Tribal and rural connectivity, funded programs, fiber, carriers, interconnection, data-center networks, cloud, security, and procurement.",
+    "The Konative Briefing covers Tribal and rural connectivity, funded programs, fiber, carriers, interconnection, data-center networks, cloud, security, and procurement.",
   alternates: { canonical: "/dispatch" },
   openGraph: {
-    title: "Konative Dispatch",
+    title: "The Konative Briefing",
     description:
       "Connectivity intelligence for Tribal broadband, funded programs, data-center networks, carriers, cloud, and procurement.",
     url: "/dispatch",
@@ -75,7 +75,7 @@ export default async function DispatchArchive() {
     <section className="dispatch">
       <div className="dispatch__inner">
         <header className="dispatch__header">
-          <p className="dispatch__eyebrow">Konative Dispatch</p>
+          <p className="dispatch__eyebrow">The Konative Briefing</p>
           <h1 className="dispatch__title">
             Connectivity intelligence for funded projects and critical sites.
           </h1>
@@ -84,7 +84,7 @@ export default async function DispatchArchive() {
             and procurement leaders that need serviceable networks instead of supplier noise.
           </p>
           <div className="dispatch__signup">
-            <NewsletterSignup variant="inline" source="dispatch_archive" />
+            <KitBriefingSignup inputId="dispatch-archive-email" />
           </div>
         </header>
 

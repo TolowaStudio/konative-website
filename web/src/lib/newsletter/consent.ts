@@ -6,7 +6,7 @@
 // what the visitor was shown, never what a client claimed.
 //
 // If you change CONSENT_WORDING you MUST bump CONSENT_VERSION and keep the
-// checkbox label (NewsletterSignup.tsx) rendering this same constant.
+// Legacy consent wording (Sanity newsletterSubscriber records from the retired Ghost path).
 
 export const CONSENT_VERSION = "2026-11-26.1";
 

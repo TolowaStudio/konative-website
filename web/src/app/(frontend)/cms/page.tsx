@@ -163,8 +163,8 @@ export default async function CmsSystemPage() {
             </div>
             <p className="cms-hub__card-desc">
               Shared Tolowa Studio Ghost — powers the{" "}
-              <Link href="/dispatch">Konative Dispatch</Link> newsletter and{" "}
-              <Link href="/blog">/blog</Link> via Content API.
+              <Link href="/dispatch">/dispatch</Link> archive and{" "}
+              <Link href="/blog">/blog</Link> via Content API. Newsletter signups use Kit.
             </p>
 
             {health.ghost.configured && ghostAdmin ? (

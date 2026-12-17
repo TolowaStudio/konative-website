@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import NewsletterSignup from "@/components/NewsletterSignup";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 import {
   ghostContentFetch,
   ghostContentKey,
@@ -98,7 +98,7 @@ export default async function BlogIndex() {
               We&apos;re preparing our first articles. Subscribe to be the first
               to know when we publish.
             </p>
-            <NewsletterSignup variant="inline" source="blog" />
+            <KitBriefingSignup inputId="blog-archive-email" />
           </div>
         ) : (
           <div className="blog__grid">

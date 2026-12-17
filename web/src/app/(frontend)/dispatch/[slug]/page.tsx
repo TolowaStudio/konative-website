@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import NewsletterSignup from "@/components/NewsletterSignup";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 import {
   ghostContentFetch,
   ghostContentKey,
@@ -174,7 +174,7 @@ export default async function DispatchIssuePage({
 
         <footer className="dispatch-issue__footer">
           <h2>Get the next one in your inbox.</h2>
-          <NewsletterSignup variant="inline" source="dispatch_issue" />
+          <KitBriefingSignup inputId="dispatch-issue-email" />
         </footer>
       </div>
     </article>

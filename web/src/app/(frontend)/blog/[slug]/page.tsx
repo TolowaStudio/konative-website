@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import NewsletterSignup from "@/components/NewsletterSignup";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 import {
   ghostContentFetch,
   ghostContentKey,
@@ -194,7 +194,9 @@ export default async function BlogPostPage({
         />
 
         <div className="blog-post__cta">
-          <NewsletterSignup variant="banner" source="blog-post" />
+          <div className="newsletter-signup newsletter-signup--banner">
+            <KitBriefingSignup inputId="blog-post-email" />
+          </div>
         </div>
 
         <p className="blog-post__back">
