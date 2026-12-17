@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "refresh:sitemap-lastmod": "node scripts/refresh-sitemap-page-lastmod.mjs",
     "start": "next start",
     "etl:canada:p0": "tsx scripts/etl/canada/run.ts",
     "etl:canada:p0:dry": "tsx scripts/etl/canada/run.ts --dry-run",

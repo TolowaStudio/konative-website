@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   decideAutoReply,
+  evaluateInquiryAutoReply,
   getAutoReplyConfig,
   isAutoReplyEnabled,
   renderAcknowledgementEmail,
@@ -57,5 +58,54 @@ describe("decideAutoReply", () => {
   });
   it("rejects invalid email", async () => {
     expect(await decideAutoReply({ ...who, email: "nope" }, ok)).toEqual({ send: false, reason: "invalid-email" });
+  });
+});
+
+describe("K-10 evaluateInquiryAutoReply", () => {
+  it("stays off and does not send when the flag is unset", async () => {
+    expect(await evaluateInquiryAutoReply(who, { env: {} as NodeJS.ProcessEnv })).toEqual({
+      send: false,
+      reason: "disabled",
+    });
+  });
+
+  it("blocks a suppressed test address through the shared Twenty check", async () => {
+    const prev = {
+      INQUIRY_AUTO_REPLY_ENABLED: process.env.INQUIRY_AUTO_REPLY_ENABLED,
+      POSTAL_ADDRESS: process.env.POSTAL_ADDRESS,
+      AUTO_REPLY_UNSUBSCRIBE_URL: process.env.AUTO_REPLY_UNSUBSCRIBE_URL,
+      TWENTY_API_TOKEN: process.env.TWENTY_API_TOKEN,
+      TWENTY_API_URL: process.env.TWENTY_API_URL,
+    };
+    process.env.INQUIRY_AUTO_REPLY_ENABLED = "true";
+    process.env.POSTAL_ADDRESS = cfg.postalAddress;
+    process.env.AUTO_REPLY_UNSUBSCRIBE_URL = cfg.unsubscribeUrl;
+    process.env.TWENTY_API_TOKEN = "t";
+    process.env.TWENTY_API_URL = "https://twenty.test";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              people: {
+                edges: [{ node: { emails: { primaryEmail: who.email }, doNotContact: true, mailable: true } }],
+                pageInfo: { hasNextPage: false },
+              },
+              notes: { edges: [], pageInfo: { hasNextPage: false } },
+            },
+          }),
+        ),
+      ),
+    );
+    try {
+      expect(await evaluateInquiryAutoReply(who)).toEqual({ send: false, reason: "suppressed" });
+    } finally {
+      vi.unstubAllGlobals();
+      for (const [key, value] of Object.entries(prev)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   });
 });
