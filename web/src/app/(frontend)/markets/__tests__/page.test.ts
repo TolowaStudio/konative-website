@@ -36,8 +36,8 @@ describe("/markets/[state] page", () => {
   it("serves facilities, network and power from the @/lib/db query helpers", async () => {
     const { default: MarketPage } = await import("../[state]/page");
     const text = collectText(await MarketPage(params("virginia"))).join(" ");
-    expect(mocks.queryDcFacilitiesByState).toHaveBeenCalledWith("VA", 50);
-    expect(mocks.queryNetworkFacilitiesByState).toHaveBeenCalledWith("VA", 30);
+    expect(mocks.queryDcFacilitiesByState).toHaveBeenCalledWith("VA", 50, "Virginia");
+    expect(mocks.queryNetworkFacilitiesByState).toHaveBeenCalledWith("VA", 30, "Virginia");
     expect(mocks.queryGenerationPipelineByState).toHaveBeenCalledWith("VA", new Date().getFullYear(), 20);
     expect(text).toContain("Loudoun Campus");
   });

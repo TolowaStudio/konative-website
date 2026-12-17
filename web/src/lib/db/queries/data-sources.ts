@@ -1,4 +1,5 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { toCount } from "@/lib/db/count";
 
 /**
  * Water sites are not stored in D1; ingest scripts register counts on data_sources.
@@ -15,8 +16,8 @@ export async function countIndexedWaterSites(): Promise<number> {
          ORDER BY updated_at DESC
          LIMIT 1`,
       )
-      .first<{ count: number | null }>();
-    return row?.count ?? 0;
+      .first<{ count: number | string | null }>();
+    return row?.count == null ? 0 : toCount(row.count);
   } catch (error) {
     return rethrowD1OperationFailure("countIndexedWaterSites", error);
   }

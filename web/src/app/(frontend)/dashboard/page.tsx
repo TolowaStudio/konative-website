@@ -2,11 +2,16 @@
 
 import React, { useState, useEffect } from "react";
 
+/**
+ * Counts returned by GET /api/v1/health. The article/feed/deal totals shown on this
+ * page come from /api/v1/dashboard/intel instead, so every card agrees with the
+ * lists beneath it and with the one database that serves both.
+ */
 interface HealthData {
-  feeds: { total: number; active: number; erroring: number };
-  articles: { total: number; published: number };
-  subscribers: { total: number };
-  last_fetch: string | null;
+  facilitiesScored: number;
+  generatorsTracked: number;
+  waterSitesIndexed: number;
+  networkNodesIndexed: number;
 }
 
 interface FeedSource {
@@ -14,7 +19,7 @@ interface FeedSource {
   name: string;
   source_type: string;
   last_fetched_at: string | null;
-  error_count: number;
+  error_count: number | null;
   is_active: boolean;
 }
 
@@ -41,6 +46,21 @@ interface CategoryCount {
   count: number;
 }
 
+/** Describe a non-2xx API response, including the server's own reason when it gave one. */
+async function describeFailure(label: string, res: Response): Promise<string> {
+  let reason = "";
+  try {
+    const body = (await res.json()) as { error?: unknown; emptyTables?: unknown };
+    if (typeof body.error === "string") reason = body.error;
+    if (Array.isArray(body.emptyTables) && body.emptyTables.length > 0) {
+      reason += ` (${body.emptyTables.join(", ")})`;
+    }
+  } catch {
+    // Non-JSON error body: the status code is all we have.
+  }
+  return `${label} failed with HTTP ${res.status}${reason ? `: ${reason}` : ""}`;
+}
+
 function formatCurrency(val: number | null): string {
   if (val == null) return "N/A";
   if (val >= 1_000_000_000) return `$${(val / 1_000_000_000).toFixed(1)}B`;
@@ -54,6 +74,9 @@ export default function DashboardPage() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [categories, setCategories] = useState<CategoryCount[]>([]);
+  const [dealsTotal, setDealsTotal] = useState(0);
+  const [intelLoaded, setIntelLoaded] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -64,16 +87,32 @@ export default function DashboardPage() {
           fetch("/api/v1/dashboard/intel"),
         ]);
 
-        if (healthRes.ok) setHealth(await healthRes.json());
+        const failures: string[] = [];
+
+        if (healthRes.ok) {
+          setHealth(await healthRes.json());
+        } else {
+          failures.push(await describeFailure("Platform health", healthRes));
+        }
+
         if (intelRes.ok) {
           const intel = await intelRes.json();
           setFeeds(intel.feeds ?? []);
           setArticles(intel.articles ?? []);
           setDeals(intel.deals ?? []);
+          setDealsTotal(intel.dealsTotal ?? intel.deals?.length ?? 0);
           setCategories(intel.categories ?? []);
+          setIntelLoaded(true);
+        } else {
+          failures.push(await describeFailure("Intelligence data", intelRes));
         }
+
+        setErrors(failures);
       } catch (err) {
         console.error("Dashboard fetch error:", err);
+        setErrors([
+          `Dashboard data could not be loaded: ${err instanceof Error ? err.message : "network error"}`,
+        ]);
       }
       setLoading(false);
     }
@@ -91,6 +130,8 @@ export default function DashboardPage() {
   }
 
   const maxCategoryCount = categories.length > 0 ? categories[0].count : 1;
+  const totalArticles = categories.reduce((sum, c) => sum + c.count, 0);
+  const activeFeeds = feeds.filter((f) => f.is_active).length;
 
   const categoryLabels: Record<string, string> = {
     power_grid: "Power / Grid",
@@ -111,40 +152,58 @@ export default function DashboardPage() {
           <p>Platform overview and real-time intelligence metrics.</p>
         </div>
 
+        {errors.length > 0 && (
+          <div className="dashboard__section" role="alert">
+            <h2 className="dashboard__section-title">Some data could not be loaded</h2>
+            <ul>
+              {errors.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Platform Health */}
-        {health && (
+        {(health || intelLoaded) && (
           <div className="dashboard__section">
             <h2 className="dashboard__section-title">Platform Health</h2>
             <div className="dashboard__stats">
-              <div className="dashboard__stat-card">
-                <span className="dashboard__stat-value">{health.articles.total}</span>
-                <span className="dashboard__stat-label">Total Articles</span>
-              </div>
-              <div className="dashboard__stat-card">
-                <span className="dashboard__stat-value">{health.articles.published}</span>
-                <span className="dashboard__stat-label">Published</span>
-              </div>
-              <div className="dashboard__stat-card">
-                <span className="dashboard__stat-value">{health.feeds.active}</span>
-                <span className="dashboard__stat-label">Active Feeds</span>
-              </div>
-              <div className="dashboard__stat-card">
-                <span className="dashboard__stat-value">{health.subscribers.total}</span>
-                <span className="dashboard__stat-label">Subscribers</span>
-              </div>
-              <div className="dashboard__stat-card">
-                <span className="dashboard__stat-value">
-                  {health.last_fetch
-                    ? new Date(health.last_fetch).toLocaleString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "Never"}
-                </span>
-                <span className="dashboard__stat-label">Last Fetch</span>
-              </div>
+              {intelLoaded && (
+                <>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{totalArticles}</span>
+                    <span className="dashboard__stat-label">Published Articles</span>
+                  </div>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{activeFeeds}</span>
+                    <span className="dashboard__stat-label">Active Feeds</span>
+                  </div>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{dealsTotal}</span>
+                    <span className="dashboard__stat-label">Deals Tracked</span>
+                  </div>
+                </>
+              )}
+              {health && (
+                <>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{health.facilitiesScored}</span>
+                    <span className="dashboard__stat-label">Facilities Scored</span>
+                  </div>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{health.generatorsTracked}</span>
+                    <span className="dashboard__stat-label">Generators Tracked</span>
+                  </div>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{health.networkNodesIndexed}</span>
+                    <span className="dashboard__stat-label">Network Nodes</span>
+                  </div>
+                  <div className="dashboard__stat-card">
+                    <span className="dashboard__stat-value">{health.waterSitesIndexed}</span>
+                    <span className="dashboard__stat-label">Water Sites Indexed</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -177,14 +236,16 @@ export default function DashboardPage() {
                       <td>
                         <span
                           className={`dashboard__error-badge ${
-                            feed.error_count === 0
-                              ? "dashboard__error-badge--ok"
-                              : feed.error_count <= 3
-                                ? "dashboard__error-badge--warn"
-                                : "dashboard__error-badge--error"
+                            feed.error_count === null
+                              ? ""
+                              : feed.error_count === 0
+                                ? "dashboard__error-badge--ok"
+                                : feed.error_count <= 3
+                                  ? "dashboard__error-badge--warn"
+                                  : "dashboard__error-badge--error"
                           }`}
                         >
-                          {feed.error_count}
+                          {feed.error_count ?? "—"}
                         </span>
                       </td>
                       <td>{feed.is_active ? "Yes" : "No"}</td>
@@ -288,19 +349,6 @@ export default function DashboardPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-        )}
-
-        {/* Subscriber Growth */}
-        {health && (
-          <div className="dashboard__section">
-            <h2 className="dashboard__section-title">Subscriber Stats</h2>
-            <div className="dashboard__stats">
-              <div className="dashboard__stat-card">
-                <span className="dashboard__stat-value">{health.subscribers.total}</span>
-                <span className="dashboard__stat-label">Total Subscribers</span>
-              </div>
             </div>
           </div>
         )}

@@ -57,8 +57,16 @@ export {
 } from "./queries/market-intel";
 export {
   queryInvestmentDeals,
+  queryAllInvestmentDeals,
   mapDealForApi,
   type InvestmentDealRow,
 } from "./queries/investment-deals";
 export { queryFeedSources, type FeedSourceDashboardRow } from "./queries/feed-sources";
 export { countIndexedWaterSites } from "./queries/data-sources";
+export {
+  queryRecentIntelArticles,
+  queryIntelArticleCategoryCounts,
+  type IntelArticleRow,
+  type IntelCategoryCount,
+} from "./queries/intel-articles";
+export { toCount } from "./count";

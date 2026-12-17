@@ -117,6 +117,12 @@ export async function getTbcpSummary(
     ) {
       throw error;
     }
+    // The summary block is decorative: any other failure hides it rather than
+    // taking down the page, but never silently.
+    console.error("TBCP summary unavailable; rendering without it", {
+      operation: "getTbcpSummary",
+      error: error instanceof Error ? error.message : String(error),
+    });
     return null;
   }
 }

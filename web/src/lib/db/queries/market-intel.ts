@@ -1,8 +1,10 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { stateMatchValues } from "@/lib/db/queries/state-match";
 
 export async function queryNetworkFacilitiesByState(
   stateAbbr: string,
   limit = 30,
+  stateName?: string,
 ): Promise<
   Array<{
     pdb_id: number | null;
@@ -15,16 +17,17 @@ export async function queryNetworkFacilitiesByState(
   }>
 > {
   const db = await getD1();
-  const pattern = `%${stateAbbr}%`;
+  const values = stateMatchValues(stateAbbr, stateName);
   try {
     const { results } = await db
       .prepare(
         `SELECT pdb_id, name, org_name, city, state, net_count, ix_count
          FROM network_facilities
-         WHERE state LIKE ? OR state = ?
+         WHERE UPPER(TRIM(state)) IN (${values.map(() => "?").join(", ")})
+         ORDER BY name, pdb_id
          LIMIT ?`,
       )
-      .bind(pattern, stateAbbr, limit)
+      .bind(...values, limit)
       .all<{
         pdb_id: number | null;
         name: string | null;

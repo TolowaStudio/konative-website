@@ -23,15 +23,31 @@ describe("GET /api/v1/availability-score queue source", () => {
     return GET(req());
   }
 
-  it("reads the queue from D1", async () => {
+  it("reads the queue from D1 and scores from the returned rows", async () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(mocks.queryInterconnectionQueueRadius).toHaveBeenCalledWith(51, -114, 50);
+    const body = await res.json();
+    // 100 MW within 50 km -> "limited" (5); nearest POI 10 km -> distance score 25.
+    expect(body.dimensions.queue.score).toBe(5);
+    expect(body.dimensions.queue.detail).toContain("100 MW in queue within 50 km");
+    expect(body.dimensions.power.detail).toContain("10.0 km to nearest queue POI");
   });
 
-  it("returns a score when the D1 queue is empty", async () => {
+  it("scores the queue dimensions as empty when the D1 queue has no rows", async () => {
     mocks.queryInterconnectionQueueRadius.mockResolvedValue([]);
     const res = await get();
     expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.dimensions.queue.score).toBe(0);
+    expect(body.dimensions.queue.detail).toContain("0 MW in queue within 50 km");
+    expect(body.dimensions.power.detail).toContain("No queue POIs found nearby");
+  });
+
+  it("the populated and empty queues produce different overall scores (queue result is not discarded)", async () => {
+    const populated = await (await get()).json();
+    mocks.queryInterconnectionQueueRadius.mockResolvedValue([]);
+    const empty = await (await get()).json();
+    expect(populated.score).toBeGreaterThan(empty.score);
   });
 });

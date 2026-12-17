@@ -15,7 +15,8 @@ export interface FeedSourceDashboardRow {
   name: string;
   source_type: string;
   last_fetched_at: string | null;
-  error_count: number;
+  /** Not stored in D1/Cloud SQL (no column); null means "unknown", never "zero errors". */
+  error_count: number | null;
   is_active: boolean;
 }
 
@@ -35,7 +36,7 @@ export async function queryFeedSources(): Promise<FeedSourceDashboardRow[]> {
       name: row.name,
       source_type: row.lane ?? "rss",
       last_fetched_at: row.last_fetched_at,
-      error_count: 0,
+      error_count: null,
       is_active: row.is_active === 1,
     }));
   } catch (error) {
