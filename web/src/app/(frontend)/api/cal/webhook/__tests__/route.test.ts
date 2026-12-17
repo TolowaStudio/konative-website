@@ -100,6 +100,9 @@ describe("POST /api/cal/webhook", () => {
     });
     expect(sent.data.requirement).toContain("2026-11-18T17:00:00.000Z");
     expect(sent.data.requirement).toContain("Tribal broadband");
+    // This fixture carries no UTMs: attribution is explicit "unknown", not an invented campaign.
+    expect(sent.attribution).toMatchObject({ utm_source: "unknown" });
+    expect(sent.attribution.utm_campaign).toBeUndefined();
 
     const mail = brevoCalls();
     expect(mail).toHaveLength(1);

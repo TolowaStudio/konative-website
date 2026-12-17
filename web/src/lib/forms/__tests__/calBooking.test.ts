@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { bookingEmail, bookingToCrmData, eventSlugAllowed, parseCalWebhook, parseEventSlugAllowlist, verifyCalSignature } from "@/lib/forms/calBooking";
+import { extractBookingUtm, bookingEmail, bookingToCrmData, eventSlugAllowed, parseCalWebhook, parseEventSlugAllowlist, verifyCalSignature } from "@/lib/forms/calBooking";
 
 describe("verifyCalSignature", () => {
   const raw = '{"a":1}';
@@ -50,9 +50,32 @@ describe("bookingToCrmData", () => {
   it("omits the notes clause when there are none", () => {
     const d = bookingToCrmData({
       externalId: "cal-1", name: "N", email: "a@b.co", organization: "", phone: "",
-      title: "Call", eventSlug: "", startTime: "", endTime: "", timeZone: "", notes: "",
+      title: "Call", eventSlug: "", startTime: "", endTime: "", timeZone: "", notes: "", utm: {},
     });
     expect(String(d.requirement)).not.toContain("Notes:");
+  });
+
+  const mk = (utm: Record<string, string>) => ({
+    externalId: "cal-1", name: "N", email: "a@b.co", organization: "", phone: "",
+    title: "Call", eventSlug: "15min", startTime: "", endTime: "", timeZone: "", notes: "", utm,
+  });
+
+  it("carries the booking's real UTMs, not a constant label", () => {
+    const d = bookingToCrmData(mk({ utm_source: "linkedin", utm_campaign: "tribal-q1" }));
+    expect(d).toMatchObject({ utm_source: "linkedin", utm_campaign: "tribal-q1", utm_content: "15min" });
+    expect(d.utm_campaign).not.toBe("cal_booking");
+  });
+
+  it("falls back to an explicit unknown source when the booking has no UTMs", () => {
+    expect(bookingToCrmData(mk({}))).toMatchObject({ utm_source: "unknown", utm_content: "15min" });
+  });
+});
+
+describe("extractBookingUtm", () => {
+  it("reads tracking, metadata and hidden responses", () => {
+    expect(extractBookingUtm({ tracking: { utm_source: "a" }, metadata: { utm_source: "b", utm_medium: "m" }, responses: { utm_campaign: { value: "c" } } }))
+      .toEqual({ utm_source: "a", utm_medium: "m", utm_campaign: "c" });
+    expect(extractBookingUtm({})).toEqual({});
   });
 });
 
