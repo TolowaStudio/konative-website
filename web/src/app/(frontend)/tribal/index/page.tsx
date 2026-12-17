@@ -8,6 +8,7 @@ import {
 } from "@/lib/db";
 import { JsonLd, breadcrumbSchema, SITE_URL } from "@/components/seo/JsonLd";
 import { formatAsOfLabel } from "@/lib/publicContentFreshness";
+import { formatUsdCompact, sumAwardAmountsUsd } from "@/lib/data/tbcpAwardAmount";
 
 import IndexTableClient, { type AwardRow } from "./IndexTableClient";
 
@@ -84,10 +85,7 @@ function fmt(n: number | null) {
 export default async function TribalIndexPage() {
   const awards = await getAwards();
 
-  const totalFunded = awards.reduce(
-    (s, a) => s + (a.award_amount_usd ?? 0),
-    0
-  );
+  const totalFunded = sumAwardAmountsUsd(awards);
 
   // --- JSON-LD ---
   const breadcrumb = breadcrumbSchema([
@@ -233,7 +231,7 @@ export default async function TribalIndexPage() {
               { label: "Total Awards", value: awards.length.toString() },
               {
                 label: "Total Funded",
-                value: fmt(totalFunded),
+                value: formatUsdCompact(totalFunded),
               },
             ].map((s) => (
               <div key={s.label}>

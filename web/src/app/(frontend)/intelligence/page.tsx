@@ -65,7 +65,7 @@ const sections = [
     summary: "Governor-level context for stalled, canceled, paused, and blocked data-center projects in NV, WV, FL, and OK. Konative's proprietary signal layer for where demand is locked up.",
   },
   {
-    href: "/tribal/index",
+    href: "/tribal/awards",
     label: "Tribal Index",
     eyebrow: "Proprietary Tracker",
     headline: "Tribal & First Nations DC project index",

@@ -6,6 +6,7 @@ import {
   SITE_URL,
 } from "@/components/seo/JsonLd";
 import { queryTbcpAwardsList, readWithSupabaseFallback } from "@/lib/db";
+import { parseAwardAmountUsd } from "@/lib/data/tbcpAwardAmount";
 import { formatAsOfLabel } from "@/lib/publicContentFreshness";
 
 import AwardsClient from "./AwardsClient";
@@ -134,7 +135,10 @@ function mapRow(row: {
     id: row.id,
     slug: row.slug,
     grantee_name: row.grantee_name,
-    award_amount_usd: row.award_amount_usd,
+    award_amount_usd:
+      row.award_amount_usd == null
+        ? null
+        : parseAwardAmountUsd(row.award_amount_usd),
     nofo_round: row.nofo_round,
     project_type: row.project_type ?? null,
     lat: row.lat,
