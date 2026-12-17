@@ -19,7 +19,7 @@ Desk decides → Cursor ships → Hermes@Mini long jobs → Claude designs → D
 
 ## Stack
 
-Cloud Run (`konative-website-staging`) → **konative.com** · Supabase (intel tables) · Sanity · Twenty + Ghost (Railway) · Mailgun + Resend · GCP Secret Manager · Bunny DNS (Porkbun registrar only). **No Kit.** News ingest off; outreach waits for Claude. Legacy OpenNext/wrangler = migration residue.
+Cloud Run (`konative-website-staging`) → **konative.com** · Supabase (intel tables) · Sanity · Twenty + Ghost (Railway) · Mailgun + Resend · GCP Secret Manager · Bunny DNS (Porkbun registrar only). **No Kit.** News ingest off; outreach waits for Claude.
 
 ## Local & deploy
 

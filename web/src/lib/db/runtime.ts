@@ -1,12 +1,11 @@
 /**
  * Runtime detection for Konative data access.
  *
- * - Cloudflare Workers (production today): D1 via wrangler bindings.
- * - Cloud Run / Node (TOL-321): Postgres via DATABASE_URI (TOL-314 migration).
- * - Local `next dev`: no D1 binding; map routes fall back to Supabase where coded.
+ * Production runs on Cloud Run with Postgres (`DATABASE_URI`).
+ * Local `next dev` may omit `DATABASE_URI`; intel routes surface availability errors.
  */
 
-export type KonativeDataRuntime = "cloudflare-workers" | "postgres" | "unconfigured-node";
+export type KonativeDataRuntime = "postgres" | "unconfigured-node";
 
 /** True when running on Google Cloud Run (K_SERVICE is injected by the platform). */
 export function isCloudRunRuntime(): boolean {
@@ -14,8 +13,8 @@ export function isCloudRunRuntime(): boolean {
 }
 
 export function getKonativeDataRuntime(): KonativeDataRuntime {
-  if (isCloudRunRuntime() || process.env.DATABASE_URI) {
-    return process.env.DATABASE_URI ? "postgres" : "unconfigured-node";
+  if (process.env.DATABASE_URI) {
+    return "postgres";
   }
-  return "cloudflare-workers";
+  return "unconfigured-node";
 }

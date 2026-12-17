@@ -1,11 +1,8 @@
 /**
- * Konative data access — Cloudflare D1 first, Supabase fallback during migration.
- * Target: D1-only; remove Supabase once migration verified (2026-07-09 decision).
+ * Konative data access — Postgres on Cloud Run; Supabase fallback where coded.
  */
 export {
-  CloudflareBindingUnavailableError,
   DatabaseUnavailableError,
-  getBindings,
   getD1,
   rethrowD1OperationFailure,
 } from "./client";

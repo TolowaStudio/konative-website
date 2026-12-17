@@ -1,5 +1,5 @@
 /**
- * Minimal D1-shaped interface shared by Cloudflare D1 and the Postgres adapter.
+ * Minimal D1-shaped query interface implemented by the Postgres adapter.
  */
 export interface IntelPreparedStatement {
   bind(...values: unknown[]): IntelPreparedStatement;

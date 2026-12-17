@@ -73,21 +73,14 @@ export async function runLayerPipeline(
   ]);
 
   if (!opts.skipUpload) {
-    const bucket = ensureEnv("R2_BUCKET");
-    const endpoint = ensureEnv("R2_ENDPOINT");
-    const awsRegion = process.env.AWS_REGION || "auto";
-
+    const bucket = ensureEnv("GCS_TILES_BUCKET");
     const objectKey = config.tilesPath;
-    console.log(`uploading to r2://${bucket}/${objectKey}`);
-    await runCommand("aws", [
-      "--region",
-      awsRegion,
-      "--endpoint-url",
-      endpoint,
-      "s3",
+    console.log(`uploading to gs://${bucket}/${objectKey}`);
+    await runCommand("gcloud", [
+      "storage",
       "cp",
       outputPmtiles,
-      `s3://${bucket}/${objectKey}`,
+      `gs://${bucket}/${objectKey}`,
     ]);
   } else {
     // Copy the built PMTiles into the committed tiles/v1/ directory so the

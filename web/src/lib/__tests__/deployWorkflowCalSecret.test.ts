@@ -79,4 +79,16 @@ describe("deploy-cloud-run.yml secret list (TOL-3556)", () => {
     expect(secrets).toContain("BREVO_TO=konative-BREVO_TO:latest");
     expect(secrets).not.toMatch(/RESEND/);
   });
+
+  it("binds TILES_UPSTREAM_BASE when konative-TILES_UPSTREAM_BASE exists (KON-41)", () => {
+    const { status, secrets } = buildSecretList(["konative-TILES_UPSTREAM_BASE"]);
+    expect(status).toBe(0);
+    expect(secrets).toContain("TILES_UPSTREAM_BASE=konative-TILES_UPSTREAM_BASE:latest");
+  });
+
+  it("does not bind TILES_UPSTREAM_BASE while the secret is missing", () => {
+    const { status, secrets } = buildSecretList([]);
+    expect(status).toBe(0);
+    expect(secrets).not.toContain("TILES_UPSTREAM_BASE=");
+  });
 });
