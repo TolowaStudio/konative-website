@@ -6,7 +6,7 @@ import {
   isSnapshotAutoDeliverEnabled,
   isSnapshotK14Unblocked,
 } from "@/lib/snapshotDesk/gate";
-import { getFieldTemplate, namedDataSourcePerField } from "@/lib/snapshotDesk/fieldTemplate";
+import { namedDataSourcePerField } from "@/lib/snapshotDesk/fieldTemplate";
 import {
   buyerFacingMoneyHasDisclaimer,
   markdownSectionForField,
@@ -215,7 +215,35 @@ describe("K-E1 snapshot render", () => {
     expect(buyerFacingMoneyHasDisclaimer(rendered.markdown, "indicative_mrc_band", "dc_site_brief")).toBe(true);
   });
 
-  it("allows carrier-bearing text in NDA-gated on-net fields", () => {
+  it.each(["on_net_read", "near_net_lateral"])("rejects commission and guarantee language in %s (G3/G4)", (id) => {
+    for (const body of [
+      "Verizon on-net at this address is guaranteed; 12% commission on MRC.",
+      "Route is on-net at this address is guaranteed.",
+      "Partner commission applies.",
+    ]) {
+      const draft = validDcDraft();
+      draft.fields = draft.fields.map((f) => (f.fieldId === id ? { ...f, body } : f));
+      const r = evaluateAccuracyBar(draft);
+      expect(r.ok).toBe(false);
+      expect(r.failures).toContain(`forbidden-claim:${id}`);
+    }
+  });
+
+  it("blocks carrier-bearing on-net text from automated delivery (no NDA state)", () => {
+    const draft = validDcDraft();
+    draft.fields = draft.fields.map((f) =>
+      f.fieldId === "on_net_read" ? { ...f, body: "Verizon and AT&T on-net at entrance A (partner lookup)." } : f,
+    );
+    expect(
+      decideSnapshotDelivery(draft, {
+        autoDeliverEnabled: true,
+        k14Unblocked: true,
+        accuracyBarVersion: SNAPSHOT_ACCURACY_BAR_VERSION,
+      }),
+    ).toEqual({ deliver: false, reason: "carrier-names-require-manual-delivery" });
+  });
+
+  it("allows carrier-bearing text in NDA-gated on-net fields for human review", () => {
     const draft = validDcDraft();
     draft.fields = draft.fields.map((f) =>
       f.fieldId === "on_net_read"

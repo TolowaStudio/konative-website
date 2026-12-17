@@ -25,12 +25,26 @@ function isValidIso8601Timestamp(s: string): boolean {
   return Number.isFinite(Date.parse(trimmed));
 }
 
-/** G3/G4: carrier brands and commission language belong only in NDA-gated fields. */
-const FORBIDDEN_PUBLIC_CARRIER_PATTERN =
-  /\b(verizon|at&t|lumen|t-mobile|comcast|centurylink|zayo|cogent)\b|commission|on-net at this address is guaranteed/i;
+/** G4: commission / deal economics are banned in every field, no exceptions. */
+const FORBIDDEN_ALWAYS_PATTERN = /commission|on-net at this address is guaranteed/i;
 
-function bodyViolatesPublicCarrierRules(body: string): boolean {
-  return FORBIDDEN_PUBLIC_CARRIER_PATTERN.test(body);
+/** G3: carrier brands are allowed only in NDA-gated fields, and never in automated delivery. */
+const CARRIER_NAME_PATTERN = /\b(verizon|at&t|lumen|t-mobile|comcast|centurylink|zayo|cogent)\b/i;
+
+function bodyViolatesAlwaysRules(body: string): boolean {
+  return FORBIDDEN_ALWAYS_PATTERN.test(body);
+}
+
+function bodyNamesCarrier(body: string): boolean {
+  return CARRIER_NAME_PATTERN.test(body);
+}
+
+/**
+ * True when any field names a carrier. There is no NDA state on a draft, so automated
+ * delivery must treat this as a block (see `decideSnapshotDelivery`).
+ */
+export function draftNamesCarriers(draft: SnapshotDraft): boolean {
+  return draft.fields.some((f) => bodyNamesCarrier(f.body));
 }
 
 function validateFieldValue(
@@ -62,7 +76,10 @@ function validateFieldValue(
   if (inferred && !isNonEmpty(value.sourceLink)) {
     failures.push(`missing-source-link:${value.fieldId}`);
   }
-  if (!def.mayExposeCarrierNames && bodyViolatesPublicCarrierRules(value.body)) {
+  if (bodyViolatesAlwaysRules(value.body)) {
+    failures.push(`forbidden-claim:${value.fieldId}`);
+  }
+  if (!def.mayExposeCarrierNames && bodyNamesCarrier(value.body)) {
     failures.push(`forbidden-carrier-claim:${value.fieldId}`);
   }
   return failures;

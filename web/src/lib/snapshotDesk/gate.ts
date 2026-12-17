@@ -2,7 +2,7 @@
  * K-E1 delivery gate: human-approved until Jake enables auto-deliver; held until K-14.
  */
 
-import { evaluateAccuracyBar } from "@/lib/snapshotDesk/accuracyBar";
+import { draftNamesCarriers, evaluateAccuracyBar } from "@/lib/snapshotDesk/accuracyBar";
 import { SNAPSHOT_ACCURACY_BAR_VERSION, type SnapshotDraft, type SnapshotDeliveryDecision } from "@/lib/snapshotDesk/types";
 
 export function isSnapshotAutoDeliverEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -55,6 +55,10 @@ export function decideSnapshotDelivery(
   }
   if (!bar.ok) {
     return { deliver: false, reason: "accuracy-bar-failed" };
+  }
+  // G3: no NDA state exists on a draft, so carrier names never go out unattended.
+  if (draftNamesCarriers(draft)) {
+    return { deliver: false, reason: "carrier-names-require-manual-delivery" };
   }
   return { deliver: true };
 }
