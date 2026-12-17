@@ -60,13 +60,46 @@ function validDcDraft(overrides?: Partial<SnapshotDraft>): SnapshotDraft {
 }
 
 describe("K-E1 snapshot desk field template", () => {
-  it("assigns exactly one named data source per field", () => {
+  const VALID_SOURCES = [
+    "client_intake",
+    "fcc_public_filings",
+    "konative_intel_map",
+    "konative_lateral_estimator",
+    "public_median_benchmarks",
+    "pathfinder_partner_lookup",
+    "carrier_se_correspondence",
+    "human_analyst_synthesis",
+  ];
+  const EXPECTED = {
+    dc_site_brief: {
+      site_address: "client_intake",
+      required_services: "client_intake",
+      target_in_service: "client_intake",
+      on_net_read: "pathfinder_partner_lookup",
+      near_net_lateral: "konative_lateral_estimator",
+      diversity_read: "human_analyst_synthesis",
+      indicative_mrc_band: "public_median_benchmarks",
+      lead_time_risk: "human_analyst_synthesis",
+      non_public_proof: "pathfinder_partner_lookup",
+      recommended_next_step: "human_analyst_synthesis",
+    },
+    tribal_continuity: {
+      site_address: "client_intake",
+      renewal_window: "client_intake",
+      current_carriers: "client_intake",
+      alternatives_read: "human_analyst_synthesis",
+      indicative_mrc_band: "public_median_benchmarks",
+      non_public_proof: "carrier_se_correspondence",
+      recommended_next_step: "human_analyst_synthesis",
+    },
+  } as const;
+
+  it("assigns the literal named data source to each field", () => {
     for (const variant of ["dc_site_brief", "tribal_continuity"] as const) {
       const map = namedDataSourcePerField(variant);
-      const defs = getFieldTemplate(variant);
-      expect(Object.keys(map).length).toBe(defs.length);
-      for (const def of defs) {
-        expect(map[def.fieldId]).toBe(def.dataSource);
+      expect(map).toEqual(EXPECTED[variant]);
+      for (const src of Object.values(map)) {
+        expect(VALID_SOURCES).toContain(src);
       }
     }
   });
