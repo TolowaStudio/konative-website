@@ -93,7 +93,7 @@ export const LatestNewsFeedBlock: React.FC<Props> = ({
           <p className="latest-news-feed__empty">Loading latest stories…</p>
         ) : filteredItems.length === 0 ? (
           <p className="latest-news-feed__empty">
-            No news items have been ingested yet. Run the ingestion script to populate this feed.
+            No recent infrastructure stories match this feed yet. Check back after the daily desk refresh.
           </p>
         ) : (
           <ul className="latest-news-feed__list">

@@ -92,7 +92,7 @@ describe("filterNewsForDefaultDesk", () => {
 });
 
 describe("fetchNewsPageData", () => {
-  it("does not fall back to stale stories when the window is empty (KON-15)", async () => {
+  it("falls back to latest on-topic stories when the 7-day window is empty (KON-59)", async () => {
     const staleDocs: NewsDoc[] = [
       {
         id: "news-stale",
@@ -125,9 +125,8 @@ describe("fetchNewsPageData", () => {
       since: "2026-08-09T00:00:00.000Z",
     });
 
-    expect(result.isShowingLatestFallback).toBe(false);
-    expect(result.docs).toEqual([]);
-    expect(result.docs.some((doc) => doc.id === "news-stale")).toBe(false);
+    expect(result.isShowingLatestFallback).toBe(true);
+    expect(result.docs.map((doc) => doc.id)).toEqual(["news-stale"]);
   });
 
   it("keeps the empty state when fallback filters also match nothing", async () => {
