@@ -20,7 +20,13 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.join(__dirname, "..");
 const WRANGLER = path.join(WEB_ROOT, "wrangler.jsonc");
-const MIGRATION = path.join(WEB_ROOT, "d1/migrations/0001_konative_intel.sql");
+const MIGRATIONS_DIR = path.join(WEB_ROOT, "d1/migrations");
+// Idempotent files (IF NOT EXISTS); lexical order is apply order (0001, 0002, ...).
+const MIGRATIONS = fs
+  .readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => path.join(MIGRATIONS_DIR, f));
 
 function run(cmd, args, opts = {}) {
   console.log(`→ ${cmd} ${args.join(" ")}`);
@@ -97,8 +103,10 @@ function findOrCreateKv() {
 }
 
 function applyMigrations() {
-  run("npx", ["wrangler", "d1", "execute", "konative-intel", "--local", "--file", MIGRATION]);
-  run("npx", ["wrangler", "d1", "execute", "konative-intel", "--remote", "--file", MIGRATION]);
+  for (const file of MIGRATIONS) {
+    run("npx", ["wrangler", "d1", "execute", "konative-intel", "--local", "--file", file]);
+    run("npx", ["wrangler", "d1", "execute", "konative-intel", "--remote", "--file", file]);
+  }
 }
 
 async function main() {

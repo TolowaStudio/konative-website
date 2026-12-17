@@ -3,7 +3,7 @@
  *
  * - Cloudflare Workers (production today): D1 via wrangler bindings.
  * - Cloud Run / Node (TOL-321): Postgres via DATABASE_URI (TOL-314 migration).
- * - Local `next dev`: no D1 binding; map routes fall back to Supabase where coded.
+ * - Local `next dev`: requires DATABASE_URI or Worker bindings for intel routes.
  */
 
 export type KonativeDataRuntime = "cloudflare-workers" | "postgres" | "unconfigured-node";
