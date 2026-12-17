@@ -5,6 +5,9 @@ const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
 const SECRET = "test-cal-secret";
+const rand = () => `t-${Math.random().toString(36).slice(2)}`;
+const intakeToken = rand();
+const ingestToken = rand();
 
 const bookingBody = {
   triggerEvent: "BOOKING_CREATED",
@@ -44,7 +47,7 @@ describe("POST /api/cal/webhook", () => {
     mockFetch.mockResolvedValue({ ok: true, text: async () => "" });
     process.env.CAL_WEBHOOK_SECRET = SECRET;
     process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://n8n.test/webhook/konative-intake";
-    process.env.TWENTY_INTAKE_WEBHOOK_TOKEN = "intake-token";
+    process.env.TWENTY_INTAKE_WEBHOOK_TOKEN = intakeToken;
     process.env.BREVO_API_KEY = "xkeysib-test";
     process.env.BREVO_FROM = "Konative <dispatch@konative.com>";
     process.env.BREVO_TO = "owner@example.com";
@@ -88,7 +91,7 @@ describe("POST /api/cal/webhook", () => {
     const crm = crmCalls();
     expect(crm).toHaveLength(1);
     const init = crm[0][1] as { headers: Record<string, string>; body: string };
-    expect(init.headers.Authorization).toBe("Bearer intake-token");
+    expect(init.headers.Authorization).toBe(`Bearer ${intakeToken}`);
     const sent = JSON.parse(init.body);
     expect(sent.source).toBe("konative.com");
     expect(sent.schemaType).toBe("calBooking");
@@ -189,13 +192,13 @@ describe("POST /api/cal/webhook", () => {
     const phCalls = () => mockFetch.mock.calls.filter(([url]) => String(url).includes("/capture/"));
 
     it("captures one PII-free booking event from a real signed BOOKING_CREATED", async () => {
-      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = ingestToken;
       const res = await post(bookingBody);
       expect(res.status).toBe(200);
       expect(phCalls()).toHaveLength(1);
       const body = JSON.parse(phCalls()[0][1].body);
       expect(body.event).toBe("booking");
-      expect(body.api_key).toBe("test-ingest-token");
+      expect(body.api_key).toBe(ingestToken);
       expect(body.properties.source).toBe("cal_webhook");
       const serialized = JSON.stringify(body);
       for (const pii of ["Pat", "example.org", "Example Nation", "Tribal broadband", "abc123"]) {
@@ -204,7 +207,7 @@ describe("POST /api/cal/webhook", () => {
     });
 
     it("does not capture for a bad signature or when CRM forwarding fails", async () => {
-      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = ingestToken;
       await post(bookingBody, { signature: "bad" });
       expect(phCalls()).toHaveLength(0);
       mockFetch.mockReset();
@@ -215,7 +218,7 @@ describe("POST /api/cal/webhook", () => {
     });
 
     it("still returns 200 when PostHog capture throws", async () => {
-      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = ingestToken;
       mockFetch.mockImplementation(async (url: string) => {
         if (String(url).includes("/capture/")) throw new Error("down");
         return { ok: true, text: async () => "" };
@@ -226,7 +229,7 @@ describe("POST /api/cal/webhook", () => {
     });
 
     it("logs a non-2xx PostHog response and still returns 200", async () => {
-      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = ingestToken;
       const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       mockFetch.mockImplementation(async (url: string) =>
         String(url).includes("/capture/") ? { ok: false, status: 503, text: async () => "" } : { ok: true, text: async () => "" },
@@ -238,7 +241,7 @@ describe("POST /api/cal/webhook", () => {
     });
 
     it("tags env from the request host, not a hardcoded prod", async () => {
-      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-ingest-token";
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = ingestToken;
       await post(bookingBody);
       expect(JSON.parse(phCalls()[0][1].body).properties.env).toBe("prod");
       mockFetch.mockClear();

@@ -10,11 +10,13 @@ vi.mock('posthog-js', () => ({
 
 import PostHogAnalytics from '@/components/PostHogAnalytics';
 
+const testToken = `t-${Math.random().toString(36).slice(2)}`;
+
 describe('PostHogAnalytics Cal listener wiring (KON-44)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     capture.mockReset();
-    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = 'test-token';
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = testToken;
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   });
   afterEach(() => {

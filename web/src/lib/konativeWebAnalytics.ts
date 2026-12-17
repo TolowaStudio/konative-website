@@ -159,8 +159,9 @@ export function registerCalBookingListener(
     if (intervalId !== undefined) window.clearInterval(intervalId);
     try {
       attachedTo?.('off', { action: 'bookingSuccessful', callback });
-    } catch {
+    } catch (err) {
       // Embed may not support `off`; the `active` guard already mutes the callback.
+      console.warn('[analytics] Cal unsubscribe failed; listener muted by guard', err);
     }
   };
 }

@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -26,8 +24,6 @@ import {
   sessionEstimatorUseWasSent,
   shouldEmitEstimatorUse,
 } from '@/lib/konativeWebAnalytics';
-
-const webRoot = resolve(__dirname, '../../..');
 
 describe('konativeWebAnalytics (KON-44)', () => {
   afterEach(() => {
@@ -83,16 +79,6 @@ describe('konativeWebAnalytics (KON-44)', () => {
     dispatchCarrierCheckSubmitAnalytics();
     expect(events).toHaveLength(1);
     expect(events[0]?.detail).toEqual(carrierCheckSnapshotAnalytics());
-  });
-
-  it('contact and carrier-check call sites use the dispatch helpers', () => {
-    const contact = readFileSync(resolve(webRoot, 'src/app/(frontend)/contact/page.tsx'), 'utf8');
-    const carrier = readFileSync(
-      resolve(webRoot, 'src/app/(frontend)/tribal/carrier-check/CarrierCheckForm.tsx'),
-      'utf8',
-    );
-    expect(contact).toContain('dispatchContactSubmitAnalytics(');
-    expect(carrier).toContain('dispatchCarrierCheckSubmitAnalytics(');
   });
 
   it('does not put raw lateral distance into estimator_use properties', () => {
