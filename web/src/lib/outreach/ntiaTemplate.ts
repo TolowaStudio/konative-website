@@ -2,7 +2,7 @@
  * NTIA Round 3 first-touch email template.
  *
  * Pure rendering logic, split out from `scripts/ntia-outreach-send.ts` so it is
- * unit-testable without touching Supabase or Mailgun. Renders a personalized
+ * unit-testable without touching the database or Mailgun. Renders a personalized
  * first-touch email for a TBCP awardee: Konative brokers the operational
  * connectivity layer TBCP grants don't fund — vendor-neutral, sovereignty-aware,
  * $0 to the Tribe. NTIA Round 3 NOFO deadline: November 17, 2026.

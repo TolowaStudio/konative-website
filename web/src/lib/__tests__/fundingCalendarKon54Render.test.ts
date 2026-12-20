@@ -107,8 +107,6 @@ describe("required programs and sitemap (KON-54)", () => {
 
   it("emits /tribal/funding-calendar in the sitemap", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-test-key");
     vi.stubEnv("NEXT_PUBLIC_SANITY_PROJECT_ID", "testproj");
     vi.stubEnv("NEXT_PUBLIC_SANITY_DATASET", "production");
     const { default: sitemap } = await import("@/app/sitemap");

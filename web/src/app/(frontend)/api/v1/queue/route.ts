@@ -1,12 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import {
-  isD1QueueReady,
-  logSupabaseFallbackError,
-  noteSupabaseFallback,
-  queryInterconnectionQueueRadius,
-} from "@/lib/db";
+import { queryInterconnectionQueueRadius } from "@/lib/db";
 import type { InterconnectionQueueRow, QueueAuthority, QueueRadiusResponse } from "@/types/queue";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +70,7 @@ function buildResponse(
   centerLat: number,
   centerLng: number,
   radiusKm: number,
-  rows: InterconnectionQueueRow[]
+  rows: InterconnectionQueueRow[],
 ): QueueRadiusResponse {
   const countByAuthority: QueueRadiusResponse["countByAuthority"] = {};
   let totalMw = 0;
@@ -107,58 +101,30 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid query parameters", details: parsed.error.flatten() },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   const { lat, lng, radius_km: radiusKm } = parsed.data;
 
-  if (await isD1QueueReady()) {
-    const d1Rows = await queryInterconnectionQueueRadius(lat, lng, radiusKm);
-    const rows = (d1Rows ?? []).map((row) =>
-      mapRpcRow({
-        id: row.id,
-        authority: row.authority,
-        project_name: row.project_name,
-        capacity_mw: row.capacity_mw,
-        resource_type: row.resource_type,
-        study_phase: row.study_phase,
-        queue_date: row.queue_date,
-        expected_cod: row.expected_cod,
-        poi_name: row.poi_name,
-        poi_lat: row.poi_lat,
-        poi_lng: row.poi_lng,
-        source_url: row.source_url,
-        last_updated: row.last_updated,
-        distance_km: row.distance_km ?? 0,
-      }),
-    );
-    return NextResponse.json(buildResponse(lat, lng, radiusKm, rows));
-  }
-
-  noteSupabaseFallback("api/v1/queue", "D1 interconnection_queue is empty");
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnon) {
-    return NextResponse.json({ error: "Data store not configured" }, { status: 500 });
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseAnon, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const { data, error } = await supabase.rpc("get_interconnection_queue_radius", {
-    p_lat: lat,
-    p_lng: lng,
-    p_radius_km: radiusKm,
-  });
-
-  if (error) {
-    logSupabaseFallbackError("api/v1/queue", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  const rows = ((data ?? []) as QueueRadiusRpcRow[]).map(mapRpcRow);
+  const d1Rows = await queryInterconnectionQueueRadius(lat, lng, radiusKm);
+  const rows = (d1Rows ?? []).map((row) =>
+    mapRpcRow({
+      id: row.id,
+      authority: row.authority,
+      project_name: row.project_name,
+      capacity_mw: row.capacity_mw,
+      resource_type: row.resource_type,
+      study_phase: row.study_phase,
+      queue_date: row.queue_date,
+      expected_cod: row.expected_cod,
+      poi_name: row.poi_name,
+      poi_lat: row.poi_lat,
+      poi_lng: row.poi_lng,
+      source_url: row.source_url,
+      last_updated: row.last_updated,
+      distance_km: row.distance_km ?? 0,
+    }),
+  );
   return NextResponse.json(buildResponse(lat, lng, radiusKm, rows));
 }
