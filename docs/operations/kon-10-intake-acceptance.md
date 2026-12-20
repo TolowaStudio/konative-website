@@ -47,8 +47,8 @@ Book `jeramey-james/15min` with the same TEST identity (or POST a signed `BOOKIN
 
 ```bash
 # executes the n8n Code nodes against sample envelopes (stage, lane, source, attribution)
-node scripts/test-konative-intake-workflow-contract.mjs
-cd web && npm test -- twentyIntake calBooking route.test
+node --test scripts/test-konative-intake-workflow-contract.mjs   # also runs in CI (Repo script tests)
+cd web && npm test -- --run calBooking "src/app/(frontend)/api/cal/webhook"
 ```
 
 See also [reply handling](reply-handling.md).

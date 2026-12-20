@@ -79,6 +79,28 @@ describe("extractBookingUtm", () => {
   });
 });
 
+describe("parseCalWebhook UTMs", () => {
+  it("puts the booking's UTMs on the parsed booking", () => {
+    const r = parseCalWebhook({
+      triggerEvent: "BOOKING_CREATED",
+      payload: {
+        uid: "u",
+        attendees: [{ email: "a@b.co" }],
+        tracking: { utm_source: "linkedin" },
+        metadata: { utm_medium: "social" },
+        responses: { utm_campaign: { value: "tribal-q1", isHidden: true } },
+      },
+    });
+    expect(r.kind).toBe("booking");
+    expect(r.kind === "booking" && r.booking.utm).toEqual({ utm_source: "linkedin", utm_medium: "social", utm_campaign: "tribal-q1" });
+  });
+
+  it("gives an empty UTM map when the booking carries none", () => {
+    const r = parseCalWebhook({ triggerEvent: "BOOKING_CREATED", payload: { uid: "u", attendees: [{ email: "a@b.co" }] } });
+    expect(r.kind === "booking" && r.booking.utm).toEqual({});
+  });
+});
+
 describe("event slug allowlist (TOL-3556)", () => {
   it("parses a comma list, trimmed and lowercased; unset or blank is empty", () => {
     expect(parseEventSlugAllowlist(" 15min, Intro-Call ,,")).toEqual(["15min", "intro-call"]);

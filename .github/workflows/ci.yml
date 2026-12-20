@@ -45,3 +45,6 @@ jobs:
         run: |
           node --test scripts/test-gokonative-email-auth-check.mjs
           node --test scripts/test-gokonative-ses-sending-config.mjs
+
+      - name: KON-10 n8n intake workflow contract
+        run: node --test scripts/test-konative-intake-workflow-contract.mjs
