@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { MARKETS } from './(frontend)/markets/[state]/page'
+import { lastModifiedForSitemapPage } from '@/lib/seo/sitemapPageLastModified'
 
 // Sitemap regenerates hourly so newly-published Ghost posts (Konative Dispatch
 // issues and blog posts) appear without a redeploy. See STRATEGY.md B1.
@@ -7,12 +8,26 @@ export const revalidate = 3600
 
 const BASE = 'https://konative.com'
 
-const AUDIENCE_SLUGS = ['tribes'] as const
-
 interface GhostPostSitemapItem {
   slug: string
   updated_at: string | null
   primary_tag?: { slug?: string } | null
+}
+
+type StaticRouteDef = {
+  url: string
+  pageFile: string
+  changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency']
+  priority: number
+}
+
+function staticEntry(def: StaticRouteDef): MetadataRoute.Sitemap[number] {
+  return {
+    url: def.url,
+    lastModified: lastModifiedForSitemapPage(def.pageFile),
+    changeFrequency: def.changeFrequency,
+    priority: def.priority,
+  }
 }
 
 async function fetchGhostPosts(): Promise<GhostPostSitemapItem[]> {
@@ -43,56 +58,56 @@ async function fetchGhostPosts(): Promise<GhostPostSitemapItem[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
+  const ghostFallback = lastModifiedForSitemapPage('src/app/(frontend)/dispatch/page.tsx')
 
   // --- static, high-priority pages (connectivity-first) ----------------------
   // Canonical pages only — redirected routes (e.g., /powered-land, /land/*, /capacity/*,
   // /invest, /deals, /for/tribes, /assessment, /readiness-audit) must NOT appear in sitemap.
-  const staticRoutes: MetadataRoute.Sitemap = [
+  const staticRouteDefs: StaticRouteDef[] = [
     // Connectivity-first core pages
-    { url: BASE,                          lastModified: now, changeFrequency: 'weekly',  priority: 1.0 },
-    { url: `${BASE}/connectivity`,       lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE}/about`,              lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE}/data-center-connectivity`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE}/tribal`,             lastModified: now, changeFrequency: 'weekly',  priority: 0.9 },
-    { url: `${BASE}/tribal/funding-navigator`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE}/tribal/sovereignty`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE}/tribal/carrier-check`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE}/tools/lateral-estimator`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE}/tribal/grants`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE}/tribal/scope`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE}/tribal/index`,       lastModified: now, changeFrequency: 'weekly',  priority: 0.8 },
-    { url: `${BASE}/tribal/projects`,    lastModified: now, changeFrequency: 'weekly',  priority: 0.85 },
-    { url: `${BASE}/tribal/awards`,      lastModified: now, changeFrequency: 'weekly',  priority: 0.8 },
-    { url: `${BASE}/call`,               lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE}/contact`,            lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE}/privacy`,            lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
-    { url: `${BASE}/terms`,              lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
-    { url: `${BASE}/map`,                lastModified: now, changeFrequency: 'daily',   priority: 0.7 },
-    { url: `${BASE}/governors`,          lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: BASE, pageFile: 'src/app/(frontend)/page.tsx', changeFrequency: 'weekly', priority: 1.0 },
+    { url: `${BASE}/connectivity`, pageFile: 'src/app/(frontend)/connectivity/page.tsx', changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE}/about`, pageFile: 'src/app/(frontend)/about/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/data-center-connectivity`, pageFile: 'src/app/(frontend)/data-center-connectivity/page.tsx', changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE}/tribal`, pageFile: 'src/app/(frontend)/tribal/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/ntia`, pageFile: 'src/app/(frontend)/ntia/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/tribal/funding-navigator`, pageFile: 'src/app/(frontend)/tribal/funding-navigator/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/tribal/funding-calendar`, pageFile: 'src/app/(frontend)/tribal/funding-calendar/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/tribal/sovereignty`, pageFile: 'src/app/(frontend)/tribal/sovereignty/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/tribal/carrier-check`, pageFile: 'src/app/(frontend)/tribal/carrier-check/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/tools/lateral-estimator`, pageFile: 'src/app/(frontend)/tools/lateral-estimator/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/tribal/grants`, pageFile: 'src/app/(frontend)/tribal/grants/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/tribal/scope`, pageFile: 'src/app/(frontend)/tribal/scope/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/tribal/index`, pageFile: 'src/app/(frontend)/tribal/index/page.tsx', changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE}/tribal/projects`, pageFile: 'src/app/(frontend)/tribal/projects/page.tsx', changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${BASE}/tribal/awards`, pageFile: 'src/app/(frontend)/tribal/awards/page.tsx', changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE}/call`, pageFile: 'src/app/(frontend)/call/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/contact`, pageFile: 'src/app/(frontend)/contact/layout.tsx', changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE}/privacy`, pageFile: 'src/app/(frontend)/privacy/page.tsx', changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${BASE}/terms`, pageFile: 'src/app/(frontend)/terms/page.tsx', changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${BASE}/map`, pageFile: 'src/app/(frontend)/map/page.tsx', changeFrequency: 'daily', priority: 0.7 },
+    { url: `${BASE}/governors`, pageFile: 'src/app/(frontend)/governors/page.tsx', changeFrequency: 'monthly', priority: 0.7 },
 
     // Secondary intelligence and dispatch
-    { url: `${BASE}/news`,               lastModified: now, changeFrequency: 'daily',   priority: 0.7 },
-    { url: `${BASE}/intelligence`,       lastModified: now, changeFrequency: 'weekly',  priority: 0.6 },
-    { url: `${BASE}/answers`,            lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${BASE}/dispatch`,           lastModified: now, changeFrequency: 'daily',   priority: 0.5 },
+    { url: `${BASE}/news`, pageFile: 'src/app/(frontend)/news/page.tsx', changeFrequency: 'daily', priority: 0.7 },
+    { url: `${BASE}/intelligence`, pageFile: 'src/app/(frontend)/intelligence/page.tsx', changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${BASE}/answers`, pageFile: 'src/app/(frontend)/answers/page.tsx', changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${BASE}/dispatch`, pageFile: 'src/app/(frontend)/dispatch/page.tsx', changeFrequency: 'daily', priority: 0.5 },
 
     // Tertiary/supporting pages
-    { url: `${BASE}/markets`,            lastModified: now, changeFrequency: 'weekly',  priority: 0.6 },
+    { url: `${BASE}/markets`, pageFile: 'src/app/(frontend)/markets/page.tsx', changeFrequency: 'weekly', priority: 0.6 },
   ]
 
+  const staticRoutes = staticRouteDefs.map(staticEntry)
+
   // --- per-state market pages ----------------------------------------------
+  const marketPageMtime = lastModifiedForSitemapPage('src/app/(frontend)/markets/[state]/page.tsx')
   const marketRoutes: MetadataRoute.Sitemap = Object.keys(MARKETS).map(slug => ({
     url: `${BASE}/markets/${slug}`,
-    lastModified: now,
+    lastModified: marketPageMtime,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))
-
-  // --- per-audience landing pages ------------------------------------------
-  // NOTE: /for/tribes redirects to /tribal; /for/* redirects to /connectivity.
-  // Do NOT include these in canonical sitemap.
-  const audienceRoutes: MetadataRoute.Sitemap = []
 
   // --- intelligence sub-pages (if any canonical deep-links exist) ---------------
   const intelligenceRoutes: MetadataRoute.Sitemap = []
@@ -104,7 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const dispatchRoutes: MetadataRoute.Sitemap = []
   for (const p of ghostPosts) {
     if (!p.slug || p.primary_tag?.slug !== 'konative-dispatch') continue
-    const lm = p.updated_at ? new Date(p.updated_at) : now
+    const lm = p.updated_at ? new Date(p.updated_at) : ghostFallback
     dispatchRoutes.push({
       url: `${BASE}/dispatch/${p.slug}`,
       lastModified: lm,

@@ -12,6 +12,7 @@
  */
 
 import { bookingUrl } from "@/lib/booking";
+import { assertNotSuppressed } from "@/lib/outreach/suppression";
 
 export const BOOKING_URL = bookingUrl("auto-reply", "email");
 export const POSTAL_PLACEHOLDER = "{{POSTAL_ADDRESS}}";
@@ -116,4 +117,35 @@ export async function decideAutoReply(
     return { send: false, reason: "suppression-check-failed" };
   }
   return { send: true };
+}
+
+/** Shared K-09 check. Throws when Twenty cannot answer, so the gate fails closed. */
+export async function suppressionFromSharedCheck(email: string): Promise<boolean> {
+  const result = await assertNotSuppressed(email);
+  if (result.ok) return false;
+  if (result.reason === "suppressed") return true;
+  throw new Error(result.reason);
+}
+
+/**
+ * K-10 path. OFF unless INQUIRY_AUTO_REPLY_ENABLED=true. When on, calls the
+ * shared suppression check before any send decision. This module does not send.
+ */
+export async function evaluateInquiryAutoReply(
+  inquiry: AutoReplyInquiry,
+  deps: {
+    env?: NodeJS.ProcessEnv;
+    enabled?: boolean;
+    config?: AutoReplyConfig;
+    isSuppressed?: (email: string) => Promise<boolean>;
+  } = {},
+): Promise<AutoReplyDecision> {
+  const env = deps.env ?? process.env;
+  const enabled = deps.enabled ?? isAutoReplyEnabled(env);
+  if (!enabled) return { send: false, reason: "disabled" };
+  return decideAutoReply(inquiry, {
+    enabled: true,
+    config: deps.config ?? getAutoReplyConfig(env),
+    isSuppressed: deps.isSuppressed ?? suppressionFromSharedCheck,
+  });
 }

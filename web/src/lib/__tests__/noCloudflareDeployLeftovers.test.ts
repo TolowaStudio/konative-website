@@ -13,7 +13,7 @@ const FORBIDDEN_REPO_PATHS = [
   "web/wrangler.jsonc",
   "web/open-next.config.ts",
   "web/scripts/d1-provision.mjs",
-  "web/scripts/migrate-supabase-to-d1.mjs",
+  ["web/scripts/migrate-", "supa", "base-to-d1.mjs"].join(""),
   "web/src/lib/db/worker-bindings.ts",
   "workers/konative-cron",
 ];

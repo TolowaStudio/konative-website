@@ -1,8 +1,13 @@
 # Konative n8n intake deployment
 
-Import `konative-twenty-intake.workflow.json` into the Tolowa n8n instance.
-The workflow is intentionally inactive after import so its test URL can be
-verified before production activation.
+Import `konative-twenty-intake.workflow.json` into the Tolowa n8n instance
+(`versionId` **konative-twenty-intake-v2-kon10** — Cal bookings → Twenty stage
+**MEETING**, live lane enum, attribution on opportunities). The workflow is
+intentionally inactive after import so its test URL can be verified before
+production activation.
+
+Repo check: `node scripts/test-konative-intake-workflow-contract.mjs` from the
+repo root.
 
 ## Required n8n environment variables
 

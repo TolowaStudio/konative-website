@@ -4,23 +4,23 @@ const mocks = vi.hoisted(() => ({
   countDcFacilities: vi.fn(),
   countGenerationPipeline: vi.fn(),
   countNetworkFacilities: vi.fn(),
+  countIndexedWaterSites: vi.fn(),
   sanityFetch: vi.fn(),
-  supabaseFrom: vi.fn(),
 }))
 
-vi.mock('@/lib/db', () => ({
-  countDcFacilities: mocks.countDcFacilities,
-  countGenerationPipeline: mocks.countGenerationPipeline,
-  countNetworkFacilities: mocks.countNetworkFacilities,
-  DatabaseUnavailableError: class DatabaseUnavailableError extends Error {},
-}))
+vi.mock('@/lib/db', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/db')>()
+  return {
+    ...actual,
+    countDcFacilities: mocks.countDcFacilities,
+    countGenerationPipeline: mocks.countGenerationPipeline,
+    countNetworkFacilities: mocks.countNetworkFacilities,
+    countIndexedWaterSites: mocks.countIndexedWaterSites,
+  }
+})
 
 vi.mock('@sanity/client', () => ({
   createClient: () => ({ fetch: mocks.sanityFetch }),
-}))
-
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ from: mocks.supabaseFrom }),
 }))
 
 async function loadGet() {
@@ -31,16 +31,14 @@ async function loadGet() {
 
 describe('GET /api/v1/health', () => {
   beforeEach(() => {
-    mocks.countDcFacilities.mockReset()
-    mocks.countGenerationPipeline.mockReset()
-    mocks.countNetworkFacilities.mockReset()
+    mocks.countDcFacilities.mockReset().mockResolvedValue(7)
+    mocks.countGenerationPipeline.mockReset().mockResolvedValue(7)
+    mocks.countNetworkFacilities.mockReset().mockResolvedValue(7)
+    mocks.countIndexedWaterSites.mockReset().mockResolvedValue(3)
     mocks.sanityFetch.mockReset().mockResolvedValue({
       articleCount: 4,
       feedCount: 2,
       dealCount: 1,
-    })
-    mocks.supabaseFrom.mockReset().mockReturnValue({
-      select: vi.fn().mockResolvedValue({ count: 3 }),
     })
   })
 
@@ -59,11 +57,7 @@ describe('GET /api/v1/health', () => {
     errorSpy.mockRestore()
   })
 
-  it('returns 200 and preserves zero counts when postgres paths succeed', async () => {
-    mocks.countDcFacilities.mockResolvedValue(0)
-    mocks.countGenerationPipeline.mockResolvedValue(0)
-    mocks.countNetworkFacilities.mockResolvedValue(0)
-
+  it('returns 200 with counts from the database and water from data_sources', async () => {
     const response = await (await loadGet())()
 
     expect(response.status).toBe(200)
@@ -71,10 +65,57 @@ describe('GET /api/v1/health', () => {
       articleCount: 4,
       feedCount: 2,
       dealCount: 1,
-      facilitiesScored: 0,
-      generatorsTracked: 0,
+      facilitiesScored: 7,
+      generatorsTracked: 7,
       waterSitesIndexed: 3,
-      networkNodesIndexed: 0,
+      networkNodesIndexed: 7,
     })
+    expect(mocks.countIndexedWaterSites).toHaveBeenCalled()
+  })
+
+  it('fails closed with 503 when every required intel table is empty', async () => {
+    mocks.countDcFacilities.mockResolvedValue(0)
+    mocks.countGenerationPipeline.mockResolvedValue(0)
+    mocks.countNetworkFacilities.mockResolvedValue(0)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const response = await (await loadGet())()
+
+    expect(response.status).toBe(503)
+    await expect(response.json()).resolves.toMatchObject({
+      error: 'intel tables empty',
+      emptyTables: ['dc_facilities', 'generation_pipeline', 'network_facilities'],
+      facilitiesScored: 0,
+    })
+    expect(errorSpy).toHaveBeenCalled()
+    errorSpy.mockRestore()
+  })
+
+  it('fails closed with 503 naming the one empty table when others are populated', async () => {
+    mocks.countDcFacilities.mockResolvedValue(10)
+    mocks.countGenerationPipeline.mockResolvedValue(0)
+    mocks.countNetworkFacilities.mockResolvedValue(5)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const response = await (await loadGet())()
+
+    expect(response.status).toBe(503)
+    await expect(response.json()).resolves.toMatchObject({
+      emptyTables: ['generation_pipeline'],
+      facilitiesScored: 10,
+      networkNodesIndexed: 5,
+    })
+    errorSpy.mockRestore()
+  })
+
+  it('does not gate on the water count, which has no table of its own', async () => {
+    mocks.countDcFacilities.mockResolvedValue(4)
+    mocks.countGenerationPipeline.mockResolvedValue(4)
+    mocks.countNetworkFacilities.mockResolvedValue(4)
+    mocks.countIndexedWaterSites.mockResolvedValue(0)
+
+    const response = await (await loadGet())()
+
+    expect(response.status).toBe(200)
   })
 })

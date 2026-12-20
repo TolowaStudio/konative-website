@@ -60,8 +60,6 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_GHOST_URL: ${{ secrets.NEXT_PUBLIC_GHOST_URL }}
           NEXT_PUBLIC_GHOST_CONTENT_API_KEY: ${{ secrets.NEXT_PUBLIC_GHOST_CONTENT_API_KEY }}
           NEXT_PUBLIC_GTM_ID: ${{ secrets.NEXT_PUBLIC_GTM_ID }}
@@ -73,8 +71,6 @@ jobs:
             --build-arg NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL}" \
             --build-arg NEXT_PUBLIC_SANITY_PROJECT_ID="${NEXT_PUBLIC_SANITY_PROJECT_ID}" \
             --build-arg NEXT_PUBLIC_SANITY_DATASET="${NEXT_PUBLIC_SANITY_DATASET}" \
-            --build-arg NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL}" \
-            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
             --build-arg NEXT_PUBLIC_GHOST_URL="${NEXT_PUBLIC_GHOST_URL}" \
             --build-arg NEXT_PUBLIC_GHOST_CONTENT_API_KEY="${NEXT_PUBLIC_GHOST_CONTENT_API_KEY}" \
             --build-arg NEXT_PUBLIC_GTM_ID="${NEXT_PUBLIC_GTM_ID}" \
@@ -90,7 +86,6 @@ jobs:
         run: |
           SECRETS="\
           SANITY_API_TOKEN=konative-SANITY_API_TOKEN:latest,\
-          SUPABASE_SERVICE_ROLE_KEY=konative-SUPABASE_SERVICE_ROLE_KEY:latest,\
           ANTHROPIC_API_KEY=konative-ANTHROPIC_API_KEY:latest,\
           CRON_SECRET=konative-CRON_SECRET:latest,\
           NEWS_INGEST_TOKEN=konative-NEWS_INGEST_TOKEN:latest,\
@@ -110,6 +105,9 @@ jobs:
           else
             echo "konative-ADMIN_ACCESS_TOKEN missing — deploy without admin lock until operator adds secret"
           fi
+          # KON-6: --update-env-vars never deletes, so the retired database's variables
+          # (set by earlier deploys) are removed explicitly below; --set-secrets already
+          # replaces the whole secret list, which drops its service-role binding.
           # TOL-3556: --set-secrets REPLACES the service's whole secret list, so a CAL_WEBHOOK_SECRET
           # mapped by hand would be dropped on the next deploy. Bind it here whenever the secret
           # exists; until then /api/cal/webhook stays fail-closed (503) and the deploy still succeeds.
@@ -140,12 +138,11 @@ jobs:
             --memory 1Gi \
             --cpu 1 \
             --set-secrets="${SECRETS}" \
+            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY" \
             --update-env-vars="\
           NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }},\
           NEXT_PUBLIC_SANITY_PROJECT_ID=${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }},\
           NEXT_PUBLIC_SANITY_DATASET=${{ secrets.NEXT_PUBLIC_SANITY_DATASET }},\
-          NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }},\
-          NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }},\
           NEXT_PUBLIC_GHOST_URL=${{ secrets.NEXT_PUBLIC_GHOST_URL }},\
           NEXT_PUBLIC_GHOST_CONTENT_API_KEY=${{ secrets.NEXT_PUBLIC_GHOST_CONTENT_API_KEY }},\
           NEXT_PUBLIC_GTM_ID=${{ secrets.NEXT_PUBLIC_GTM_ID }},\
@@ -170,7 +167,7 @@ jobs:
           if gcloud secrets versions access latest --secret=konative-DATABASE_URI --project="${{ env.GCP_PROJECT }}" >/dev/null 2>&1; then
             test "${code}" = "200"
           else
-            echo "DATABASE_URI secret not set — health 503 acceptable until Supabase DATABASE_URI is configured"
+            echo "DATABASE_URI secret not set — health 503 acceptable until Cloud SQL DATABASE_URI is configured"
           fi
 
   pmtiles-post-deploy:

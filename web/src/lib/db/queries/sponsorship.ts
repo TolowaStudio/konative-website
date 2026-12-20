@@ -1,4 +1,4 @@
-import { getD1 } from "@/lib/db/client";
+import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
 
 export interface SponsorshipPlacementRow {
   id: string;
@@ -41,6 +41,35 @@ export async function queryActiveSponsorshipPlacement(
       .first<SponsorshipPlacementRow>();
   } catch {
     return null;
+  }
+}
+
+/**
+ * Atomically bump a sponsorship counter. A single UPDATE with COALESCE is race-free
+ * on both D1 and Postgres and also handles NULL counters (a bound `0` never equals
+ * NULL in a compare-and-swap). Returns false when the placement does not exist.
+ * Database failures are logged and rethrown so the caller cannot mistake an
+ * outage for "unknown placement".
+ */
+export async function incrementSponsorshipCounter(
+  entityId: string,
+  field: "impressions" | "clicks",
+): Promise<boolean> {
+  if (field !== "impressions" && field !== "clicks") {
+    throw new Error(`Unsupported sponsorship counter: ${String(field)}`);
+  }
+  const db = await getD1();
+  try {
+    const result = await db
+      .prepare(
+        `UPDATE sponsorship_placements SET ${field} = COALESCE(${field}, 0) + 1
+         WHERE id = ?`,
+      )
+      .bind(entityId)
+      .run();
+    return (result.meta?.changes ?? 0) > 0;
+  } catch (error) {
+    return rethrowD1OperationFailure("incrementSponsorshipCounter", error);
   }
 }
 

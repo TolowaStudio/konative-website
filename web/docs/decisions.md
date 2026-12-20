@@ -24,6 +24,13 @@ Capture architecture decisions that affect the future WebOS starter.
 - Tradeoffs: Anyone with links to the old `konative-website` Vercel project must migrate env vars, domains, and Postgres/Blob links to **`konative-site`** (or rename the project in Vercel to match).
 - Affected files: `web/**`, root `README.md`, `CLAUDE.md`, `scripts/vercel-bootstrap.sh`, `web/docs/database-setup.md`, `web/docs/deploy-readiness-checklist.md`, `web/docs/dns-setup.md`, `web/docs/analytics-setup.md`, `web/next.config.ts`, `docs/ai-os/*`
 
+### 2026-12-03 — K-E1 snapshot desk template, accuracy bar, delivery gate
+- Context: Deal engine v2 needs a consistent One-Site / Continuity Snapshot desk artifact with named provenance per field, a written accuracy bar before any auto-send, human approval, and G3 “budgetary, not a quote” labeling. Automated delivery waits on K-14.
+- Decision: Add `@/lib/snapshotDesk/*` (field template, `evaluateAccuracyBar`, `renderSnapshotDesk`, `decideSnapshotDelivery`); docs under `docs/deal-engine/`; env `SNAPSHOT_DESK_AUTO_DELIVER_ENABLED` and `SNAPSHOT_DESK_K14_UNBLOCKED` both default off.
+- Why: Mirrors K-10 fail-closed gating; keeps buyer-facing figures labeled; holds unattended paths until dependencies ship.
+- Tradeoffs: No UI or Twenty write path in this slice — desk uses render + manual send until K-14 wires delivery.
+- Affected files: `web/src/lib/snapshotDesk/**`, `docs/deal-engine/k-e1-*.md`, `web/.env.local.example`
+
 ### 2026-12-04 — K-E6 channel partner program (deal engine v2)
 - Context: Carrier/CLEC referral partners (FiberUnity pilot) need written agent-of-record and split terms, Pathfinder conflict checks, and G10 naming gates before automation.
 - Decision: Add `docs/deal-engine/k-e6-*` runbooks plus `web/src/lib/channelPartner/*` (terms evaluator, Pathfinder check, env-gated automation). Partnership contact intake routes to `channel-partner-desk` in CRM webhook payload. Rates stay out of the public repo (G4).
@@ -37,3 +44,10 @@ Capture architecture decisions that affect the future WebOS starter.
 - Why: Fail-closed judgment layer in front of deterministic suppression/policy; matches signed TypeSafe decision map first fork.
 - Tradeoffs: Live NTIA script requires TypeSafe key when gate is shadow; dry-run defaults gate off unless env explicitly set.
 - Affected files: `web/src/lib/jev/**`, `web/src/lib/outreach/campaign/**`, `web/scripts/ntia-outreach-send.ts`, `web/docs/outreach/send-safety-gate-k0.md`
+
+### 2026-12-14 — K-09 one Twenty suppression source
+- Context: The shared check filtered Person `outreachStatus` on DNC and BOUNCED, which are not values in the live Twenty enum, and it did not read unmailable people or the July 2026 bulk cohort.
+- Decision: One read-only Twenty source: `doNotContact`, `OPTED_OUT`, `QUEUED`, `mailable = false`, and notes titled `konative-suppression:july-2026-bulk` (TOL-3553). K-10 (`evaluateInquiryAutoReply`, flag off, no send), K-11 (newsletter confirmation), and K-12 (`ntia-outreach-send.ts`, live only when `KONATIVE_CAMPAIGN_SEND_ENABLED=true`) call `assertNotSuppressed` before Mailgun. Fail closed.
+- Why: A filter the API rejects blocks every later send, including newsletter confirmation. The July cohort stays in the same workspace instead of a second list.
+- Tradeoffs: `QUEUED` is now blocked at send time (21 legacy records). The July note title is empty until those recipients are marked. `mailable = false` is the bounce signal because message `deliveryStatus = BOUNCED` is unused.
+- Affected files: `web/src/lib/outreach/suppression.ts`, `web/src/lib/forms/autoReply.ts`, `web/src/app/(frontend)/api/contact/route.ts`, `web/src/lib/newsletter/suppression.ts`

@@ -1,6 +1,7 @@
-export function analyticsEnv(): 'prod' | 'preview' {
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname
+/** `hostname` lets server code (webhooks) classify the deploy it runs on; the browser reads window. */
+export function analyticsEnv(hostname?: string): 'prod' | 'preview' {
+  const host = hostname ?? (typeof window !== 'undefined' ? window.location.hostname : undefined)
+  if (host !== undefined) {
     if (host === 'konative.com' || host === 'www.konative.com') return 'prod'
     if (host.endsWith('.run.app') || host.includes('localhost')) return 'preview'
   }

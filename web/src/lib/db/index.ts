@@ -1,24 +1,11 @@
 /**
- * Konative data access — Postgres on Cloud Run; Supabase fallback where coded.
+ * Konative intelligence data access — Postgres on Cloud Run (DATABASE_URI).
  */
 export {
   DatabaseUnavailableError,
   getD1,
   rethrowD1OperationFailure,
 } from "./client";
-export {
-  readWithSupabaseFallback,
-  noteSupabaseFallback,
-  logSupabaseFallbackError,
-  isSupabaseFallbackDisabled,
-  SupabaseFallbackDisabledError,
-} from "./supabaseFallback";
-export {
-  isD1TbcpReady,
-  isD1QueueReady,
-  isD1SponsorshipReady,
-  resetD1ReadyCache,
-} from "./isPopulated";
 export {
   queryTbcpAwards,
   queryTbcpAwardsList,
@@ -29,6 +16,7 @@ export {
 export {
   queryActiveSponsorshipPlacement,
   querySponsorshipPlacements,
+  incrementSponsorshipCounter,
   type SponsorshipPlacementRow,
   type SponsorshipAnalyticsFilters,
 } from "./queries/sponsorship";
@@ -53,3 +41,30 @@ export {
   countGenerationPipeline,
   type GenerationPipelineMapRow,
 } from "./queries/generation-pipeline";
+export {
+  queryDcProjectsList,
+  queryDcFacilityWithScores,
+  queryDcFacilitiesByState,
+  type DcProjectListRow,
+  type DcFacilityDetailRow,
+  type DcAvailabilityScoreRow,
+} from "./queries/dc-projects";
+export {
+  queryNetworkFacilitiesByState,
+  queryGenerationPipelineByState,
+} from "./queries/market-intel";
+export {
+  queryInvestmentDeals,
+  queryAllInvestmentDeals,
+  mapDealForApi,
+  type InvestmentDealRow,
+} from "./queries/investment-deals";
+export { queryFeedSources, type FeedSourceDashboardRow } from "./queries/feed-sources";
+export { countIndexedWaterSites } from "./queries/data-sources";
+export {
+  queryRecentIntelArticles,
+  queryIntelArticleCategoryCounts,
+  type IntelArticleRow,
+  type IntelCategoryCount,
+} from "./queries/intel-articles";
+export { toCount } from "./count";

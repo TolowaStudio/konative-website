@@ -5,6 +5,7 @@ import {
   isContactHoneypotTripped,
   stripContactHoneypot,
 } from "@/lib/forms/contactAntiSpam";
+import { evaluateInquiryAutoReply } from "@/lib/forms/autoReply";
 import { submitForm } from "@/lib/forms/submit";
 import { submitFormResponse } from "@/lib/forms/formResponse";
 import { contactSchema } from "@/lib/forms/schemas/contact";
@@ -42,6 +43,16 @@ export async function POST(request: Request) {
     payload,
     emailSubject: `New Konative Contact: ${b?.name ?? "Unknown"} from ${b?.organization ?? "Unknown"}`,
   });
+
+  // K-10: the acknowledgement gate calls the shared suppression check.
+  // The flag defaults off, and this route still does not send the reply.
+  if (result.ok) {
+    await evaluateInquiryAutoReply({
+      name: b?.name,
+      email: b?.email,
+      fundingProgram: b?.fundingProgram,
+    });
+  }
 
   return submitFormResponse(result);
 }

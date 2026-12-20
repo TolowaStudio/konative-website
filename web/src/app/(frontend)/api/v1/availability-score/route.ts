@@ -1,27 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { assembleCAS, type EnvironmentalFlags } from '@/lib/availability-score'
-import {
-  DatabaseUnavailableError,
-  isD1QueueReady,
-  logSupabaseFallbackError,
-  noteSupabaseFallback,
-  queryInterconnectionQueueRadius,
-} from '@/lib/db'
+import { queryInterconnectionQueueRadius } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-// ── Supabase helper ───────────────────────────────────────────────────────────
-
-function getSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return null
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-}
-
-// ── Queue data via existing RPC ───────────────────────────────────────────────
+// ── Queue data (D1 / Postgres) ────────────────────────────────────────────────
 
 interface QueueRpcRow {
   id: string
@@ -55,64 +39,23 @@ function summarizeQueue(rows: QueueRpcRow[]): QueueSummary {
   return { totalMwWithin50Km, queueProjectCount, nearestQueueKm, queueCountWithin25Km }
 }
 
-/**
- * D1/Postgres first (same table the /api/v1/queue route reads). Supabase is the
- * fallback only while the D1 queue table is empty, and that is logged (or throws
- * with KONATIVE_SUPABASE_FALLBACK=off). Before this the score read Supabase
- * only, and any Supabase failure came back as a believable all-zero queue.
- */
 async function fetchQueueData(lat: number, lng: number): Promise<QueueSummary> {
-  // This endpoint worked on Supabase alone before, so an unreachable primary
-  // store keeps degrading to the fallback (logged, or thrown when switched off)
-  // instead of turning a live endpoint into a 500.
-  let primaryUnavailable: string | null = null
-  let d1Ready = false
-  try {
-    d1Ready = await isD1QueueReady()
-  } catch (error) {
-    if (!(error instanceof DatabaseUnavailableError)) {
-      throw error
-    }
-    primaryUnavailable = `primary database unavailable: ${error.message}`
-  }
-
-  if (d1Ready) {
-    const d1Rows = await queryInterconnectionQueueRadius(lat, lng, 50)
-    return summarizeQueue(
-      (d1Rows ?? []).map((r) => ({
-        id: r.id,
-        capacity_mw: r.capacity_mw,
-        poi_lat: r.poi_lat,
-        poi_lng: r.poi_lng,
-        distance_km: r.distance_km ?? 0,
-      })),
-    )
-  }
-
-  noteSupabaseFallback(
-    'api/v1/availability-score',
-    primaryUnavailable ?? 'D1 interconnection_queue is empty',
+  const d1Rows = await queryInterconnectionQueueRadius(lat, lng, 50)
+  if (!d1Rows) return EMPTY_QUEUE
+  return summarizeQueue(
+    d1Rows.map((r) => ({
+      id: r.id,
+      capacity_mw: r.capacity_mw,
+      poi_lat: r.poi_lat,
+      poi_lng: r.poi_lng,
+      distance_km: r.distance_km ?? 0,
+    })),
   )
-  const supabase = getSupabase()
-  if (!supabase) return EMPTY_QUEUE
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc('get_interconnection_queue_radius', {
-    p_lat: lat,
-    p_lng: lng,
-    p_radius_km: 50,
-  })
-
-  if (error || !data) {
-    logSupabaseFallbackError('api/v1/availability-score', error ?? 'rpc returned no data')
-    return EMPTY_QUEUE
-  }
-  return summarizeQueue(data as QueueRpcRow[])
 }
 
 // ── Environmental constraint bbox approximation ───────────────────────────────
 // Lightweight check: known large protected areas / key Indigenous land bboxes.
-// Full PostGIS lookup would need the CPCAD / CIRNAC tables loaded into Supabase.
+// Full PostGIS lookup would need the CPCAD / CIRNAC tables loaded into the intel DB.
 // This static approximation covers major known constraints at ~5km granularity.
 
 interface BBoxRegion {
