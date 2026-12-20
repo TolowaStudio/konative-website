@@ -103,12 +103,51 @@ describe("POST /api/cal/webhook", () => {
     });
     expect(sent.data.requirement).toContain("2026-11-18T17:00:00.000Z");
     expect(sent.data.requirement).toContain("Tribal broadband");
+    // This fixture carries no UTMs: attribution is explicit "unknown", not an invented campaign.
+    expect(sent.attribution).toMatchObject({ utm_source: "unknown" });
+    expect(sent.attribution.utm_campaign).toBeUndefined();
 
     const mail = brevoCalls();
     expect(mail).toHaveLength(1);
     const mailBody = JSON.parse((mail[0][1] as { body: string }).body);
     expect(mailBody.to).toEqual([{ email: "owner@example.com" }]);
     expect(mailBody.subject).toContain("Pat Rivers");
+  });
+
+  it("forwards the booking's real UTMs (tracking, metadata, hidden responses) as CRM attribution", async () => {
+    const res = await post({
+      ...bookingBody,
+      payload: {
+        ...bookingBody.payload,
+        type: "15min",
+        tracking: { utm_source: "linkedin" },
+        metadata: { utm_source: "ignored-by-tracking", utm_medium: "social" },
+        responses: {
+          ...bookingBody.payload.responses,
+          utm_campaign: { value: "tribal-q1", isHidden: true },
+          utm_content: { value: "hero-cta", isHidden: true },
+        },
+      },
+    });
+    expect(res.status).toBe(200);
+    const sent = JSON.parse((crmCalls()[0][1] as { body: string }).body);
+    expect(sent.attribution).toMatchObject({
+      utm_source: "linkedin",
+      utm_medium: "social",
+      utm_campaign: "tribal-q1",
+      utm_content: "hero-cta",
+    });
+  });
+
+  it("uses the event slug as utm_content when the booking's UTMs carry none", async () => {
+    const res = await post({
+      ...bookingBody,
+      payload: { ...bookingBody.payload, type: "15min", metadata: { utm_source: "newsletter" } },
+    });
+    expect(res.status).toBe(200);
+    const sent = JSON.parse((crmCalls()[0][1] as { body: string }).body);
+    expect(sent.attribution).toMatchObject({ utm_source: "newsletter", utm_content: "15min" });
+    expect(sent.attribution.utm_campaign).toBeUndefined();
   });
 
   it("returns 502 (so Cal.com retries) when the CRM webhook is not configured, even with CRM_WEBHOOK_REQUIRED unset", async () => {
