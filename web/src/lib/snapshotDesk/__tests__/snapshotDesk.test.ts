@@ -59,6 +59,27 @@ function validDcDraft(overrides?: Partial<SnapshotDraft>): SnapshotDraft {
   };
 }
 
+function validTribalDraft(): SnapshotDraft {
+  const fields: SnapshotFieldValue[] = [
+    dcField("site_address", "client_intake", "Tribal admin building"),
+    dcField("renewal_window", "client_intake", "2027-H1"),
+    dcField("current_carriers", "client_intake", "Client-stated primary and backup"),
+    dcField("alternatives_read", "human_analyst_synthesis", "Gap on diverse entrance B."),
+    dcField("indicative_mrc_band", "public_median_benchmarks", "Low five figures USD/mo band.", {
+      sourceLink: "https://example.com/tribal-median-2026",
+    }),
+    dcField("non_public_proof", "carrier_se_correspondence", "SE email confirms alternate path feasibility."),
+    dcField("recommended_next_step", "human_analyst_synthesis", "Schedule continuity workshop."),
+  ];
+  return {
+    variant: "tribal_continuity",
+    siteLabel: "Tribal admin building",
+    fields,
+    humanApprovedBy: "jeramey",
+    humanApprovedAt: "2026-12-03T20:30:00Z",
+  };
+}
+
 describe("K-E1 snapshot desk field template", () => {
   const VALID_SOURCES = [
     "client_intake",
@@ -163,24 +184,7 @@ describe("K-E1 accuracy bar", () => {
   });
 
   it("passes a complete tribal continuity draft", () => {
-    const fields: SnapshotFieldValue[] = [
-      dcField("site_address", "client_intake", "Tribal admin building"),
-      dcField("renewal_window", "client_intake", "2027-H1"),
-      dcField("current_carriers", "client_intake", "Client-stated primary and backup"),
-      dcField("alternatives_read", "human_analyst_synthesis", "Gap on diverse entrance B."),
-      dcField("indicative_mrc_band", "public_median_benchmarks", "Low five figures USD/mo band.", {
-        sourceLink: "https://example.com/tribal-median-2026",
-      }),
-      dcField("non_public_proof", "carrier_se_correspondence", "SE email confirms alternate path feasibility."),
-      dcField("recommended_next_step", "human_analyst_synthesis", "Schedule continuity workshop."),
-    ];
-    const draft: SnapshotDraft = {
-      variant: "tribal_continuity",
-      siteLabel: "Tribal admin building",
-      fields,
-      humanApprovedBy: "jeramey",
-      humanApprovedAt: "2026-12-03T20:30:00Z",
-    };
+    const draft = validTribalDraft();
     expect(evaluateAccuracyBar(draft).ok).toBe(true);
     const rendered = renderSnapshotDesk(draft);
     expect(
@@ -302,9 +306,49 @@ describe("K-E1 delivery gate", () => {
     });
   });
 
-  it("allows deliver only when bar passes, human approved, and flags on", () => {
-    expect(decideSnapshotDelivery(validDcDraft(), enabledK14)).toEqual({ deliver: true });
+  it("allows deliver only when bar passes, human approved, flags on, and no NDA-gated field is populated", () => {
+    expect(decideSnapshotDelivery(validTribalDraft(), enabledK14)).toEqual({ deliver: true });
   });
+
+  it("keeps a DC brief with brand-free on-net / lateral reads on the manual path (G3)", () => {
+    // validDcDraft carries "Two on-net paths at entrance A" and a lateral estimate: no brand named.
+    expect(decideSnapshotDelivery(validDcDraft(), enabledK14)).toEqual({
+      deliver: false,
+      reason: "nda-gated-fields-require-manual-delivery",
+    });
+    for (const id of ["on_net_read", "near_net_lateral"]) {
+      const draft = validDcDraft();
+      draft.fields = draft.fields.map((f) =>
+        f.fieldId === id ? { ...f, body: "Lit building; on-net at the meet-me room." } : f,
+      );
+      expect(evaluateAccuracyBar(draft).ok).toBe(true);
+      expect(decideSnapshotDelivery(draft, enabledK14)).toEqual({
+        deliver: false,
+        reason: "nda-gated-fields-require-manual-delivery",
+      });
+    }
+  });
+
+  it.each(["Ziply", "Spectrum", "Cox", "Frontier", "Crown Castle", "Lightpath"])(
+    "treats %s as a carrier name: blocked from unattended delivery and from non-NDA fields",
+    (brand) => {
+      const onNet = validDcDraft();
+      onNet.fields = onNet.fields.map((f) =>
+        f.fieldId === "on_net_read" ? { ...f, body: `${brand} on-net at entrance A.` } : f,
+      );
+      expect(decideSnapshotDelivery(onNet, enabledK14)).toEqual({
+        deliver: false,
+        reason: "carrier-names-require-manual-delivery",
+      });
+
+      const tribal = validTribalDraft();
+      tribal.fields = tribal.fields.map((f) =>
+        f.fieldId === "alternatives_read" ? { ...f, body: `${brand} has a diverse path.` } : f,
+      );
+      expect(evaluateAccuracyBar(tribal).failures).toContain("forbidden-carrier-claim:alternatives_read");
+      expect(decideSnapshotDelivery(tribal, enabledK14)).toMatchObject({ deliver: false });
+    },
+  );
 
   it("blocks when accuracy bar fails", () => {
     const draft = validDcDraft();

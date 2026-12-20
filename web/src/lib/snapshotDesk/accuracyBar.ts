@@ -29,7 +29,8 @@ function isValidIso8601Timestamp(s: string): boolean {
 const FORBIDDEN_ALWAYS_PATTERN = /commission|on-net at this address is guaranteed/i;
 
 /** G3: carrier brands are allowed only in NDA-gated fields, and never in automated delivery. */
-const CARRIER_NAME_PATTERN = /\b(verizon|at&t|lumen|t-mobile|comcast|centurylink|zayo|cogent)\b/i;
+const CARRIER_NAME_PATTERN =
+  /\b(verizon|at&t|lumen|t-mobile|comcast|centurylink|zayo|cogent|ziply|spectrum|cox|frontier|crown castle|lightpath|windstream|brightspeed|uniti|segra|everstream|fiberlight|astound)\b/i;
 
 function bodyViolatesAlwaysRules(body: string): boolean {
   return FORBIDDEN_ALWAYS_PATTERN.test(body);
