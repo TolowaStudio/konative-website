@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import posthog from 'posthog-js';
 import { SITE_SUPER_PROPERTIES, analyticsEnv } from '@/lib/analyticsEnv';
+import { registerCalBookingListener } from '@/lib/konativeWebAnalytics';
 
 function stripQuery(value: string) {
   try {
@@ -52,9 +53,13 @@ export default function PostHogAnalytics() {
         });
       }
     };
+    const unregisterCalBooking = registerCalBookingListener((event, properties) =>
+      posthog.capture(event, properties),
+    );
     window.addEventListener('tolowa:analytics', capture);
     document.addEventListener('click', captureDiscoveryCta);
     return () => {
+      unregisterCalBooking();
       window.removeEventListener('tolowa:analytics', capture);
       document.removeEventListener('click', captureDiscoveryCta);
     };
