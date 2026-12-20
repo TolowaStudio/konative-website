@@ -60,12 +60,14 @@ export async function queryGenerationPipelineByState(
 > {
   const db = await getD1();
   try {
+    // Postgres sorts NULLs first under DESC (SQLite sorts them last): order NULL capacity last
+    // explicitly so unknown-size projects never crowd the top-MW projects out of the LIMIT.
     const { results } = await db
       .prepare(
         `SELECT plant_id, plant_name, utility_name, county, technology, capacity_mw, planned_year
          FROM generation_pipeline
          WHERE state = ? AND planned_year >= ?
-         ORDER BY capacity_mw DESC
+         ORDER BY capacity_mw IS NULL, capacity_mw DESC, plant_id
          LIMIT ?`,
       )
       .bind(stateAbbr, minYear, limit)

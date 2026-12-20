@@ -162,6 +162,19 @@ describe("by-state market reads match the state exactly", () => {
     const rows = await queryGenerationPipelineByState("VA", 2026, 20);
     expect(rows.map((r) => r.plant_id)).toEqual(["p1"]);
   });
+
+  it("generation_pipeline: unknown (NULL) capacity sorts after every sized project, so LIMIT keeps the largest", async () => {
+    db.insert("generation_pipeline", [
+      { id: "n1", plant_id: "n1", plant_name: "Unknown A", state: "VA", capacity_mw: null, planned_year: 2030 },
+      { id: "n2", plant_id: "n2", plant_name: "Unknown B", state: "VA", capacity_mw: null, planned_year: 2030 },
+      { id: "s1", plant_id: "s1", plant_name: "Small", state: "VA", capacity_mw: 10, planned_year: 2030 },
+      { id: "b1", plant_id: "b1", plant_name: "Big", state: "VA", capacity_mw: 400, planned_year: 2030 },
+    ]);
+    const top2 = await queryGenerationPipelineByState("VA", 2026, 2);
+    expect(top2.map((r) => r.plant_id)).toEqual(["b1", "s1"]);
+    const all = await queryGenerationPipelineByState("VA", 2026, 20);
+    expect(all.map((r) => r.plant_id)).toEqual(["b1", "s1", "n1", "n2"]);
+  });
 });
 
 describe("investment deals", () => {
@@ -227,6 +240,17 @@ describe("investment deals", () => {
     const res = await queryInvestmentDeals({ status: "active", entityName: "Acme" });
     expect(res.deals.map((d) => d.id)).toEqual(["a"]);
     expect(res.total).toBe(1);
+  });
+
+  it("entity filter is case-insensitive", async () => {
+    db.insert("investment_deals", [
+      deal("m", 1, null, { title: "Microsoft Ashburn Campus" }),
+      deal("o", 2, null, { title: "Other Campus" }),
+    ]);
+    for (const q of ["microsoft", "MICROSOFT", "Microsoft"]) {
+      const res = await queryInvestmentDeals({ entityName: q });
+      expect(res.deals.map((d) => d.id)).toEqual(["m"]);
+    }
   });
 });
 

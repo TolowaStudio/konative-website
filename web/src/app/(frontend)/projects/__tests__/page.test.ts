@@ -56,10 +56,15 @@ describe("/projects page", () => {
       },
     });
     const { default: DetailPage } = await import("../[id]/page");
-    const text = collectText(await DetailPage({ params: Promise.resolve({ id: "f1" }) })).join(" ");
+    const text = collectText(await DetailPage({ params: Promise.resolve({ id: "f1" }) }), [], {
+      renderComponents: true,
+    }).join(" ");
     expect(mocks.queryDcFacilityWithScores).toHaveBeenCalledWith("f1");
     expect(text).toContain("Ashburn One");
     expect(text).toContain("Availability Score");
+    // The score bars render their labels; proves the unscored test's absence checks can fail.
+    expect(text).toContain("Permitting");
+    expect(text).toContain("Momentum");
     expect(text).not.toContain("Not yet scored");
   });
 
@@ -73,9 +78,12 @@ describe("/projects page", () => {
       scores: null,
     });
     const { default: DetailPage } = await import("../[id]/page");
-    const text = collectText(await DetailPage({ params: Promise.resolve({ id: "f2" }) })).join(" ");
+    const text = collectText(await DetailPage({ params: Promise.resolve({ id: "f2" }) }), [], {
+      renderComponents: true,
+    }).join(" ");
     expect(text).toContain("Unscored Site");
     expect(text).toContain("Not yet scored");
+    expect(text).not.toContain("Availability Score");
     expect(text).not.toContain("Permitting");
     expect(text).not.toContain("Momentum");
   });

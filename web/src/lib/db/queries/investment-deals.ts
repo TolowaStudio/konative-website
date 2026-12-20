@@ -73,8 +73,9 @@ export async function queryInvestmentDeals(
     binds.push(filters.status);
   }
   if (filters.entityName) {
-    conditions.push("title LIKE ?");
-    binds.push(`%${filters.entityName}%`);
+    // LIKE is case-insensitive on SQLite/D1 but case-sensitive on Postgres: lower both sides.
+    conditions.push("LOWER(title) LIKE ?");
+    binds.push(`%${filters.entityName.toLowerCase()}%`);
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";

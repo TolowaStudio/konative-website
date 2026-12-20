@@ -97,9 +97,10 @@ describe("queryInvestmentDeals / mapDealForApi", () => {
     const out = await queryInvestmentDeals({ status: "active", entityName: "Acme", limit: 9999, offset: 3 });
 
     expect(out).toEqual({ deals: [row], total: 7 });
-    expect(calls[0].sql).toContain("WHERE status = ? AND title LIKE ?");
-    expect(calls[0].binds).toEqual(["active", "%Acme%"]);
-    expect(calls[1].binds).toEqual(["active", "%Acme%", 200, 3]);
+    // Postgres LIKE is case-sensitive: the portable form lowers both the column and the pattern.
+    expect(calls[0].sql).toContain("WHERE status = ? AND LOWER(title) LIKE ?");
+    expect(calls[0].binds).toEqual(["active", "%acme%"]);
+    expect(calls[1].binds).toEqual(["active", "%acme%", 200, 3]);
   });
 
   it("propagates database failures", async () => {
@@ -135,6 +136,8 @@ describe("market-intel by-state queries", () => {
     const rows = await queryGenerationPipelineByState("TX", 2026, 20);
     expect(rows).toHaveLength(1);
     expect(calls[0].binds).toEqual(["TX", 2026, 20]);
+    // Postgres puts NULLs first under DESC; the portable form orders NULL capacity last explicitly.
+    expect(calls[0].sql).toMatch(/ORDER BY capacity_mw IS NULL, capacity_mw DESC, plant_id/);
   });
 
   it("both propagate database failures", async () => {
