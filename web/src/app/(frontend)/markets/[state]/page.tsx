@@ -29,7 +29,9 @@ export async function generateMetadata({ params }: { params: Promise<{ state: st
   const market = MARKETS[state]
   if (!market) return {}
   const data = await getMarketData(market.abbr, market.name, market.country)
-  const indexable = marketHasIndexedProjects(data.projects.length)
+  // Only a query that answered "none" hides the page: during a Sanity outage every market would read as empty,
+  // and a crawl in that window would drop them all from search.
+  const indexable = !data.projectsKnown || marketHasIndexedProjects(data.projects.length)
   return {
     title: `${market.name} Data Center Market | Konative`,
     description: `Data center availability intelligence for ${market.name}. Projects, power pipeline, network infrastructure, and market activity — updated automatically.`,
@@ -89,6 +91,7 @@ const getMarketData = cache(async (abbr: string, name: string, country: string) 
   const [[facilities, network, power], [projects, news]] = await Promise.all([dbReads, editorial])
 
   return {
+    projectsKnown: projects.status === 'fulfilled',
     projects: projects.status === 'fulfilled' ? (projects.value as unknown[]) ?? [] : [],
     facilities: filterRowsForMarket(facilities ?? [], jurisdiction),
     network: filterRowsForMarket(network ?? [], jurisdiction),

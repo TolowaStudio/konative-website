@@ -69,6 +69,14 @@ describe("/markets/[state] page", () => {
     expect(mocks.queryGenerationPipelineByState).not.toHaveBeenCalled();
   });
 
+  it("keeps a market indexable when the Sanity query fails, since the project count is then unknown", async () => {
+    mocks.sanityFetch.mockRejectedValue(new Error("sanity down"));
+    const { generateMetadata } = await import("../[state]/page");
+    const meta = await generateMetadata(params("virginia"));
+    expect(meta.robots).toBeUndefined();
+    expect(meta.title).toContain("Virginia");
+  });
+
   it("leaves robots indexable on generateMetadata when a market has indexed DC projects", async () => {
     mocks.sanityFetch.mockResolvedValueOnce([
       { _id: "p1", name: "Ashburn Campus", status: "operational", capacityMw: 100 },
