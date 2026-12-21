@@ -8,7 +8,8 @@
 |-------|-------|------|
 | **CMS / curated content** | [Sanity](https://sanity.io) | Pages, tribal/news editorial, form submissions, site settings |
 | **Tabular intelligence** | **Supabase** (`tcbworxmlmxoyzcvdjhh`) | Intelligence tables and `/api/v1/*` read paths |
-| **Newsletter / blog** | Ghost (Railway) | Konative Dispatch and `/blog` |
+| **Newsletter** | Kit (form `10232167`) | The Konative Briefing signups |
+| **Blog / issue archive** | Ghost (Railway) | `/blog` and past issues on `/dispatch` |
 
 ## Local setup
 

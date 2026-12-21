@@ -339,7 +339,7 @@ export default function PowerMarketsPage() {
             marginBottom: 24,
             marginTop: 0,
           }}>
-            GET <span style={{ color: '#C8001F' }}>EARLY ACCESS</span><br />TO LIVE DATA
+            HEAR FIRST WHEN<br /><span style={{ color: '#C8001F' }}>LIVE DATA</span> LAUNCHES
           </h2>
           <p style={{
             fontFamily: "'Inter', sans-serif",
@@ -349,16 +349,15 @@ export default function PowerMarketsPage() {
             maxWidth: 480,
             margin: '0 auto 32px',
           }}>
-            Be first to access real-time ISO capacity data when it launches in Q3 2026. Join the waitlist.
+            Subscribe to The Konative Briefing, our email newsletter. We will announce real-time ISO capacity data there when it launches.
           </p>
 
           <div style={{ maxWidth: 480, margin: '0 auto' }}>
             <KitBriefingSignup
               inputId="power-markets-email"
-              submitLabel="Get early access"
               onDark
-              successMessage="You're on the list. We'll reach out when live data launches and send The Konative Briefing."
-              helperText="Konative uses Kit for The Konative Briefing and product updates. Unsubscribe anytime."
+              successMessage="You're on the list for The Konative Briefing. We'll announce live data there when it launches."
+              helperText="Konative uses Kit to send The Konative Briefing. Unsubscribe anytime."
               formStyleOverride={{ maxWidth: '100%' }}
             />
           </div>

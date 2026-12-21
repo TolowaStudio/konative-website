@@ -18,7 +18,7 @@
 
 ## Bulk / campaign email
 
-Newsletter uses Ghost. Outreach scripts use Mailgun or Cloudflare Email — not this Brevo path.
+The newsletter (The Konative Briefing) uses Kit, form `10232167`. Ghost sends no newsletter. Outreach scripts use Mailgun or Cloudflare Email — not this Brevo path.
 
 ## Historical note
 

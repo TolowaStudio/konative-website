@@ -20,6 +20,7 @@ const KIT_SIGNUP_SURFACES = [
   "app/(frontend)/_sections/MarketIntel.tsx",
   "app/(frontend)/market-intel/page.tsx",
   "app/(frontend)/power-markets/page.tsx",
+  "app/(frontend)/powered-land/page.tsx",
   "components/PremiumGate.tsx",
 ] as const;
 
@@ -54,7 +55,8 @@ describe("Kit Briefing signup (KON-55)", () => {
   it("embeds KitBriefingSignup on every public newsletter CTA surface", () => {
     for (const rel of KIT_SIGNUP_SURFACES) {
       const src = readFileSync(join(srcRoot, rel), "utf8");
-      expect(src, rel).toContain("KitBriefingSignup");
+      // The JSX tag, not the import: an unused import must not pass.
+      expect(src, rel).toMatch(/<KitBriefingSignup\b/);
       expect(src, rel).not.toContain("NewsletterSignup");
       expect(src, rel).not.toContain("/api/newsletter/subscribe");
     }
@@ -155,6 +157,21 @@ describe("Kit Briefing signup (KON-55)", () => {
       .filter((rel) => !allowed.includes(rel))
       .filter((rel) => /Konative\s+Dispatch/i.test(readFileSync(join(webRoot, rel), "utf8")));
     expect(offenders).toEqual([]);
+  });
+
+  it("setup docs and the env example do not direct operators to Ghost for the newsletter", () => {
+    const read = (rel: string) => readFileSync(join(repoRoot, rel), "utf8");
+    const database = read("web/docs/database-setup.md");
+    expect(database).toMatch(/\*\*Newsletter\*\* \| Kit \(form `10232167`\)/);
+    const email = read("web/docs/email-setup.md");
+    expect(email).toMatch(/newsletter \(The Konative Briefing\) uses Kit/);
+    const env = read("web/.env.local.example");
+    expect(env).toContain("Newsletter — Kit");
+    for (const doc of [database, email, env]) {
+      expect(doc).not.toMatch(/Konative Dispatch/i);
+      expect(doc).not.toMatch(/newsletter uses Ghost/i);
+      expect(doc).not.toMatch(/member create/i);
+    }
   });
 
   it("repo docs name Kit as the newsletter platform, not Ghost-only", () => {

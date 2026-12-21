@@ -92,6 +92,7 @@ export default function KitBriefingSignup({
   if (status === "done") {
     return (
       <p
+        role="status"
         className="kit-briefing-signup__success"
         style={{ fontFamily: BODY, fontSize: 16, lineHeight: 1.6, color: onDark ? "#fff" : "#111" }}
       >
@@ -130,7 +131,7 @@ export default function KitBriefingSignup({
         {status === "submitting" ? "Submitting…" : submitLabel}
       </button>
       {status === "error" ? (
-        <p style={{ fontFamily: BODY, fontSize: 13, color: onDark ? "#FCA5A5" : RED }}>
+        <p role="alert" style={{ fontFamily: BODY, fontSize: 13, color: onDark ? "#FCA5A5" : RED }}>
           Something went wrong. Try again or email hello@konative.com.
         </p>
       ) : null}
