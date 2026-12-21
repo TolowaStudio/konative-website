@@ -1,4 +1,6 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { toCount } from "@/lib/db/count";
+import { parseJsonObject } from "@/lib/db/json";
 
 export interface DcFacilityMapRow {
   id: string;
@@ -16,15 +18,6 @@ export interface DcFacilityMapRow {
   lat: number;
 }
 
-function parseRawData(raw: string | null): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
 function mapFacilityRow(row: {
   id: string;
   name: string;
@@ -39,7 +32,7 @@ function mapFacilityRow(row: {
   raw_data: string | null;
 }): DcFacilityMapRow | null {
   if (row.lat == null || row.lng == null) return null;
-  const raw = parseRawData(row.raw_data);
+  const raw = parseJsonObject(row.raw_data);
   return {
     id: row.id,
     name: row.name,
@@ -84,9 +77,9 @@ export async function countDcFacilities(): Promise<number> {
   const db = await getD1();
   try {
     const row = await db
-      .prepare(`SELECT COUNT(*) AS count FROM dc_facilities`)
-      .first<{ count: number }>();
-    return row?.count ?? 0;
+      .prepare(`SELECT CAST(COUNT(*) AS INTEGER) AS count FROM dc_facilities`)
+      .first<{ count: number | string }>();
+    return toCount(row?.count);
   } catch (error) {
     return rethrowD1OperationFailure("countDcFacilities", error);
   }

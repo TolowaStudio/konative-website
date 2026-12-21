@@ -1,41 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
-  isD1QueueReady: vi.fn(),
   queryInterconnectionQueueRadius: vi.fn(),
-  rpc: vi.fn(),
 }));
 
 vi.mock("@/lib/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db")>()),
-  isD1QueueReady: mocks.isD1QueueReady,
   queryInterconnectionQueueRadius: mocks.queryInterconnectionQueueRadius,
 }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc: mocks.rpc }) }));
 
 const d1Row = { id: "q1", capacity_mw: 100, poi_lat: 51, poi_lng: -114, distance_km: 10 };
 const req = () => new NextRequest("http://localhost/api/v1/availability-score?lat=51&lng=-114");
 
-function logs(spy: ReturnType<typeof vi.spyOn>, event: string) {
-  return spy.mock.calls.map((c) => c[1] as Record<string, unknown>).filter((p) => p?.event === event);
-}
-
-describe("GET /api/v1/availability-score queue source (TOL-324)", () => {
-  let errorSpy: ReturnType<typeof vi.spyOn>;
-
+describe("GET /api/v1/availability-score queue source", () => {
   beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://sb.example");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
-    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.isD1QueueReady.mockReset().mockResolvedValue(true);
     mocks.queryInterconnectionQueueRadius.mockReset().mockResolvedValue([d1Row]);
-    mocks.rpc.mockReset().mockResolvedValue({ data: [d1Row], error: null });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    errorSpy.mockRestore();
   });
 
   async function get() {
@@ -43,47 +23,31 @@ describe("GET /api/v1/availability-score queue source (TOL-324)", () => {
     return GET(req());
   }
 
-  it("reads the queue from D1 first: no Supabase rpc, no fallback log", async () => {
+  it("reads the queue from D1 and scores from the returned rows", async () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(mocks.queryInterconnectionQueueRadius).toHaveBeenCalledWith(51, -114, 50);
-    expect(mocks.rpc).not.toHaveBeenCalled();
-    expect(logs(errorSpy, "supabase_fallback")).toHaveLength(0);
+    const body = await res.json();
+    // 100 MW within 50 km -> "limited" (5); nearest POI 10 km -> distance score 25.
+    expect(body.dimensions.queue.score).toBe(5);
+    expect(body.dimensions.queue.detail).toContain("100 MW in queue within 50 km");
+    expect(body.dimensions.power.detail).toContain("10.0 km to nearest queue POI");
   });
 
-  it("logs a supabase_fallback and uses the rpc when the D1 queue table is empty", async () => {
-    mocks.isD1QueueReady.mockResolvedValue(false);
-    await get();
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(logs(errorSpy, "supabase_fallback")[0]).toMatchObject({ site: "api/v1/availability-score" });
-  });
-
-  it("an unreachable primary store still degrades to the fallback, visibly, by default", async () => {
-    const { DatabaseUnavailableError } = await import("@/lib/db");
-    mocks.isD1QueueReady.mockRejectedValue(new DatabaseUnavailableError("no DATABASE_URI"));
+  it("scores the queue dimensions as empty when the D1 queue has no rows", async () => {
+    mocks.queryInterconnectionQueueRadius.mockResolvedValue([]);
     const res = await get();
     expect(res.status).toBe(200);
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(logs(errorSpy, "supabase_fallback")[0]).toMatchObject({
-      reason: expect.stringContaining("no DATABASE_URI"),
-    });
+    const body = await res.json();
+    expect(body.dimensions.queue.score).toBe(0);
+    expect(body.dimensions.queue.detail).toContain("0 MW in queue within 50 km");
+    expect(body.dimensions.power.detail).toContain("No queue POIs found nearby");
   });
 
-  it("throws instead of reading Supabase when KONATIVE_SUPABASE_FALLBACK=off", async () => {
-    vi.stubEnv("KONATIVE_SUPABASE_FALLBACK", "off");
-    mocks.isD1QueueReady.mockResolvedValue(false);
-    await expect(get()).rejects.toMatchObject({ name: "SupabaseFallbackDisabledError" });
-    expect(mocks.rpc).not.toHaveBeenCalled();
-  });
-
-  it("logs a supabase_fallback_error instead of a silent all-zero queue when the rpc fails", async () => {
-    mocks.isD1QueueReady.mockResolvedValue(false);
-    mocks.rpc.mockResolvedValue({ data: null, error: { message: "rpc down" } });
-    const res = await get();
-    expect(res.status).toBe(200);
-    expect(logs(errorSpy, "supabase_fallback_error")[0]).toMatchObject({
-      site: "api/v1/availability-score",
-      error: "rpc down",
-    });
+  it("the populated and empty queues produce different overall scores (queue result is not discarded)", async () => {
+    const populated = await (await get()).json();
+    mocks.queryInterconnectionQueueRadius.mockResolvedValue([]);
+    const empty = await (await get()).json();
+    expect(populated.score).toBeGreaterThan(empty.score);
   });
 });

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { queryDcProjectsList } from '@/lib/db'
 
 export const revalidate = 3600;
 
@@ -11,11 +11,6 @@ export const metadata: Metadata = {
   description: 'Browse data center facilities scored by power, water, and fiber infrastructure proximity. Konative tracks active and planned data centers across all major US markets.',
 }
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-
 const STATUS_COLORS: Record<string, string> = {
   operational: '#22c55e',
   construction: '#f59e0b',
@@ -25,7 +20,7 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 type ScoreRow = {
-  id: number
+  id: string
   name: string
   state: string | null
   status: string | null
@@ -36,15 +31,8 @@ type ScoreRow = {
 }
 
 export default async function ProjectsPage() {
-  const { data, error } = await supabase
-    .from('dc_availability_scores')
-    .select('id,name,state,status,availability_score,power_score,water_score,fiber_score')
-    .order('availability_score', { ascending: false })
-    .limit(500)
+  const rows: ScoreRow[] = await queryDcProjectsList(500)
 
-  const rows: ScoreRow[] = (error || !data) ? [] : data as ScoreRow[]
-
-  // group by state
   const byState: Record<string, ScoreRow[]> = {}
   for (const r of rows) {
     const key = r.state ?? 'Other'
@@ -55,7 +43,6 @@ export default async function ProjectsPage() {
 
   return (
     <div style={{ background: '#0b1020', minHeight: '100vh', color: '#f6f7fb', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      {/* Hero */}
       <div style={{ borderBottom: '1px solid #1e293b', padding: '3rem 2rem 2rem' }}>
         <div style={{ maxWidth: 960, margin: '0 auto' }}>
           <p style={{ fontSize: '0.75rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#64748b', marginBottom: '0.5rem' }}>

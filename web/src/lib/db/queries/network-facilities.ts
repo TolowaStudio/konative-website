@@ -1,4 +1,6 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { toCount } from "@/lib/db/count";
+import { parseJsonObject } from "@/lib/db/json";
 
 export interface NetworkFacilityMapRow {
   pdb_id: number | null;
@@ -15,15 +17,6 @@ export interface NetworkFacilityMapRow {
   lat: number;
 }
 
-function parseRawData(raw: string | null): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
 function mapNetworkRow(row: {
   pdb_id: number | null;
   name: string | null;
@@ -37,7 +30,7 @@ function mapNetworkRow(row: {
   raw_data: string | null;
 }): NetworkFacilityMapRow | null {
   if (row.lat == null || row.lng == null) return null;
-  const raw = parseRawData(row.raw_data);
+  const raw = parseJsonObject(row.raw_data);
   return {
     pdb_id: row.pdb_id,
     name: row.name,
@@ -88,9 +81,9 @@ export async function countNetworkFacilities(): Promise<number> {
   const db = await getD1();
   try {
     const row = await db
-      .prepare(`SELECT COUNT(*) AS count FROM network_facilities`)
-      .first<{ count: number }>();
-    return row?.count ?? 0;
+      .prepare(`SELECT CAST(COUNT(*) AS INTEGER) AS count FROM network_facilities`)
+      .first<{ count: number | string }>();
+    return toCount(row?.count);
   } catch (error) {
     return rethrowD1OperationFailure("countNetworkFacilities", error);
   }

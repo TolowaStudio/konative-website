@@ -44,7 +44,7 @@ export default function Footer() {
               ["News Archive", "/news"],
               ["Tribal DC Tracker", "/tribal/projects"],
               ["Market Coverage", "/markets"],
-              ["TBCP 3 / NEGP Awardees", "/tribal/grants"],
+              ["TBCP 3 / NEGP Awardees", "/tribal/funding-navigator"],
               ["Voice-to-Scope", "/tribal/scope"],
               ["TBCP Awards", "/tribal/awards"],
               ["Connectivity Map", "/map"],
