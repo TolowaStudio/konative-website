@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import {
   KIT_BRIEFING_FORM_ACTION,
   KIT_BRIEFING_FORM_ID,
+  submitKitBriefingSignup,
 } from "@/lib/kit/briefingForm";
 
 const BODY = "Inter, sans-serif";
@@ -75,24 +76,14 @@ export default function KitBriefingSignup({
     e.preventDefault();
     if (!email.trim()) return;
     setStatus("submitting");
-    try {
-      const body = new URLSearchParams({ email_address: email.trim() });
-      const res = await fetch(KIT_BRIEFING_FORM_ACTION, {
-        method: "POST",
-        mode: "no-cors",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body,
-      });
-      // no-cors yields opaque response; Kit returns 302 on success — treat submit as done.
-      void res;
-      setStatus("done");
-      setEmail("");
-      onSubscribed?.();
-    } catch {
+    const result = await submitKitBriefingSignup(email);
+    if (result === "error") {
       setStatus("error");
+      return;
     }
+    setStatus("done");
+    setEmail("");
+    onSubscribed?.();
   }
 
   if (status === "done") {
