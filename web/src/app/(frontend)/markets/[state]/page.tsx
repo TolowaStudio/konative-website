@@ -9,7 +9,7 @@ import {
   queryNetworkFacilitiesByState,
 } from '@/lib/db'
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 // ── Market definitions ────────────────────────────────────────────────────────
 
@@ -228,12 +228,6 @@ export const MARKETS: Record<string, {
     tier: 'emerging',
     fiberBrief: 'Indianapolis is a 2026 deal-activity leader, drawing on its central-US crossroads position for logistics and network transit — but like the other secondary markets driving this cycle, its metro dark-fiber density is thinner than the established cores of Northern Virginia, Silicon Valley, Chicago, and Dallas. Carrier-neutral sourcing matters more here, since no single national network blankets the market the way it does in Chicago. Plan for 20-week-to-one-year fiber cable lead times when scoping laterals into new Indianapolis sites.',
   },
-}
-
-// ── Static params ─────────────────────────────────────────────────────────────
-
-export async function generateStaticParams() {
-  return Object.keys(MARKETS).map((state) => ({ state }))
 }
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
