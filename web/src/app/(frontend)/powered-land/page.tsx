@@ -292,7 +292,7 @@ export default function PoweredLandPage() {
           <p>
             A blocked project rarely loses its interconnection commitment. When the original sponsor walks, the asset becomes re-tradable — often quietly, often with a new community story, sometimes under a tribal-land or Indigenous Development Corporation alternative that moves faster than a saturated grid. Konative tracks the pool and connects the next sponsor to it.{" "}
             <Link href="/dispatch/issue-2-stalled-projects" className="powered-land__inline-link">
-              Issue #2 of Konative Dispatch
+              Issue #2 of The Konative Briefing
             </Link>{" "}
             covers this in detail.
           </p>
@@ -321,7 +321,11 @@ export default function PoweredLandPage() {
             Signal only — no hyperscaler comms, no listicles.
           </p>
           <div className="powered-land__signup">
-            <KitBriefingSignup inputId="powered-land-email" />
+            <KitBriefingSignup
+              inputId="powered-land-email"
+              onDark
+              formStyleOverride={{ margin: "0 auto" }}
+            />
           </div>
           <div className="powered-land__ctas">
             <Link href="/land/submit" className="powered-land__cta-primary">

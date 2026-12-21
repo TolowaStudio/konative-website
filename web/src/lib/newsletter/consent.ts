@@ -1,12 +1,8 @@
 // Express-consent record for Konative Dispatch signups (TS-4378, G5/G6).
 //
-// The server owns the wording: the client only says "the box was ticked"
-// (`consent: true`) plus which form it came from. The exact wording and its
-// version are stamped onto the stored record here, so the record always holds
-// what the visitor was shown, never what a client claimed.
-//
-// If you change CONSENT_WORDING you MUST bump CONSENT_VERSION and keep the
-// Legacy consent wording (Sanity newsletterSubscriber records from the retired Ghost path).
+// Legacy: the wording and record shape below describe the Sanity newsletterSubscriber
+// records written by the retired Ghost signup path (KON-55). New signups go to Kit.
+// Keep it as the record of what those visitors were shown.
 
 export const CONSENT_VERSION = "2026-11-26.1";
 
@@ -40,7 +36,7 @@ export interface ConsentRecord {
   consentAt: string;
   consentFormId: string;
   optInMethod: "double_opt_in";
-  /** pending until the Ghost confirmation link is clicked. */
+  /** pending until the Ghost confirmation link was clicked. */
   optInStatus: "pending_confirmation";
 }
 

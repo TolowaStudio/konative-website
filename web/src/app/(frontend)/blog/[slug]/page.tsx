@@ -195,7 +195,11 @@ export default async function BlogPostPage({
 
         <div className="blog-post__cta">
           <div className="newsletter-signup newsletter-signup--banner">
-            <KitBriefingSignup inputId="blog-post-email" />
+            <KitBriefingSignup
+              inputId="blog-post-email"
+              onDark
+              formStyleOverride={{ margin: "0 auto" }}
+            />
           </div>
         </div>
 

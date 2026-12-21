@@ -356,6 +356,7 @@ export default function PowerMarketsPage() {
             <KitBriefingSignup
               inputId="power-markets-email"
               submitLabel="Get early access"
+              onDark
               successMessage="You're on the list. We'll reach out when live data launches and send The Konative Briefing."
               helperText="Konative uses Kit for The Konative Briefing and product updates. Unsubscribe anytime."
               formStyleOverride={{ maxWidth: '100%' }}

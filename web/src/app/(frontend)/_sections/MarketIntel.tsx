@@ -225,6 +225,7 @@ export default function MarketIntel({ articles }: MarketIntelProps) {
           <KitBriefingSignup
             inputId="homepage-market-intel-email"
             submitLabel="Subscribe free"
+            onDark
             helperText="Konative uses Kit for The Konative Briefing. Unsubscribe anytime."
           />
         </div>

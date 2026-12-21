@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // --- Members (total + Konative Dispatch subscribers) ---------------------
+  // --- Members (total + Dispatch newsletter subscribers) ---------------------
   // Ghost's /members endpoint accepts ?limit=1 and returns meta.pagination.total
   // — efficient way to get a count without pulling the full list.
   const totalMembers = await ghostAdminCount(
@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
     )}`,
   );
 
-  // --- Konative Dispatch posts (count + last 5 slugs) ----------------------
+  // --- Dispatch posts (count + last 5 slugs) ----------------------
   let dispatchPostCount: number | null = null;
   let dispatchRecent: Array<{ slug: string; title: string; published_at: string | null }> = [];
   if (ghostConfigured) {

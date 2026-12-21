@@ -49,6 +49,8 @@ export interface KitBriefingSignupProps {
   showEmailLabel?: boolean;
   formStyleOverride?: CSSProperties;
   inputId?: string;
+  /** Light text for forms placed on a dark background. */
+  onDark?: boolean;
   onSubscribed?: () => void;
 }
 
@@ -65,6 +67,7 @@ export default function KitBriefingSignup({
   showEmailLabel = false,
   formStyleOverride,
   inputId = "kit-briefing-email",
+  onDark = false,
   onSubscribed,
 }: KitBriefingSignupProps) {
   const [email, setEmail] = useState("");
@@ -90,7 +93,7 @@ export default function KitBriefingSignup({
     return (
       <p
         className="kit-briefing-signup__success"
-        style={{ fontFamily: BODY, fontSize: 16, lineHeight: 1.6, color: "#111" }}
+        style={{ fontFamily: BODY, fontSize: 16, lineHeight: 1.6, color: onDark ? "#fff" : "#111" }}
       >
         {successMessage}
       </p>
@@ -127,12 +130,12 @@ export default function KitBriefingSignup({
         {status === "submitting" ? "Submitting…" : submitLabel}
       </button>
       {status === "error" ? (
-        <p style={{ fontFamily: BODY, fontSize: 13, color: RED }}>
+        <p style={{ fontFamily: BODY, fontSize: 13, color: onDark ? "#FCA5A5" : RED }}>
           Something went wrong. Try again or email hello@konative.com.
         </p>
       ) : null}
       {helperText ? (
-        <p style={{ fontFamily: BODY, fontSize: 12, color: "#6B7280", lineHeight: 1.5 }}>
+        <p style={{ fontFamily: BODY, fontSize: 12, color: onDark ? "rgba(255,255,255,0.75)" : "#6B7280", lineHeight: 1.5 }}>
           {helperText}
         </p>
       ) : null}

@@ -54,7 +54,7 @@ async function getIssue(slug: string): Promise<DispatchIssue | null> {
     const data = (await res.json()) as { posts?: GhostPost[] };
     const post = data.posts?.[0];
     if (!post) return null;
-    // Only render if this post belongs to Konative Dispatch (by tag).
+    // Only render if this post is a Dispatch archive issue (by tag).
     const tagSlugs = new Set([
       post.primary_tag?.slug,
       ...(post.tags?.map((t) => t.slug) ?? []),
@@ -87,9 +87,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const issue = await getIssue(slug);
-  if (!issue) return { title: "Konative Dispatch" };
+  if (!issue) return { title: "The Konative Briefing" };
   return {
-    title: `${issue.title} — Konative Dispatch`,
+    title: `${issue.title} — The Konative Briefing`,
     description: issue.excerpt,
     alternates: { canonical: `/dispatch/${issue.slug}` },
     openGraph: {
@@ -120,12 +120,12 @@ export default async function DispatchIssuePage({
     image: issue.feature_image,
     datePublished: issue.published_at,
     authors: issue.authors.map((a) => ({ name: a.name })),
-    section: "Konative Dispatch",
-    tags: ["powered land", "data center", "konative dispatch"],
+    section: "The Konative Briefing",
+    tags: ["powered land", "data center", "konative briefing"],
   });
   const breadcrumbs = breadcrumbSchema([
     { name: "Home", url: SITE_URL },
-    { name: "Konative Dispatch", url: `${SITE_URL}/dispatch` },
+    { name: "The Konative Briefing", url: `${SITE_URL}/dispatch` },
     { name: issue.title, url: canonicalUrl },
   ]);
 
@@ -137,7 +137,7 @@ export default async function DispatchIssuePage({
           ← All issues
         </Link>
         <header className="dispatch-issue__header">
-          <p className="dispatch-issue__eyebrow">Konative Dispatch</p>
+          <p className="dispatch-issue__eyebrow">The Konative Briefing</p>
           <h1 className="dispatch-issue__title">{issue.title}</h1>
           {issue.excerpt && (
             <p className="dispatch-issue__excerpt">{issue.excerpt}</p>

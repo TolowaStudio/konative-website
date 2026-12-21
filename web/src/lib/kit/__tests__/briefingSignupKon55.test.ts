@@ -25,13 +25,13 @@ const KIT_SIGNUP_SURFACES = [
 
 const repoRoot = join(srcRoot, "../..");
 
-function walk(dir: string, out: string[] = []): string[] {
+function walk(dir: string, out: string[] = [], match = /\.(ts|tsx)$/): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
       if (name === "__tests__" || name === "node_modules") continue;
-      walk(full, out);
-    } else if (/\.(ts|tsx)$/.test(name)) out.push(full);
+      walk(full, out, match);
+    } else if (match.test(name)) out.push(full);
   }
   return out;
 }
@@ -139,6 +139,22 @@ describe("Kit Briefing signup (KON-55)", () => {
     );
     expect(src).not.toContain("NewsletterSignup");
     expect(src).not.toContain("/api/newsletter/subscribe");
+  });
+
+  it("leaves no public 'Konative Dispatch' copy", () => {
+    const allowed = [
+      // Ghost identity of the read-only Dispatch archive.
+      "src/lib/ghost.ts",
+      // Wording shown to people who opted in before Kit; kept as the consent record.
+      "src/lib/newsletter/consent.ts",
+    ];
+    const webRoot = join(srcRoot, "..");
+    const offenders = ["src", "scripts", "content"]
+      .flatMap((dir) => walk(join(webRoot, dir), [], /\.(tsx?|mjs|md)$/))
+      .map((file) => file.slice(webRoot.length + 1))
+      .filter((rel) => !allowed.includes(rel))
+      .filter((rel) => /Konative\s+Dispatch/i.test(readFileSync(join(webRoot, rel), "utf8")));
+    expect(offenders).toEqual([]);
   });
 
   it("repo docs name Kit as the newsletter platform, not Ghost-only", () => {

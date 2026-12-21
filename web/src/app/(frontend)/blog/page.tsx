@@ -10,7 +10,7 @@ import {
 
 // Server-component conversion 2026-05-23 — was client-rendered. Now SSR'd
 // so search engines and AI answer engines see the post list at first paint.
-// Excludes Konative Dispatch issues (they have their own archive at /dispatch).
+// Excludes Dispatch archive issues (they have their own archive at /dispatch).
 export const revalidate = 300;
 
 export const metadata: Metadata = {
@@ -40,7 +40,7 @@ interface BlogCardPost {
 
 async function getPosts(): Promise<BlogCardPost[]> {
   if (!ghostUrl() || !ghostContentKey()) return [];
-  // Exclude Konative Dispatch — those live at /dispatch.
+  // Exclude Dispatch archive issues — those live at /dispatch.
   const filter = encodeURIComponent(
     `status:published+primary_tag:-${KONATIVE_TAG_SLUG}`,
   );

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { MARKETS } from './(frontend)/markets/[state]/page'
 import { lastModifiedForSitemapPage } from '@/lib/seo/sitemapPageLastModified'
 
-// Sitemap regenerates hourly so newly-published Ghost posts (Konative Dispatch
+// Sitemap regenerates hourly so newly-published Ghost posts (Dispatch archive
 // issues and blog posts) appear without a redeploy. See STRATEGY.md B1.
 export const revalidate = 3600
 
@@ -110,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // --- intelligence sub-pages (if any canonical deep-links exist) ---------------
   const intelligenceRoutes: MetadataRoute.Sitemap = []
 
-  // --- Ghost-backed dynamic posts (Konative Dispatch only) -------------------
+  // --- Ghost-backed dynamic posts (Dispatch archive only) -------------------
   // For connectivity-first, include /dispatch/* dynamically. Do NOT include /blog/*
   // in canonical sitemap.
   const ghostPosts = await fetchGhostPosts()
