@@ -88,8 +88,8 @@ export async function ghostContentFetch(
 // See STRATEGY.md B6, Stash /projects/konative/strategy.
 //
 // Two identifiers, two purposes:
-//   - KONATIVE_NEWSLETTER_ID — the Ghost "newsletter" record. Used to subscribe
-//     new members to Konative Dispatch on signup and to drive email sends.
+//   - KONATIVE_NEWSLETTER_ID — the retired Ghost "newsletter" record. Signups go
+//     to Kit (KON-55); only the admin snapshot reads this, to count old members.
 //   - KONATIVE_TAG_SLUG — the Ghost primary-tag slug used to categorize posts
 //     belonging to this publication. Filtering posts by primary_tag is more
 //     reliable than filtering by `newsletter.slug` because Ghost only sets a

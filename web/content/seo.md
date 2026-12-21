@@ -79,8 +79,8 @@ analysis than any traditional brokerage. We work for our clients, not the carrie
 - **Meta description:** Book a 15-minute discovery call with the Konative team. We'll confirm project fit and outline next steps. No pitch deck, no obligation.
 
 ### /dispatch
-- **Meta title:** Konative Dispatch | Tribal Infrastructure Intelligence
-- **Meta description:** The Konative Dispatch covers tribal data center development, federal funding programs, North American connectivity markets, and infrastructure intelligence for nations, investors, and developers.
+- **Meta title:** The Konative Briefing | Tribal Infrastructure Intelligence
+- **Meta description:** The Konative Briefing covers tribal data center development, federal funding programs, North American connectivity markets, and infrastructure intelligence for nations, investors, and developers.
 
 ### /blog
 - **Meta title:** Konative Blog | Tribal Infrastructure & Connectivity Analysis

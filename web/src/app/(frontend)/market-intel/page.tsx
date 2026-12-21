@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { NewsletterConsentCheckbox } from "@/components/NewsletterConsentCheckbox";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 
 interface Article {
   id: string;
@@ -28,11 +28,6 @@ export default function MarketIntelPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [subscribed, setSubscribed] = useState(false);
-  const [subscribing, setSubscribing] = useState(false);
-
   useEffect(() => {
     fetch("/api/v1/content?limit=100")
       .then((res) => res.json())
@@ -49,23 +44,6 @@ export default function MarketIntelPage() {
     activeCategory === "all"
       ? articles
       : articles.filter((a) => a.category === activeCategory);
-
-  async function handleSubscribe() {
-    if (!email || !consent || subscribing || subscribed) return;
-    setSubscribing(true);
-    try {
-      const res = await fetch("/api/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source: "market_intel_page", consent: true }),
-      });
-      if (res.ok) setSubscribed(true);
-    } catch {
-      // silently fail
-    } finally {
-      setSubscribing(false);
-    }
-  }
 
   return (
     <div style={{ background: "#FFFFFF", minHeight: "100vh" }}>
@@ -270,50 +248,11 @@ export default function MarketIntelPage() {
               Data center land, power, and capital movement — twice a week for developers and investors.
             </p>
 
-            {subscribed ? (
-              <div style={{
-                fontFamily: "'Inter', sans-serif", fontWeight: 600,
-                fontSize: 14, color: "#C8001F", padding: "14px 0",
-              }}>
-                Subscribed! ✓
-              </div>
-            ) : (
-              <>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  style={{
-                    width: "100%", padding: "12px 16px",
-                    border: "1px solid #E0DDD8", background: "#fff",
-                    fontFamily: "'Inter', sans-serif", fontSize: 14,
-                    marginBottom: 10, outline: "none",
-                    boxSizing: "border-box", borderRadius: 0,
-                  }}
-                />
-                <NewsletterConsentCheckbox
-                  checked={consent}
-                  onChange={setConsent}
-                  style={{ marginBottom: 10 }}
-                />
-                <button
-                  type="button"
-                  onClick={handleSubscribe}
-                  disabled={subscribing || !consent}
-                  style={{
-                    width: "100%", padding: 14, background: "#C8001F",
-                    color: "#fff", border: "none",
-                    fontFamily: "'Inter', sans-serif", fontWeight: 600,
-                    fontSize: 12, textTransform: "uppercase", letterSpacing: "0.12em",
-                    cursor: subscribing || !consent ? "not-allowed" : "pointer",
-                    opacity: subscribing || !consent ? 0.7 : 1, borderRadius: 0,
-                  }}
-                >
-                  SUBSCRIBE FREE
-                </button>
-              </>
-            )}
+            <KitBriefingSignup
+              inputId="market-intel-email"
+              submitLabel="Subscribe free"
+              formStyleOverride={{ maxWidth: "100%" }}
+            />
 
             <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: "#888", marginTop: 12 }}>
               Updated daily · {articles.length > 0 ? `${articles.length} articles indexed` : "12 live feeds"}

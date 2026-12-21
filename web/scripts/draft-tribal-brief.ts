@@ -200,7 +200,7 @@ function buildMarkdown(input: {
   md += `> [DRAFT — pick one: consent case study (Upper Nicola vote), BIA ROW primer, or "power without the building" (Ute → Meta PPA). 2–3 paragraphs.]\n\n`;
 
   md += `---\n\n`;
-  md += `_Tracking a tribal DC project or middle-mile build? **[Reach out](${SITE_URL}/contact)** or subscribe to Konative Dispatch._\n`;
+  md += `_Tracking a tribal DC project or middle-mile build? **[Reach out](${SITE_URL}/contact)** or subscribe to The Konative Briefing._\n`;
 
   return md;
 }
