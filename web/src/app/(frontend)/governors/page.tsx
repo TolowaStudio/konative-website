@@ -4,6 +4,8 @@ import { fetchGovernorDeskStats, isGovernorsDeskPublicReady } from "@/lib/govern
 
 import GovernorMapClient from "./GovernorMapClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Market Signals — Stalled Data Center Projects & Tribal Brief | Konative",
   description:
@@ -11,7 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function GovernorsPage() {
-  const stats = await fetchGovernorDeskStats().catch(() => null);
+  const stats = await fetchGovernorDeskStats().catch((err) => {
+    console.error("[governors] fetchGovernorDeskStats failed:", err);
+    return null;
+  });
   const deskReady = isGovernorsDeskPublicReady(stats);
 
   return (

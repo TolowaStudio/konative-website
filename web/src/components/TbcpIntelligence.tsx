@@ -21,9 +21,9 @@ export interface TbcpIntelligenceProps {
 
 /**
  * Credibility / intelligence artifact: renders the real, aggregated NTIA TBCP
- * Round 1–2 award data pulled from Supabase (`getTbcpSummary`).
+ * Round 1–2 award data pulled from the intel database (`getTbcpSummary`).
  *
- * If `summary` is null (Supabase unreachable / static no-network build), this
+ * If `summary` is null (database unreachable / static no-network build), this
  * renders nothing — no broken empty state. Numbers are never hardcoded; they
  * flow entirely from the live query result passed in.
  *

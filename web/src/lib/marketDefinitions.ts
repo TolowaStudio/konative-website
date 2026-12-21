@@ -1,4 +1,4 @@
-/** Shared /markets registry (imported by pages and sitemap — no Supabase side effects). */
+/** Shared /markets registry (imported by pages and sitemap — no DB client side effects). */
 
 export const MARKETS: Record<string, {
   name: string; abbr: string; country: string

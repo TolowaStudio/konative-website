@@ -24,6 +24,13 @@ Capture architecture decisions that affect the future WebOS starter.
 - Tradeoffs: Anyone with links to the old `konative-website` Vercel project must migrate env vars, domains, and Postgres/Blob links to **`konative-site`** (or rename the project in Vercel to match).
 - Affected files: `web/**`, root `README.md`, `CLAUDE.md`, `scripts/vercel-bootstrap.sh`, `web/docs/database-setup.md`, `web/docs/deploy-readiness-checklist.md`, `web/docs/dns-setup.md`, `web/docs/analytics-setup.md`, `web/next.config.ts`, `docs/ai-os/*`
 
+### 2026-12-03 — K-E1 snapshot desk template, accuracy bar, delivery gate
+- Context: Deal engine v2 needs a consistent One-Site / Continuity Snapshot desk artifact with named provenance per field, a written accuracy bar before any auto-send, human approval, and G3 “budgetary, not a quote” labeling. Automated delivery waits on K-14.
+- Decision: Add `@/lib/snapshotDesk/*` (field template, `evaluateAccuracyBar`, `renderSnapshotDesk`, `decideSnapshotDelivery`); docs under `docs/deal-engine/`; env `SNAPSHOT_DESK_AUTO_DELIVER_ENABLED` and `SNAPSHOT_DESK_K14_UNBLOCKED` both default off.
+- Why: Mirrors K-10 fail-closed gating; keeps buyer-facing figures labeled; holds unattended paths until dependencies ship.
+- Tradeoffs: No UI or Twenty write path in this slice — desk uses render + manual send until K-14 wires delivery.
+- Affected files: `web/src/lib/snapshotDesk/**`, `docs/deal-engine/k-e1-*.md`, `web/.env.local.example`
+
 ### 2026-12-04 — K-E6 channel partner program (deal engine v2)
 - Context: Carrier/CLEC referral partners (FiberUnity pilot) need written agent-of-record and split terms, Pathfinder conflict checks, and G10 naming gates before automation.
 - Decision: Add `docs/deal-engine/k-e6-*` runbooks plus `web/src/lib/channelPartner/*` (terms evaluator, Pathfinder check, env-gated automation). Partnership contact intake routes to `channel-partner-desk` in CRM webhook payload. Rates stay out of the public repo (G4).

@@ -1,17 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { queryDcFacilityWithScores } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-
 type FacilityRow = {
-  id: number
+  id: string
   name: string
   operator: string | null
   city: string | null
@@ -39,21 +34,15 @@ type ScoreRow = {
   lng: number
 }
 
-async function getFacility(id: number): Promise<{ facility: FacilityRow; scores: ScoreRow } | null> {
-  const [facRes, scoreRes] = await Promise.all([
-    supabase.from('dc_facilities').select('*').eq('id', id).single(),
-    supabase.from('dc_availability_scores').select('availability_score,power_score,water_score,fiber_score,land_score,permitting_score,momentum_score,lat,lng').eq('id', id).single(),
-  ])
-  if (facRes.error || !facRes.data) return null
-  return {
-    facility: facRes.data as FacilityRow,
-    scores: (scoreRes.data ?? { availability_score: 0, power_score: 0, water_score: 0, fiber_score: 0, land_score: 10, permitting_score: 8, momentum_score: 8, lat: 0, lng: 0 }) as ScoreRow,
-  }
+async function getFacility(id: string): Promise<{ facility: FacilityRow; scores: ScoreRow | null } | null> {
+  const result = await queryDcFacilityWithScores(id)
+  if (!result) return null
+  return { facility: result.facility as FacilityRow, scores: result.scores as ScoreRow | null }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
-  const result = await getFacility(Number(id))
+  const result = await getFacility(id)
   if (!result) return { title: 'Facility Not Found | Konative' }
   const { facility } = result
   return {
@@ -95,10 +84,9 @@ function ScoreBar({ label, value, max, color }: { label: string; value: number; 
 
 export default async function FacilityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numId = Number(id)
-  if (isNaN(numId)) return notFound()
+  if (!id?.trim()) return notFound()
 
-  const result = await getFacility(numId)
+  const result = await getFacility(id)
   if (!result) return notFound()
 
   const { facility: f, scores: s } = result
@@ -106,7 +94,8 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
   const statusLabel = STATUS_LABELS[f.status ?? ''] ?? (f.status ?? 'Unknown')
 
   const totalMax = 35 + 20 + 15 + 10 + 8 + 8
-  const scorePct = Math.round((s.availability_score / totalMax) * 100)
+  // `s` is null when the facility has no score row yet; show that instead of invented numbers.
+  const scorePct = s ? Math.round((s.availability_score / totalMax) * 100) : 0
 
   return (
     <div style={{ background: '#0b1020', minHeight: '100vh', color: '#f6f7fb', fontFamily: 'Inter, system-ui, sans-serif' }}>
@@ -166,7 +155,7 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
                 <div>
                   <span style={{ color: '#64748b' }}>Coordinates: </span>
                   <span style={{ color: '#f6f7fb', fontVariantNumeric: 'tabular-nums' }}>
-                    {s.lat ? `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}` : '—'}
+                    {s && s.lat && s.lng ? `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}` : '—'}
                   </span>
                 </div>
                 <div>
@@ -199,6 +188,8 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
           {/* Right: Availability Score card */}
           <div>
             <div style={{ background: '#0f1728', border: '1px solid #1e293b', borderRadius: 8, padding: '1.5rem', position: 'sticky', top: '1.5rem' }}>
+              {s ? (
+              <>
               <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                 <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#64748b', marginBottom: '0.5rem' }}>
                   Availability Score
@@ -220,6 +211,13 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
                 <ScoreBar label="Permitting" value={s.permitting_score} max={8} color="#06b6d4" />
                 <ScoreBar label="Momentum" value={s.momentum_score} max={8} color="#ec4899" />
               </div>
+
+              </>
+              ) : (
+                <p data-testid="not-scored" style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
+                  Not yet scored. This facility has no availability score on record.
+                </p>
+              )}
 
               <p style={{ fontSize: '0.7rem', color: '#475569', marginTop: '1rem', lineHeight: 1.5 }}>
                 Scores derived from proximity to USGS water monitoring sites, EIA transmission lines, and PeeringDB network exchange points. Updated on each data ingest cycle.

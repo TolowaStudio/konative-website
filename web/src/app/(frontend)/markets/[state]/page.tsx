@@ -1,28 +1,26 @@
+import { cache } from "react";
 import { bookingUrl } from "@/lib/booking";
 import { MARKETS } from "@/lib/marketDefinitions";
 import { marketHasIndexedProjects } from "@/lib/marketPageIndex";
 import {
   filterRowsForMarket,
-  marketStateExactValues,
   type MarketJurisdiction,
 } from "@/lib/marketStateMatch";
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
 import { createClient as createSanity } from '@sanity/client'
+import {
+  queryDcFacilitiesByState,
+  queryGenerationPipelineByState,
+  queryNetworkFacilitiesByState,
+} from '@/lib/db'
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 export { MARKETS };
 
-// MARKETS live in @/lib/marketDefinitions (shared without Supabase client side effects).
+// MARKETS live in @/lib/marketDefinitions (shared without DB client side effects).
 
-
-// ── Static params ─────────────────────────────────────────────────────────────
-
-export async function generateStaticParams() {
-  return Object.keys(MARKETS).map((state) => ({ state }))
-}
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
 
@@ -46,11 +44,6 @@ export async function generateMetadata({ params }: { params: Promise<{ state: st
 
 // ── Data fetchers ─────────────────────────────────────────────────────────────
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-
 const sanity = createSanity({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
   dataset: process.env.NEXT_PUBLIC_SANITY_DATASET || 'production',
@@ -66,55 +59,48 @@ function marketJurisdiction(abbr: string, name: string, country: string): Market
   return { abbr, name, country };
 }
 
-async function getMarketData(abbr: string, name: string, country: string) {
+const getMarketData = cache(async (abbr: string, name: string, country: string) => {
   const jurisdiction = marketJurisdiction(abbr, name, country);
-  const stateValues = marketStateExactValues(jurisdiction);
 
-  const [projects, facilities, network, power, news] = await Promise.allSettled([
+  // Database reads are NOT settled: an unreachable or failing database must surface
+  // as an error page, not render as a market with zero facilities (KON-6).
+  const dbReads = Promise.all([
+    queryDcFacilitiesByState(abbr, 50, name),
+    queryNetworkFacilitiesByState(abbr, 30, name),
+    country === 'US'
+      ? queryGenerationPipelineByState(abbr, new Date().getFullYear(), 20)
+      : Promise.resolve([]),
+  ])
+
+  // Editorial content from Sanity may degrade independently of the database.
+  const editorial = Promise.allSettled([
     // DC projects from Sanity
     sanity.fetch(`*[_type == "dataCenterProject" && country == $country && (provinceCode == $abbr || state == $name || state == $abbr)] | order(capacityMw desc) {
       _id, name, operator, city, state, provinceCode, status, capacityMw, source, blockReason
     }[0...50]`, { abbr, name, country }),
 
-    // IM3 facilities — exact state tokens only (no ilike substring pollution)
-    supabase.from('dc_facilities').select('id,name,operator,city,state,status,capacity_mw,facility_type')
-      .in('state', stateValues).limit(50),
-
-    // PeeringDB network nodes
-    supabase.from('network_facilities').select('pdb_id,name,org_name,city,state,net_count,ix_count')
-      .in('state', stateValues).limit(30),
-
-    // EIA planned generation (US markets only)
-    country === 'US'
-      ? supabase.from('generation_pipeline').select('plant_id,plant_name,utility_name,county,technology,capacity_mw,planned_year')
-          .eq('state', abbr).gte('planned_year', new Date().getFullYear())
-          .order('capacity_mw', { ascending: false }).limit(20)
-      : Promise.resolve({ data: [] as { plant_id: string }[] }),
-
     // Recent news from Sanity
     sanity.fetch(`*[_type == "article" && ($abbr in states || $name in states || $abbr in body[].children[].text || $name in body[].children[].text)] | order(publishedAt desc) {
       _id, title, publishedAt, sourceUrl, source
-    }[0...5]`, { abbr, name }).catch(() => []),
+    }[0...5]`, { abbr, name }),
   ])
 
-  const facilityRows =
-    facilities.status === 'fulfilled' ? (facilities.value.data ?? []) : [];
-  const networkRows =
-    network.status === 'fulfilled' ? (network.value.data ?? []) : [];
+  // Await together so a database rejection is never left unhandled while Sanity is in flight.
+  const [[facilities, network, power], [projects, news]] = await Promise.all([dbReads, editorial])
 
   return {
     projects: projects.status === 'fulfilled' ? (projects.value as unknown[]) ?? [] : [],
-    facilities: filterRowsForMarket(facilityRows, jurisdiction),
-    network: filterRowsForMarket(networkRows, jurisdiction),
-    power: power.status === 'fulfilled' ? (power.value.data ?? []) : [],
+    facilities: filterRowsForMarket(facilities ?? [], jurisdiction),
+    network: filterRowsForMarket(network ?? [], jurisdiction),
+    power: power ?? [],
     news: news.status === 'fulfilled' ? (news.value as unknown[]) ?? [] : [],
   }
-}
+})
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type Project = { _id: string; name: string; operator?: string; city?: string; state?: string; status: string; capacityMw?: number; source: string }
-type Facility = { id: number; name: string; operator?: string; city?: string; state?: string; status?: string; capacity_mw?: number; facility_type?: string }
+type Facility = { id: string; name: string; operator?: string; city?: string; state?: string; status?: string; capacity_mw?: number; facility_type?: string }
 type NetworkNode = { pdb_id: number; name: string; org_name?: string; city?: string; state?: string; net_count: number; ix_count: number }
 type PowerPlant = { plant_id: string; plant_name: string; utility_name?: string; county?: string; technology?: string; capacity_mw?: number; planned_year?: number }
 type NewsItem = { _id: string; title: string; publishedAt?: string; sourceUrl?: string; source?: string }

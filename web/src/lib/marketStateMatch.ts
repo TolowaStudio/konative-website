@@ -1,4 +1,4 @@
-/** Exact jurisdiction matching for /markets Supabase + in-memory filters (KON-59). */
+/** Exact jurisdiction matching for /markets DB + in-memory filters (KON-59). */
 
 export type MarketJurisdiction = {
   abbr: string;

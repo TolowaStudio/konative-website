@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
-import {
-  queryTbcpAwardsList,
-  isD1TbcpReady,
-  readWithSupabaseFallback,
-} from "@/lib/db";
+import { queryTbcpAwardsList } from "@/lib/db";
 import { JsonLd, breadcrumbSchema, SITE_URL } from "@/components/seo/JsonLd";
 import { formatAsOfLabel } from "@/lib/publicContentFreshness";
+import { formatUsdCompact, sumAwardAmountsUsd } from "@/lib/data/tbcpAwardAmount";
 
 import IndexTableClient, { type AwardRow } from "./IndexTableClient";
 
@@ -42,34 +38,8 @@ export const metadata: Metadata = {
 // --- Data ---------------------------------------------------------------
 
 async function getAwards(): Promise<AwardRow[]> {
-  return readWithSupabaseFallback<AwardRow[]>(
-    "tribal/index",
-    async () =>
-      (await isD1TbcpReady())
-        ? ((await queryTbcpAwardsList(1000)) as AwardRow[] | null)
-        : null,
-    async () => {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey =
-        process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!supabaseUrl || !supabaseKey) return [];
-
-      const supabase = createClient(supabaseUrl, supabaseKey);
-      const { data, error } = await supabase
-        .from("tbcp_awards")
-        .select(
-          "id,slug,grantee_name,award_amount_usd,nofo_round,project_type,lat,lng"
-        )
-        .order("award_amount_usd", { ascending: false })
-        .limit(1000);
-      if (error) {
-        console.error("[tribal/index] Supabase error:", error.message);
-        return [];
-      }
-      return (data as AwardRow[]) || [];
-    },
-  );
+  const rows = await queryTbcpAwardsList(1000);
+  return (rows as AwardRow[]) ?? [];
 }
 
 function fmt(n: number | null) {
@@ -84,10 +54,7 @@ function fmt(n: number | null) {
 export default async function TribalIndexPage() {
   const awards = await getAwards();
 
-  const totalFunded = awards.reduce(
-    (s, a) => s + (a.award_amount_usd ?? 0),
-    0
-  );
+  const totalFunded = sumAwardAmountsUsd(awards);
 
   // --- JSON-LD ---
   const breadcrumb = breadcrumbSchema([
@@ -233,7 +200,7 @@ export default async function TribalIndexPage() {
               { label: "Total Awards", value: awards.length.toString() },
               {
                 label: "Total Funded",
-                value: fmt(totalFunded),
+                value: formatUsdCompact(totalFunded),
               },
             ].map((s) => (
               <div key={s.label}>
@@ -279,7 +246,7 @@ export default async function TribalIndexPage() {
               padding: "48px 0",
             }}
           >
-            {/* VERIFY: If this shows, check SUPABASE_SERVICE_ROLE_KEY is set in Vercel env */}
+            {/* Empty TBCP index — intel DB returned no rows or is unreachable */}
             Award data temporarily unavailable. Please check back shortly.
           </p>
         ) : (

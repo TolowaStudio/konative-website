@@ -63,8 +63,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const ghostFallback = lastModifiedForSitemapPage('src/app/(frontend)/dispatch/page.tsx')
 
   const [governorStats, marketSlugsWithProjects] = await Promise.all([
-    fetchGovernorDeskStats().catch(() => null),
-    fetchMarketSlugsWithIndexedProjects().catch(() => new Set<string>()),
+    fetchGovernorDeskStats().catch((err) => {
+      console.error('[sitemap] fetchGovernorDeskStats failed:', err)
+      return null
+    }),
+    fetchMarketSlugsWithIndexedProjects().catch((err) => {
+      console.error('[sitemap] fetchMarketSlugsWithIndexedProjects failed:', err)
+      return new Set<string>()
+    }),
   ])
   const includeGovernors = isGovernorsDeskPublicReady(governorStats)
 
@@ -84,11 +90,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/tribal/sovereignty`, pageFile: 'src/app/(frontend)/tribal/sovereignty/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/tribal/carrier-check`, pageFile: 'src/app/(frontend)/tribal/carrier-check/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/tools/lateral-estimator`, pageFile: 'src/app/(frontend)/tools/lateral-estimator/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE}/tribal/grants`, pageFile: 'src/app/(frontend)/tribal/grants/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE}/tribal/scope`, pageFile: 'src/app/(frontend)/tribal/scope/page.tsx', changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE}/tribal/index`, pageFile: 'src/app/(frontend)/tribal/index/page.tsx', changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE}/tribal/projects`, pageFile: 'src/app/(frontend)/tribal/projects/page.tsx', changeFrequency: 'weekly', priority: 0.85 },
-    { url: `${BASE}/tribal/awards`, pageFile: 'src/app/(frontend)/tribal/awards/page.tsx', changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE}/tribal/awards`, pageFile: 'src/app/(frontend)/tribal/awards/page.tsx', changeFrequency: 'weekly', priority: 0.85 },
     { url: `${BASE}/call`, pageFile: 'src/app/(frontend)/call/page.tsx', changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/contact`, pageFile: 'src/app/(frontend)/contact/layout.tsx', changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE}/privacy`, pageFile: 'src/app/(frontend)/privacy/page.tsx', changeFrequency: 'yearly', priority: 0.3 },

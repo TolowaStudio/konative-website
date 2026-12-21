@@ -240,7 +240,7 @@ export default function AvailabilityScorePanel({ result, onClose }: Props) {
                 <li><strong style={{ color: 'rgba(255,255,255,0.6)' }}>Labor Market (10 pts)</strong> — proximity to major Canadian metro centers as a proxy for tech talent supply.</li>
               </ul>
               <p style={{ margin: '6px 0 0', color: 'rgba(255,255,255,0.25)' }}>
-                Computed at {new Date(metadata.computedAt).toLocaleTimeString()}. Queue data: Supabase PostGIS. Environmental: bbox approximation. Wildfire + Water: provincial lookup.
+                Computed at {new Date(metadata.computedAt).toLocaleTimeString()}. Queue data: interconnection queue database. Environmental: bbox approximation. Wildfire + Water: provincial lookup.
               </p>
             </div>
           )}

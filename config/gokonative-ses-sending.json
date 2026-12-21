@@ -1,0 +1,44 @@
+{
+  "domain": "gokonative.com",
+  "sesRegion": "us-east-2",
+  "easyDkimTokens": [],
+  "mailFromSubdomain": "mail",
+  "sesProductionAccess": {
+    "status": "granted",
+    "requestedAt": null,
+    "caseId": null,
+    "dailyQuota": 50000,
+    "verifiedOn": "2026-12-14",
+    "notes": "Production-approved in us-east-2 (50,000/day), verified 2026-12-14 per KON-53. Not a blocker. Case id not recorded in-repo."
+  },
+  "listmonk": {
+    "host": "ventures",
+    "migrationStatus": "pending_cutover",
+    "previousHost": "contabo-estate",
+    "publicUrl": null,
+    "smtp": {
+      "host": "email-smtp.us-east-2.amazonaws.com",
+      "port": 587,
+      "tls": "STARTTLS",
+      "soleEnabledServer": true,
+      "secretPhaseKey": "aws-ses-smtp-listmonk"
+    },
+    "fromAddress": "Jake Rivers <jake@gokonative.com>",
+    "estateRedirect": {
+      "hostname": "listmonk.tolowastudio.com",
+      "mode": "redirect_or_proxy",
+      "retainUntil": "campaign end + 30 days"
+    },
+    "sesEvents": {
+      "configurationSet": "konative-listmonk",
+      "snsTopic": "konative-ses-events",
+      "listmonkWebhookPath": "/webhooks/service/ses",
+      "eventTypes": ["BOUNCE", "COMPLAINT", "DELIVERY"]
+    }
+  },
+  "dmarc": {
+    "current": "p=none",
+    "target": "p=quarantine",
+    "moveAt": "end of clean warmup (KON-62)"
+  }
+}
