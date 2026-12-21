@@ -6,11 +6,28 @@ import { SITE_SUPER_PROPERTIES, analyticsEnv } from '@/lib/analyticsEnv';
 import { registerCalBookingListener } from '@/lib/konativeWebAnalytics';
 
 const PROD_HOSTS = new Set(['konative.com', 'www.konative.com']);
+const PERMITTED_UTM = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
 
-function shouldCaptureHost(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (process.env.NODE_ENV === 'test') return true;
-  return PROD_HOSTS.has(window.location.hostname.toLowerCase());
+export function sanitizeAnalyticsUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    const kept = new URLSearchParams();
+    url.searchParams.forEach((v, k) => {
+      const lower = k.toLowerCase();
+      if (PERMITTED_UTM.has(lower)) kept.set(lower, v);
+    });
+    const qs = kept.toString();
+    return `${url.origin}${url.pathname}${qs ? `?${qs}` : ''}`;
+  } catch {
+    return undefined;
+  }
+}
+
+export function shouldCaptureHost(hostname?: string): boolean {
+  if (typeof window === 'undefined' && hostname === undefined) return false;
+  if (hostname === undefined && process.env.NODE_ENV === 'test') return true;
+  const h = (hostname ?? window.location.hostname).toLowerCase();
+  return PROD_HOSTS.has(h);
 }
 
 export default function PostHogAnalytics() {
@@ -21,6 +38,8 @@ export default function PostHogAnalytics() {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
       defaults: '2026-05-30',
       autocapture: true,
+      capture_dead_clicks: false,
+      capture_heatmaps: false,
       capture_pageview: 'history_change',
       capture_pageleave: true,
       capture_performance: true,
@@ -28,11 +47,27 @@ export default function PostHogAnalytics() {
       disable_session_recording: false,
       session_recording: { maskAllInputs: true },
       disable_surveys: true,
+      mask_all_element_attributes: true,
+      mask_all_text: true,
       person_profiles: 'identified_only',
+      rageclick: false,
       respect_dnt: true,
+      save_campaign_params: true,
       // Super properties (TOL-1738 taxonomy): site is the production hostname, venture the slug.
       // Registered in `loaded` so the initial $pageview carries them.
       loaded: (ph) => ph.register({ ...SITE_SUPER_PROPERTIES, env: analyticsEnv() }),
+      before_send: (event) => {
+        if (!event?.properties) return event;
+        for (const key of ['$current_url', '$referrer']) {
+          const value = event.properties[key];
+          if (typeof value === 'string') {
+            const sanitized = sanitizeAnalyticsUrl(value);
+            if (sanitized) event.properties[key] = sanitized;
+            else delete event.properties[key];
+          }
+        }
+        return event;
+      },
     });
     const capture = (event: Event) => {
       const detail = (event as CustomEvent<{ event?: string; properties?: Record<string, string> }>).detail;
