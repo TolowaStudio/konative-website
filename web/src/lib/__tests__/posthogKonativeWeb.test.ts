@@ -59,9 +59,13 @@ describe('PostHog konative-web project (KON-43)', () => {
     expect(cloudbuild).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
   });
 
-  it('keeps session replay disabled in the client snippet', () => {
+  it('enables fleet-standard capture (autocapture, web vitals, exceptions, session recording with masked inputs)', () => {
     const snippet = readFileSync(resolve(webRoot, 'src/components/PostHogAnalytics.tsx'), 'utf8');
-    expect(snippet).toContain('disable_session_recording: true');
+    expect(snippet).toContain('autocapture: true');
+    expect(snippet).toContain('capture_performance: true');
+    expect(snippet).toContain('capture_exceptions: true');
+    expect(snippet).toContain('disable_session_recording: false');
+    expect(snippet).toContain('maskAllInputs: true');
   });
 
   it('does not embed legacy project ids or ingest tokens in site-facing web sources', () => {
