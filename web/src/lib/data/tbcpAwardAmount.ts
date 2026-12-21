@@ -1,4 +1,4 @@
-/** Coerce NTIA award amounts (D1/Supabase may return strings) for safe arithmetic. */
+/** Coerce NTIA award amounts (the database driver may return strings) for safe arithmetic. */
 export function parseAwardAmountUsd(
   v: number | string | null | undefined,
 ): number {
@@ -6,7 +6,7 @@ export function parseAwardAmountUsd(
   const n =
     typeof v === "number"
       ? v
-      : parseFloat(String(v).replace(/,/g, "").trim());
+      : parseFloat(String(v).replace(/[$,]/g, "").trim());
   return Number.isFinite(n) ? n : 0;
 }
 

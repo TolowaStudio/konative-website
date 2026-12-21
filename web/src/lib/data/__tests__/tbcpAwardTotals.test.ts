@@ -14,6 +14,7 @@ describe("KON-58 TBCP award totals", () => {
   it("parses comma-separated and string dollar amounts", () => {
     expect(parseAwardAmountUsd("1,250,000")).toBe(1_250_000);
     expect(parseAwardAmountUsd("750000")).toBe(750_000);
+    expect(parseAwardAmountUsd("$1,250,000")).toBe(1_250_000);
     expect(parseAwardAmountUsd("not-a-number")).toBe(0);
   });
 
