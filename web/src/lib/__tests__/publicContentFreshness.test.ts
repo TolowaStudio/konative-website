@@ -30,6 +30,13 @@ describe("publicContentFreshness (KON-15)", () => {
     expect(formatAsOfLabel("2026-11-15T00:00:00.000Z")).toBe("Data as of Nov 15, 2026 (UTC)");
   });
 
+  it("still shows stalled counts when newest stalledAt is unknown", () => {
+    expect(stalledStatFreshness(undefined, now)).toEqual({
+      hideStalledStat: false,
+      asOfLabel: null,
+    });
+  });
+
   it("hides governor stalled stat when newest stalledAt is beyond max age", () => {
     const stale = new Date(now);
     stale.setUTCDate(stale.getUTCDate() - 45);

@@ -635,7 +635,7 @@ export default function GovernorMapClient() {
 
       {/* Counts */}
       <div className="gov-counts">
-        {loading ? 'Loading…' : (
+        {loading ? 'Loading map layers…' : (
           <>
             {filteredLive.features.length} live · {filteredStalled.features.length} stalled · {filteredGovernors.features.length} gov · {filteredTribal.features.length} tribal
           </>

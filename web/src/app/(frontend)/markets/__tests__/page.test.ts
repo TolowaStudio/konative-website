@@ -60,4 +60,43 @@ describe("/markets/[state] page", () => {
     await expect(MarketPage(params("atlantis"))).rejects.toThrow("NEXT_NOT_FOUND");
     expect(mocks.queryDcFacilitiesByState).not.toHaveBeenCalled();
   });
+
+  it("sets robots noindex on generateMetadata when a market has zero indexed DC projects", async () => {
+    mocks.sanityFetch.mockResolvedValue([]);
+    const { generateMetadata } = await import("../[state]/page");
+    const meta = await generateMetadata(params("nunavut"));
+    expect(meta.robots).toEqual({ index: false, follow: true });
+    expect(mocks.queryGenerationPipelineByState).not.toHaveBeenCalled();
+  });
+
+  it("keeps a market indexable when the Sanity query fails, since the project count is then unknown", async () => {
+    mocks.sanityFetch.mockRejectedValue(new Error("sanity down"));
+    const { generateMetadata } = await import("../[state]/page");
+    const meta = await generateMetadata(params("virginia"));
+    expect(meta.robots).toBeUndefined();
+    expect(meta.title).toContain("Virginia");
+  });
+
+  it("leaves robots indexable on generateMetadata when a market has indexed DC projects", async () => {
+    mocks.sanityFetch.mockResolvedValueOnce([
+      { _id: "p1", name: "Ashburn Campus", status: "operational", capacityMw: 100 },
+    ]);
+    const { generateMetadata } = await import("../[state]/page");
+    const meta = await generateMetadata(params("virginia"));
+    expect(meta.robots).toBeUndefined();
+  });
+
+  it("filters out cross-market facilities and shows non-US power copy for Canadian markets", async () => {
+    mocks.queryDcFacilitiesByState.mockResolvedValue([
+      { id: "f-nu", name: "Iqaluit Edge", operator: "Op", city: "Iqaluit", state: "NU", status: "operational", capacity_mw: 2, facility_type: "edge" },
+      { id: "f-mx", name: "Monterrey DC", operator: "Op", city: "Monterrey", state: "Nuevo León", status: "operational", capacity_mw: 50, facility_type: "colo" },
+    ]);
+    const { default: MarketPage } = await import("../[state]/page");
+    const text = collectText(await MarketPage(params("nunavut")), [], { renderComponents: true }).join(" ");
+    expect(text).toContain("Iqaluit Edge");
+    expect(text).not.toContain("Monterrey DC");
+    expect(text).toContain("Not tracked for this market");
+    expect(text).not.toContain("EIA data pending");
+    expect(mocks.queryGenerationPipelineByState).not.toHaveBeenCalled();
+  });
 });
