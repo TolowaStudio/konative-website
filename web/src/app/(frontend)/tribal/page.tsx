@@ -434,7 +434,7 @@ export default function TribalPage() {
                 November 17, 2026, and NTIA expects rolling awards from Spring 2027. Konative helps applicants turn a
                 pending award into carrier-ready connectivity scopes, supplier comparisons, and procurement next steps.
               </p>
-              <Link href="/tribal/grants" style={proofCtaStyle}>
+              <Link href="/tribal/funding-navigator" style={proofCtaStyle}>
                 Plan Around TBCP 3 →
               </Link>
             </div>
@@ -458,7 +458,7 @@ export default function TribalPage() {
                 records and funding activity for Tribal connectivity planning. It gives Tribal planning
                 conversations a shared public reference point before the supplier-market review begins.
               </p>
-              <Link href="/tribal/index" style={proofCtaStyle}>
+              <Link href="/tribal/awards" style={proofCtaStyle}>
                 Tribal Connectivity Index →
               </Link>
             </div>

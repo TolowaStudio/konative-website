@@ -3,6 +3,9 @@ import {
   queryTbcpAwards,
   DatabaseUnavailableError,
 } from "@/lib/db";
+import { parseAwardAmountUsd } from "@/lib/data/tbcpAwardAmount";
+
+export { formatUsdCompact, parseAwardAmountUsd, sumAwardAmountsUsd } from "@/lib/data/tbcpAwardAmount";
 
 /**
  * Server-side reader for the `tbcp_awards` table (D1 / Postgres via DATABASE_URI).
@@ -42,12 +45,6 @@ function roundBucket(raw: string | null): "1" | "2" | null {
   return null;
 }
 
-function toNumber(v: number | string | null): number {
-  if (v == null) return 0;
-  const n = typeof v === "number" ? v : parseFloat(v);
-  return Number.isFinite(n) ? n : 0;
-}
-
 async function fetchAwardRows(): Promise<AwardRow[] | null> {
   const rows = await queryTbcpAwards("state, award_amount_usd, nofo_round");
   if (!rows || rows.length === 0) return null;
@@ -69,7 +66,7 @@ export async function getTbcpSummary(
     };
 
     for (const row of rows) {
-      const amount = toNumber(row.award_amount_usd);
+      const amount = parseAwardAmountUsd(row.award_amount_usd);
       totalUsd += amount;
 
       const state = (row.state || "").trim();
@@ -125,17 +122,4 @@ export async function getTbcpSummary(
     });
     return null;
   }
-}
-
-export function formatUsdCompact(usd: number): string {
-  if (usd >= 1_000_000_000) {
-    return `$${(usd / 1_000_000_000).toFixed(2)}B`;
-  }
-  if (usd >= 1_000_000) {
-    return `$${(usd / 1_000_000).toFixed(1)}M`;
-  }
-  if (usd >= 1_000) {
-    return `$${Math.round(usd / 1_000)}K`;
-  }
-  return `$${Math.round(usd)}`;
 }

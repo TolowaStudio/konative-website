@@ -76,7 +76,7 @@ export default function TribalScopePage() {
         ]}
         subhead="Use voice or typed notes to turn TBCP 3, NEGP, award, procurement, and network context into a working Grant-to-Network Scope that Konative can review and move toward supplier-market sourcing."
         primaryCta={{ label: "Start the Scope Builder ↓", href: "#scope-builder" }}
-        secondaryCta={{ label: "Read the Funding Guide →", href: "/tribal/grants" }}
+        secondaryCta={{ label: "Read the Funding Guide →", href: "/tribal/funding-navigator" }}
         ctaHeadlineTop="FROM ROUGH NOTES"
         ctaHeadlineBottom="TO A MARKET REQUEST."
         ctaSub="Send the working scope when you are ready. Konative will review the connectivity ask and determine the next step."
