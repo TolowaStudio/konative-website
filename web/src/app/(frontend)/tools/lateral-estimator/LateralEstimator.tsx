@@ -10,7 +10,13 @@
 // always a range, never a single number.
 
 import { bookingUrl } from "@/lib/booking";
-import { useMemo, useState } from "react";
+import {
+  dispatchEstimatorUseAnalytics,
+  markSessionEstimatorUseSent,
+  sessionEstimatorUseWasSent,
+  shouldEmitEstimatorUse,
+} from "@/lib/konativeWebAnalytics";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 
@@ -154,6 +160,9 @@ export default function LateralEstimator() {
   const [terrain, setTerrain] = useState<Terrain>("standard");
   const [diversity, setDiversity] = useState<Diversity>("single");
 
+  const estimatorUseSent = useRef(false);
+  const estimatorTouched = useRef(false);
+
   const result = useMemo(() => {
     const raw = parseFloat(distanceValue);
     const valid = Number.isFinite(raw) && raw > 0;
@@ -178,6 +187,24 @@ export default function LateralEstimator() {
     return { valid, feet, miles, low, high, midpoint, perMileLow, perMileHigh, timeline };
   }, [distanceValue, distanceUnit, constructionType, terrain, diversity]);
 
+  useEffect(() => {
+    const sessionAlreadyUsed = sessionEstimatorUseWasSent();
+    if (sessionAlreadyUsed) {
+      estimatorUseSent.current = true;
+      return;
+    }
+    const ok = shouldEmitEstimatorUse({
+      valid: result.valid,
+      touched: estimatorTouched.current,
+      inMemorySent: estimatorUseSent.current,
+      sessionAlreadyUsed,
+    });
+    if (!ok) return;
+    estimatorUseSent.current = true;
+    markSessionEstimatorUseSent();
+    dispatchEstimatorUseAnalytics({ constructionType, terrain, diversity });
+  }, [result, constructionType, terrain, diversity]);
+
   return (
     <div>
       {/* Inputs */}
@@ -201,13 +228,19 @@ export default function LateralEstimator() {
               step="any"
               inputMode="decimal"
               value={distanceValue}
-              onChange={(e) => setDistanceValue(e.target.value)}
+              onChange={(e) => {
+                estimatorTouched.current = true;
+                setDistanceValue(e.target.value);
+              }}
               style={{ ...inputStyle, flex: 1 }}
             />
             <div style={toggleWrapStyle}>
               <button
                 type="button"
-                onClick={() => setDistanceUnit("miles")}
+                onClick={() => {
+                  estimatorTouched.current = true;
+                  setDistanceUnit("miles");
+                }}
                 style={toggleBtnStyle(distanceUnit === "miles")}
                 aria-pressed={distanceUnit === "miles"}
               >
@@ -215,7 +248,10 @@ export default function LateralEstimator() {
               </button>
               <button
                 type="button"
-                onClick={() => setDistanceUnit("feet")}
+                onClick={() => {
+                  estimatorTouched.current = true;
+                  setDistanceUnit("feet");
+                }}
                 style={toggleBtnStyle(distanceUnit === "feet")}
                 aria-pressed={distanceUnit === "feet"}
               >
@@ -233,7 +269,10 @@ export default function LateralEstimator() {
           <select
             id="construction-type"
             value={constructionType}
-            onChange={(e) => setConstructionType(e.target.value as ConstructionType)}
+            onChange={(e) => {
+              estimatorTouched.current = true;
+              setConstructionType(e.target.value as ConstructionType);
+            }}
             style={selectStyle}
           >
             {(Object.keys(CONSTRUCTION_LABELS) as ConstructionType[]).map((key) => (
@@ -254,7 +293,10 @@ export default function LateralEstimator() {
           <select
             id="terrain-factor"
             value={terrain}
-            onChange={(e) => setTerrain(e.target.value as Terrain)}
+            onChange={(e) => {
+              estimatorTouched.current = true;
+              setTerrain(e.target.value as Terrain);
+            }}
             style={selectStyle}
           >
             {(Object.keys(TERRAIN_FACTORS) as Terrain[]).map((key) => (
@@ -273,7 +315,10 @@ export default function LateralEstimator() {
           <select
             id="diversity"
             value={diversity}
-            onChange={(e) => setDiversity(e.target.value as Diversity)}
+            onChange={(e) => {
+              estimatorTouched.current = true;
+              setDiversity(e.target.value as Diversity);
+            }}
             style={selectStyle}
           >
             <option value="single">Single entry</option>

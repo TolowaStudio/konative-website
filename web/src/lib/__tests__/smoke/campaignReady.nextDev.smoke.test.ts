@@ -10,8 +10,6 @@ const BASE_URL = `http://127.0.0.1:${DEV_PORT}`;
 function devEnv(): NodeJS.ProcessEnv {
   return {
     ...process.env,
-    NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: "test",
     NEXT_PUBLIC_SANITY_PROJECT_ID: "test",
     NEXT_PUBLIC_SANITY_DATASET: "production",
     NEXT_PUBLIC_SITE_URL: BASE_URL,

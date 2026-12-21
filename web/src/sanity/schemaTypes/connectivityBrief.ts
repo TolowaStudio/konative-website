@@ -34,7 +34,7 @@ export const connectivityBrief = defineType({
       title: 'Signal IDs',
       type: 'array',
       of: [{ type: 'string' }],
-      description: 'Supabase connectivity_signals UUIDs included in this brief',
+      description: 'connectivity_signals UUIDs included in this brief',
     }),
     defineField({
       name: 'linkedinPosts',

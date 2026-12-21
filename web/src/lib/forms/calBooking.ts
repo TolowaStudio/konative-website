@@ -36,6 +36,8 @@ export interface CalBooking {
   endTime: string;
   timeZone: string;
   notes: string;
+  /** Real UTM data carried by the booking (payload.metadata / payload.tracking / hidden responses). */
+  utm: Record<string, string>;
 }
 
 export type CalParseResult =
@@ -53,6 +55,23 @@ function response(responses: unknown, key: string): string {
   const entry = (responses as Record<string, unknown>)[key];
   if (entry && typeof entry === "object") return str((entry as { value?: unknown }).value);
   return str(entry);
+}
+
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+
+/** Collect UTM values the booking really carries. Earlier sources win; none present gives {}. */
+export function extractBookingUtm(payload: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  const sources: unknown[] = [payload.tracking, payload.metadata];
+  for (const key of UTM_KEYS) {
+    let v = "";
+    for (const src of sources) {
+      if (src && typeof src === "object") v = v || str((src as Record<string, unknown>)[key]);
+    }
+    v = v || response(payload.responses, key);
+    if (v) out[key] = v;
+  }
+  return out;
 }
 
 export function parseCalWebhook(body: unknown): CalParseResult {
@@ -91,6 +110,7 @@ export function parseCalWebhook(body: unknown): CalParseResult {
       endTime: str(payload.endTime),
       timeZone: str(attendee.timeZone),
       notes: str(payload.additionalNotes) || response(responses, "notes"),
+      utm: extractBookingUtm(payload),
     },
   };
 }
@@ -114,6 +134,7 @@ export function eventSlugAllowed(allowlist: string[], slug: string): boolean {
  * (email / name / organization / phone / requirement / audience).
  */
 export function bookingToCrmData(b: CalBooking): Record<string, unknown> {
+  const utm = b.utm ?? {};
   const when = b.startTime ? ` at ${b.startTime}${b.timeZone ? ` (${b.timeZone})` : ""}` : "";
   return {
     name: b.name,
@@ -124,6 +145,10 @@ export function bookingToCrmData(b: CalBooking): Record<string, unknown> {
     bookingUid: b.externalId,
     bookingStart: b.startTime,
     bookingEnd: b.endTime,
+    // Real booking UTMs only. When the booking carries none, say so explicitly rather than
+    // inventing a campaign; the event slug is the content fallback.
+    ...(Object.keys(utm).length ? utm : { utm_source: "unknown" }),
+    utm_content: utm.utm_content || b.eventSlug || "webhook",
   };
 }
 

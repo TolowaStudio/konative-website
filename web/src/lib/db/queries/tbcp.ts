@@ -1,4 +1,4 @@
-import { getD1 } from "@/lib/db/client";
+import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
 
 export interface TbcpAwardRow {
   id: string;
@@ -24,8 +24,8 @@ export async function queryTbcpAwards(
       .prepare(`SELECT id, slug, grantee_name, tribe_name, ${select} FROM tbcp_awards`)
       .all<TbcpAwardRow>();
     return results ?? [];
-  } catch {
-    return null;
+  } catch (error) {
+    return rethrowD1OperationFailure("queryTbcpAwards", error);
   }
 }
 
@@ -40,8 +40,8 @@ export async function queryTbcpAwardBySlug(
       )
       .bind(slug)
       .first<TbcpAwardRow>();
-  } catch {
-    return null;
+  } catch (error) {
+    return rethrowD1OperationFailure("queryTbcpAwardBySlug", error);
   }
 }
 
@@ -58,8 +58,8 @@ export async function queryTbcpAwardsList(limit = 1000): Promise<TbcpAwardRow[] 
       .bind(limit)
       .all<TbcpAwardRow>();
     return results ?? [];
-  } catch {
-    return null;
+  } catch (error) {
+    return rethrowD1OperationFailure("queryTbcpAwardsList", error);
   }
 }
 
@@ -70,7 +70,7 @@ export async function queryTbcpSlugs(): Promise<string[]> {
       .prepare(`SELECT slug FROM tbcp_awards ORDER BY slug`)
       .all<{ slug: string }>();
     return (results ?? []).map((r) => r.slug);
-  } catch {
-    return [];
+  } catch (error) {
+    return rethrowD1OperationFailure("queryTbcpSlugs", error);
   }
 }
