@@ -80,3 +80,12 @@ describe("deploy-cloud-run.yml secret list (TOL-3556)", () => {
     expect(secrets).not.toMatch(/RESEND/);
   });
 });
+
+describe("deploy-cloud-run.yml env/secret type conflict (KON-58)", () => {
+  it("removes the plain SANITY_API_TOKEN env var in the same deploy that binds it as a secret", () => {
+    const wf = readFileSync(WORKFLOW, "utf8");
+    expect(wf).toContain("SANITY_API_TOKEN=konative-SANITY_API_TOKEN:latest");
+    const removed = wf.match(/--remove-env-vars="([^"]*)"/)?.[1].split(",") ?? [];
+    expect(removed).toContain("SANITY_API_TOKEN");
+  });
+});
