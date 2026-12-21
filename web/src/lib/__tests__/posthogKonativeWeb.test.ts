@@ -59,9 +59,31 @@ describe('PostHog konative-web project (KON-43)', () => {
     expect(cloudbuild).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
   });
 
-  it('keeps session replay disabled in the client snippet', () => {
+  it('enables fleet-standard capture (pageview, autocapture, web vitals, exceptions, session recording with masking)', () => {
     const snippet = readFileSync(resolve(webRoot, 'src/components/PostHogAnalytics.tsx'), 'utf8');
-    expect(snippet).toContain('disable_session_recording: true');
+    expect(snippet).toContain("capture_pageview: 'history_change'");
+    expect(snippet).toContain('capture_pageleave: true');
+    expect(snippet).toContain('autocapture: true');
+    expect(snippet).toContain('capture_performance: true');
+    expect(snippet).toContain('capture_exceptions: true');
+    expect(snippet).toContain('disable_session_recording: false');
+    expect(snippet).toContain('maskAllInputs: true');
+    expect(snippet).toContain('mask_all_text: true');
+    expect(snippet).toContain('mask_all_element_attributes: true');
+    expect(snippet).toContain("person_profiles: 'identified_only'");
+    expect(snippet).toContain('save_campaign_params: true');
+  });
+
+  it('restricts capture to production hosts and preserves only UTM query params', async () => {
+    const { shouldCaptureHost, sanitizeAnalyticsUrl } = await import('@/components/PostHogAnalytics');
+    expect(shouldCaptureHost('konative.com')).toBe(true);
+    expect(shouldCaptureHost('www.konative.com')).toBe(true);
+    expect(shouldCaptureHost('konative-website-staging-bwwskun44q-uw.a.run.app')).toBe(false);
+    expect(shouldCaptureHost('localhost')).toBe(false);
+    expect(
+      sanitizeAnalyticsUrl('https://konative.com/dispatch?utm_source=newsletter&utm_medium=email&email=secret@example.com&token=123'),
+    ).toBe('https://konative.com/dispatch?utm_source=newsletter&utm_medium=email');
+    expect(sanitizeAnalyticsUrl('https://konative.com/about?foo=bar')).toBe('https://konative.com/about');
   });
 
   it('does not embed legacy project ids or ingest tokens in site-facing web sources', () => {
