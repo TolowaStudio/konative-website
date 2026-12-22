@@ -1,45 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getKonativeDataRuntime: vi.fn(),
-  getWorkerD1: vi.fn(),
-  sanityFetch: vi.fn(),
+  countDcFacilities: vi.fn(),
+  countGenerationPipeline: vi.fn(),
+  countNetworkFacilities: vi.fn(),
   countIndexedWaterSites: vi.fn(),
-}))
-
-vi.mock('@/lib/db/runtime', () => ({
-  getKonativeDataRuntime: mocks.getKonativeDataRuntime,
-  isCloudRunRuntime: vi.fn(() => false),
-}))
-
-vi.mock('@/lib/db/worker-bindings', () => ({
-  getWorkerD1: mocks.getWorkerD1,
-}))
-
-vi.mock('@sanity/client', () => ({
-  createClient: () => ({ fetch: mocks.sanityFetch }),
+  sanityFetch: vi.fn(),
 }))
 
 vi.mock('@/lib/db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/db')>()
   return {
     ...actual,
+    countDcFacilities: mocks.countDcFacilities,
+    countGenerationPipeline: mocks.countGenerationPipeline,
+    countNetworkFacilities: mocks.countNetworkFacilities,
     countIndexedWaterSites: mocks.countIndexedWaterSites,
   }
 })
 
-function d1WithCount(count: number | Record<string, number>) {
-  return {
-    prepare: (sql: string) => ({
-      first: vi.fn().mockResolvedValue({
-        count:
-          typeof count === 'number'
-            ? count
-            : (Object.entries(count).find(([table]) => sql.includes(table))?.[1] ?? 0),
-      }),
-    }),
-  }
-}
+vi.mock('@sanity/client', () => ({
+  createClient: () => ({ fetch: mocks.sanityFetch }),
+}))
 
 async function loadGet() {
   vi.resetModules()
@@ -49,38 +31,33 @@ async function loadGet() {
 
 describe('GET /api/v1/health', () => {
   beforeEach(() => {
-    mocks.getKonativeDataRuntime.mockReset()
-    mocks.getWorkerD1.mockReset()
+    mocks.countDcFacilities.mockReset().mockResolvedValue(7)
+    mocks.countGenerationPipeline.mockReset().mockResolvedValue(7)
+    mocks.countNetworkFacilities.mockReset().mockResolvedValue(7)
+    mocks.countIndexedWaterSites.mockReset().mockResolvedValue(3)
     mocks.sanityFetch.mockReset().mockResolvedValue({
       articleCount: 4,
       feedCount: 2,
       dealCount: 1,
     })
-    mocks.countIndexedWaterSites.mockReset().mockResolvedValue(3)
   })
 
-  it('returns 503 with an explicit D1 error when the binding is absent', async () => {
-    mocks.getKonativeDataRuntime.mockReturnValue('cloudflare-workers')
-    mocks.getWorkerD1.mockImplementation(() => {
-      throw new Error('D1 binding is not configured')
-    })
+  it('returns 503 when intel database counts fail', async () => {
+    mocks.countDcFacilities.mockRejectedValue(new Error('DATABASE_URI missing'))
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     const response = await (await loadGet())()
 
     expect(response.status).toBe(503)
     await expect(response.json()).resolves.toEqual({
-      error: 'D1 dependency unavailable',
-      dependency: 'D1',
+      error: 'postgres dependency unavailable',
+      dependency: 'postgres',
     })
     expect(errorSpy).toHaveBeenCalled()
     errorSpy.mockRestore()
   })
 
   it('returns 200 with counts from the database and water from data_sources', async () => {
-    mocks.getKonativeDataRuntime.mockReturnValue('cloudflare-workers')
-    mocks.getWorkerD1.mockReturnValue(d1WithCount(7))
-
     const response = await (await loadGet())()
 
     expect(response.status).toBe(200)
@@ -97,8 +74,9 @@ describe('GET /api/v1/health', () => {
   })
 
   it('fails closed with 503 when every required intel table is empty', async () => {
-    mocks.getKonativeDataRuntime.mockReturnValue('cloudflare-workers')
-    mocks.getWorkerD1.mockReturnValue(d1WithCount(0))
+    mocks.countDcFacilities.mockResolvedValue(0)
+    mocks.countGenerationPipeline.mockResolvedValue(0)
+    mocks.countNetworkFacilities.mockResolvedValue(0)
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     const response = await (await loadGet())()
@@ -114,10 +92,9 @@ describe('GET /api/v1/health', () => {
   })
 
   it('fails closed with 503 naming the one empty table when others are populated', async () => {
-    mocks.getKonativeDataRuntime.mockReturnValue('cloudflare-workers')
-    mocks.getWorkerD1.mockReturnValue(
-      d1WithCount({ dc_facilities: 10, generation_pipeline: 0, network_facilities: 5 }),
-    )
+    mocks.countDcFacilities.mockResolvedValue(10)
+    mocks.countGenerationPipeline.mockResolvedValue(0)
+    mocks.countNetworkFacilities.mockResolvedValue(5)
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     const response = await (await loadGet())()
@@ -132,25 +109,13 @@ describe('GET /api/v1/health', () => {
   })
 
   it('does not gate on the water count, which has no table of its own', async () => {
-    mocks.getKonativeDataRuntime.mockReturnValue('cloudflare-workers')
-    mocks.getWorkerD1.mockReturnValue(d1WithCount(4))
+    mocks.countDcFacilities.mockResolvedValue(4)
+    mocks.countGenerationPipeline.mockResolvedValue(4)
+    mocks.countNetworkFacilities.mockResolvedValue(4)
     mocks.countIndexedWaterSites.mockResolvedValue(0)
 
     const response = await (await loadGet())()
 
     expect(response.status).toBe(200)
-  })
-
-  it('returns 503 when a count query throws', async () => {
-    mocks.getKonativeDataRuntime.mockReturnValue('cloudflare-workers')
-    mocks.getWorkerD1.mockReturnValue({
-      prepare: () => ({ first: vi.fn().mockRejectedValue(new Error('connection reset')) }),
-    })
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-
-    const response = await (await loadGet())()
-
-    expect(response.status).toBe(503)
-    errorSpy.mockRestore()
   })
 })

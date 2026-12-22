@@ -1,7 +1,6 @@
 import {
-  CloudflareBindingUnavailableError,
-  queryTbcpAwards,
   DatabaseUnavailableError,
+  queryTbcpAwards,
 } from "@/lib/db";
 import { parseAwardAmountUsd } from "@/lib/data/tbcpAwardAmount";
 
@@ -108,12 +107,7 @@ export async function getTbcpSummary(
       roundSplit,
     };
   } catch (error) {
-    if (
-      error instanceof CloudflareBindingUnavailableError ||
-      error instanceof DatabaseUnavailableError
-    ) {
-      throw error;
-    }
+    if (error instanceof DatabaseUnavailableError) throw error;
     // The summary block is decorative: any other failure hides it rather than
     // taking down the page, but never silently.
     console.error("TBCP summary unavailable; rendering without it", {

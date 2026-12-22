@@ -14,13 +14,12 @@ This pipeline builds Phase-1 Canada infrastructure PMTiles and writes
 
 - `ogr2ogr` (GDAL)
 - `tippecanoe`
-- `aws` CLI (only when upload is enabled)
+- `gcloud` CLI (only when upload is enabled)
 
 ## Required environment
 
-- `R2_BUCKET`
-- `R2_ENDPOINT` (for example, `https://<accountid>.r2.cloudflarestorage.com`)
-- AWS credentials for R2 (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`)
+- `GCS_TILES_BUCKET` — tile object bucket in `tolowa-studio`
+- GCP credentials with `storage.objectAdmin` on the bucket prefix (upload runs only with `--upload`)
 
 ## Run
 
