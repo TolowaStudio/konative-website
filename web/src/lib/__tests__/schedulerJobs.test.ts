@@ -73,10 +73,11 @@ describe("buildJobArgs", () => {
     expect(args).toContain(`--attempt-deadline=${ATTEMPT_DEADLINE}`);
   });
 
-  it("reads the secret from the name the Cloud Run deploy binds as CRON_SECRET", () => {
+  it("reads the secret from CRON_SECRET_NAME, and the site loads CRON_SECRET from Phase at boot (KON-58)", () => {
     expect(secretAccessArgs()).toContain(`--secret=${CRON_SECRET_NAME}`);
-    const deploy = readFileSync(path.resolve(webRoot, "../.github/workflows/deploy-cloud-run.yml"), "utf8");
-    expect(deploy).toContain(`CRON_SECRET=${CRON_SECRET_NAME}:latest`);
+    // The deploy no longer binds Secret Manager secrets; the boot loader supplies CRON_SECRET to the routes.
+    const loader = readFileSync(path.resolve(webRoot, "docker/phase-secrets.mjs"), "utf8");
+    expect(loader).toContain('"CRON_SECRET"');
   });
 });
 
