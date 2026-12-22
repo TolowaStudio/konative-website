@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { NewsletterConsentCheckbox } from "@/components/NewsletterConsentCheckbox";
+import KitBriefingSignup from "@/components/kit/KitBriefingSignup";
 
 interface PremiumGateProps {
   isPremium: boolean;
@@ -10,9 +10,6 @@ interface PremiumGateProps {
 
 export default function PremiumGate({ isPremium, children }: PremiumGateProps) {
   const [hasAccess, setHasAccess] = useState(false);
-  const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
 
   useEffect(() => {
     if (!isPremium) {
@@ -30,32 +27,15 @@ export default function PremiumGate({ isPremium, children }: PremiumGateProps) {
     }
   }, [isPremium]);
 
-  if (hasAccess) return <>{children}</>;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !consent) return;
-    setStatus("loading");
-    try {
-      const res = await fetch("/api/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source: "premium-gate", consent: true }),
-      });
-      if (!res.ok) {
-        setStatus("idle");
-        return;
-      }
-      localStorage.setItem(
-        "konative_subscription",
-        JSON.stringify({ email, status: "active" }),
-      );
-      setHasAccess(true);
-      setStatus("success");
-    } catch {
-      setStatus("idle");
-    }
+  const grantAccess = (email: string) => {
+    localStorage.setItem(
+      "konative_subscription",
+      JSON.stringify({ email, status: "active" }),
+    );
+    setHasAccess(true);
   };
+
+  if (hasAccess) return <>{children}</>;
 
   return (
     <div className="premium-gate">
@@ -64,19 +44,12 @@ export default function PremiumGate({ isPremium, children }: PremiumGateProps) {
         <div className="premium-gate__cta">
           <h3>Premium Content</h3>
           <p>Subscribe to access this content and our full intelligence feed.</p>
-          <form className="premium-gate__form" onSubmit={handleSubmit}>
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <NewsletterConsentCheckbox checked={consent} onChange={setConsent} style={{ marginTop: 8 }} />
-            <button type="submit" disabled={status === "loading" || !consent}>
-              {status === "loading" ? "..." : "Get Access"}
-            </button>
-          </form>
+          <KitBriefingSignup
+            inputId="premium-gate-email"
+            submitLabel="Get access"
+            helperText=""
+            onSubscribed={() => grantAccess("")}
+          />
         </div>
       </div>
     </div>

@@ -1,4 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import KitFundingCalendarSignup from "@/components/kit/KitFundingCalendarSignup";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -49,12 +52,11 @@ describe("tribal funding calendar page (KON-54)", () => {
     expect(KIT_FUNDING_CALENDAR_FORM_ACTION).toBe(
       "https://app.convertkit.com/forms/10232167/subscriptions",
     );
-    const signup = readFileSync(
-      resolve(webRoot, "src/components/kit/KitFundingCalendarSignup.tsx"),
-      "utf8",
-    );
+    const signup = renderToStaticMarkup(createElement(KitFundingCalendarSignup));
     expect(signup).toContain('name="email_address"');
-    expect(signup).toContain("KIT_FUNDING_CALENDAR_FORM_ACTION");
+    expect(signup).toContain(`action="${KIT_FUNDING_CALENDAR_FORM_ACTION}"`);
+    expect(signup).toContain(`data-sv-form="${KIT_FUNDING_CALENDAR_FORM_ID}"`);
+    expect(signup).toContain('id="funding-calendar-email"');
   });
 
   it("includes the funding calendar in sitemap static routes", () => {

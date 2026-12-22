@@ -15,6 +15,7 @@ import {
   topicLabel,
   type NewsDoc,
 } from "../../../lib/newsPageQuery";
+import { publicNewsEmptyBody, publicNewsEmptyTitle } from "../../../lib/publicNewsCopy";
 import { getSanityReadClient } from "../../../sanity/readClient";
 
 export const metadata: Metadata = {
@@ -712,12 +713,10 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                   margin: "0 0 12px",
                 }}
               >
-                {isDataUnavailable ? "Feed unavailable" : "No news items match these filters yet."}
+                {publicNewsEmptyTitle(isDataUnavailable)}
               </h2>
               <p style={{ fontFamily: "'Inter', sans-serif", fontSize: 15, color: "rgba(255,255,255,0.72)", margin: 0 }}>
-                {isDataUnavailable
-                  ? "Our ingestion and CMS services are reconnecting."
-                  : "Try broadening your country/topic filters or run ingestion to populate fresh stories."}
+                {publicNewsEmptyBody(isDataUnavailable)}
               </p>
             </div>
           ) : listDocs.length === 0 ? null : (

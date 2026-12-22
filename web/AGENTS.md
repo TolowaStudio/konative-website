@@ -9,7 +9,7 @@ Next.js site for connectivity intelligence, carrier-neutral brokerage, datacente
 - **Runtime:** Cloud Run (`konative-website-staging`) — public **konative.com** / **www**
 - **Data:** Supabase `tcbworxmlmxoyzcvdjhh` for intelligence tables and `/api/v1/*`
 - **CMS:** Sanity
-- **Newsletter:** Ghost on Railway
+- **Newsletter (Briefing):** Kit — form `10232167` via `KitBriefingSignup` (Ghost remains for blog/dispatch archive content only)
 - **Intake automation:** Twenty + n8n on Railway
 - **DNS:** Bunny (`kiki` / `coco`); Porkbun registrar only — never flip NS to Porkbun
 - **Secrets:** GCP Secret Manager → Cloud Run
@@ -48,7 +48,7 @@ Home · Connectivity · Datacenters · Intelligence · Markets · Map/coverage �
 |------|------|
 | News ingest | **On** — daily GitHub Action `ingest-news.yml` (06:00 UTC); see `web/docs/news-ingest-schedule.md` |
 | Outreach campaign | **Wait for Claude** — no autonomous campaign sends |
-| Kit (ConvertKit) | **Not on Konative** — newsletter is Ghost only |
+| Kit (Briefing) | **Active** — only public newsletter opt-in path (form `10232167`) |
 | Public hostname cutover | Only after Cloud Run health verified on production URLs |
 | Cloud SQL / D1 / R2 | Not the active data plane — Supabase remains source for intel tables |
 

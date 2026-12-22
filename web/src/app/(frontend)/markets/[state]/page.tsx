@@ -1,4 +1,11 @@
+import { cache } from "react";
 import { bookingUrl } from "@/lib/booking";
+import { MARKETS } from "@/lib/marketDefinitions";
+import { marketHasIndexedProjects } from "@/lib/marketPageIndex";
+import {
+  filterRowsForMarket,
+  type MarketJurisdiction,
+} from "@/lib/marketStateMatch";
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -9,232 +16,11 @@ import {
   queryNetworkFacilitiesByState,
 } from '@/lib/db'
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
+export { MARKETS };
 
-// ── Market definitions ────────────────────────────────────────────────────────
+// MARKETS live in @/lib/marketDefinitions (shared without DB client side effects).
 
-export const MARKETS: Record<string, {
-  name: string; abbr: string; country: string
-  iso: string; isoFull: string
-  headline: string; subheadline: string
-  tier: 'primary' | 'emerging' | 'developing'
-  fiberBrief?: string
-}> = {
-  virginia: {
-    name: 'Virginia', abbr: 'VA', country: 'US',
-    iso: 'PJM', isoFull: 'PJM Interconnection',
-    headline: 'THE DATA CENTER CAPITAL OF THE WORLD',
-    subheadline: 'Northern Virginia hosts more data center capacity than any other market on Earth. Power is the constraint.',
-    tier: 'primary',
-    fiberBrief: 'Northern Virginia has the densest metro dark-fiber footprint in North America, alongside Silicon Valley, Chicago, and Dallas — but density has created its own bottleneck. Routes into Ashburn and the Data Center Alley corridor are congested, with construction crews, conduit space, and carrier capacity all under pressure from the sheer volume of concurrent builds. New entrants should expect real competition for dig windows and route access even where fiber already exists nearby.',
-  },
-  texas: {
-    name: 'Texas', abbr: 'TX', country: 'US',
-    iso: 'ERCOT', isoFull: 'Electric Reliability Council of Texas',
-    headline: 'THE LONE STAR GRID',
-    subheadline: 'ERCOT\'s deregulated market and abundant renewables make Texas a top-tier expansion target for hyperscalers.',
-    tier: 'primary',
-    fiberBrief: 'Dallas remains one of the four markets with the deepest concentration of metro dark fiber in North America, giving it a mature, multi-carrier bench for laterals and long-haul transport. San Antonio is rising fast as a secondary hub behind Dallas, drawing overflow demand and new hyperscale investment, but its regional carrier density is still catching up — buyers there should expect a smaller supplier bench and plan lateral routes earlier than they would in Dallas proper.',
-  },
-  georgia: {
-    name: 'Georgia', abbr: 'GA', country: 'US',
-    iso: 'SERC', isoFull: 'SERC Reliability Corporation',
-    headline: 'THE SOUTHEAST CORRIDOR',
-    subheadline: 'Atlanta is the connectivity hub of the Southeast. Georgia Power and TVA territory with strong incentive programs.',
-    tier: 'primary',
-    fiberBrief: 'Atlanta anchors network connectivity for the entire Southeast, with a mature carrier-neutral colocation base and multiple long-haul routes converging on the metro. Regional fiber options thin out quickly outside the Atlanta core, so sites elsewhere in Georgia Power or TVA territory should budget for longer laterals and confirm carrier serviceability early rather than assuming Atlanta-level density extends statewide.',
-  },
-  michigan: {
-    name: 'Michigan', abbr: 'MI', country: 'US',
-    iso: 'MISO', isoFull: 'Midcontinent ISO',
-    headline: 'THE GREAT LAKES ADVANTAGE',
-    subheadline: 'Abundant freshwater cooling, competitive power rates, and a growing hyperscaler footprint in West Michigan.',
-    tier: 'emerging',
-    fiberBrief: 'West Michigan\'s hyperscaler footprint is still young relative to its power and cooling advantages, and regional carrier density reflects that — fiber options are workable but not deep, with most long-haul routes running through larger Midwest hubs rather than terminating locally. Buyers should scope laterals with a regional carrier early and treat construction lead time as a first-order planning input rather than an afterthought.',
-  },
-  arizona: {
-    name: 'Arizona', abbr: 'AZ', country: 'US',
-    iso: 'WECC', isoFull: 'Western Electricity Coordinating Council',
-    headline: 'PHOENIX: THE WESTERN EXPANSION HUB',
-    subheadline: 'Low land costs, tax incentives, and APS/SRP utility infrastructure driving rapid Western US expansion.',
-    tier: 'emerging',
-    fiberBrief: 'Phoenix has built out a genuine carrier-neutral colocation base over the past decade, and long-haul routes connecting it to Los Angeles and Dallas give it reasonable transport diversity for a Western secondary market. Even so, the pace of new campus announcements is outrunning regional fiber buildout in outlying areas, so sites outside the core Phoenix metro should plan for longer construction timelines on laterals.',
-  },
-  ohio: {
-    name: 'Ohio', abbr: 'OH', country: 'US',
-    iso: 'PJM', isoFull: 'PJM Interconnection',
-    headline: 'THE MIDWEST INFRASTRUCTURE CORRIDOR',
-    subheadline: 'Columbus and central Ohio emerging as the next major data center cluster. Strong PJM grid access.',
-    tier: 'emerging',
-    fiberBrief: 'Columbus is one of the clearest 2026 deal-activity leaders in the country, but its regional fiber density has not kept pace with the capital flowing in — metro dark fiber remains concentrated in Northern Virginia, Silicon Valley, Chicago, and Dallas, not central Ohio. That gap means buyers here face a thinner carrier bench and should expect fiber cable lead times of 20 weeks to a year to shape site-selection and construction schedules directly.',
-  },
-  illinois: {
-    name: 'Illinois', abbr: 'IL', country: 'US',
-    iso: 'PJM', isoFull: 'PJM Interconnection',
-    headline: 'CHICAGO: THE NETWORK CROSSROADS',
-    subheadline: 'Chicago is one of the densest network peering hubs in North America. Critical for latency-sensitive deployments.',
-    tier: 'primary',
-    fiberBrief: 'Chicago is one of the four markets with the deepest concentration of metro dark fiber in North America, and its carrier-hotel and peering infrastructure make it a true crossroads for long-haul routes running east-west and north-south. That density gives buyers unusually strong route-diversity options and a large supplier bench — Chicago is typically the easiest of the secondary-adjacent Midwest markets to source competitively.',
-  },
-  oregon: {
-    name: 'Oregon', abbr: 'OR', country: 'US',
-    iso: 'WECC', isoFull: 'Western Electricity Coordinating Council',
-    headline: 'COLUMBIA RIVER HYDRO POWER',
-    subheadline: 'Affordable hydro power and a long history of hyperscaler investment along the Columbia River corridor.',
-    tier: 'primary',
-    fiberBrief: 'The Columbia River corridor has a long operating history with hyperscale tenants, which has built out a genuinely mature regional carrier base along with the power infrastructure. That maturity gives Oregon sites an easier path to carrier diversity than most emerging markets, though buyers moving away from the established corridor toward newer sites should still confirm serviceability rather than assume corridor-wide density.',
-  },
-  washington: {
-    name: 'Washington', abbr: 'WA', country: 'US',
-    iso: 'WECC', isoFull: 'Western Electricity Coordinating Council',
-    headline: 'THE PACIFIC NORTHWEST POWER CORRIDOR',
-    subheadline: 'BPA hydro power, Microsoft\'s home market, and a dense fiber spine along I-90 and I-5.',
-    tier: 'primary',
-    fiberBrief: 'The I-90 and I-5 fiber spine gives the Seattle metro genuine carrier density, but the real story in 2026 is Central Washington emerging as a tertiary wave market alongside Iowa and Kansas City — new capacity is landing well outside the traditional corridor. Sites in Central Washington should expect materially thinner regional fiber options than Seattle and plan laterals with the assumption that construction, not just carrier selection, is on the critical path.',
-  },
-  ontario: {
-    name: 'Ontario', abbr: 'ON', country: 'CA',
-    iso: 'IESO', isoFull: 'Independent Electricity System Operator',
-    headline: 'CANADA\'S DATA CENTER GATEWAY',
-    subheadline: 'Toronto and the Golden Horseshoe are Canada\'s leading digital infrastructure markets with strong grid access.',
-    tier: 'primary',
-    fiberBrief: 'Toronto is Canada\'s clearest analog to a primary US fiber market — carrier-neutral colocation, a deep peering ecosystem, and long-haul routes connecting to both the US Midwest and Quebec give the Golden Horseshoe genuine route diversity. Buyers here typically face the most competitive supplier bench of any Canadian market, though cross-border transport terms still need to be scoped carefully alongside domestic options.',
-  },
-  quebec: {
-    name: 'Quebec', abbr: 'QC', country: 'CA',
-    iso: 'HQ', isoFull: 'Hydro-Québec',
-    headline: 'LOW-CARBON HYDRO POWER AT SCALE',
-    subheadline: 'Hydro-Québec offers some of the cheapest and cleanest power in North America. New large-DC rate (~13¢/kWh) launches H2 2026 — re-opening the door for AI infrastructure.',
-    tier: 'emerging',
-    fiberBrief: 'Montreal is anchoring one of the largest announced AI infrastructure commitments in Canada — Bell\'s 500 MW AI Fabric project — which is pulling new long-haul and metro fiber investment into the corridor ahead of demand. That means the carrier landscape is shifting quickly: buyers evaluating Montreal-area sites now should expect the supplier bench to look meaningfully different — and denser — within the next 12-24 months as that build-out matures.',
-  },
-  alberta: {
-    name: 'Alberta', abbr: 'AB', country: 'CA',
-    iso: 'AESO', isoFull: 'Alberta Electric System Operator',
-    headline: 'BEHIND-THE-METER GAS + DEREGULATED MARKET',
-    subheadline: 'The only Canadian market where you can credibly co-locate generation with load. 30+ AI DC projects in the AESO queue. Calgary metro is the gravity center.',
-    tier: 'emerging',
-    fiberBrief: 'Alberta is the frontier of Canadian AI data-center development, with Calgary as the gravity center and the Wonder Valley project signaling the scale of what\'s coming. Fiber infrastructure is still catching up to the 30+ AI DC projects in the AESO interconnection queue — this is a market where connectivity should be scoped alongside power and land from day one, not treated as a later-stage checklist item, given how far ahead of regional fiber build-out the project queue currently runs.',
-  },
-  'british-columbia': {
-    name: 'British Columbia', abbr: 'BC', country: 'CA',
-    iso: 'BCH', isoFull: 'BC Hydro',
-    headline: 'CONSTRAINED, BUT SITE C IS FRESH MW',
-    subheadline: 'BC limits new DC interconnections in 2026 to 300 MW for AI and 100 MW general — but Site C just came online and First Nations partnerships are unlocking the bulk of viable opportunities.',
-    tier: 'developing',
-    fiberBrief: 'With new DC interconnections capped in 2026, BC\'s connectivity story is tightly coupled to where the limited available capacity actually lands — largely through First Nations partnership sites unlocked alongside Site C. Regional fiber options should be evaluated site-by-site rather than assumed at a provincial level, since the constrained interconnection landscape means viable locations are the exception, not the rule.',
-  },
-  saskatchewan: {
-    name: 'Saskatchewan', abbr: 'SK', country: 'CA',
-    iso: 'SaskPower', isoFull: 'SaskPower',
-    headline: 'TELECOM HUB + EMERGING AI CAMPUSES',
-    subheadline: 'Regina and Saskatoon host provincial telecom DCs; Bell\'s 300 MW Saskatchewan AI campus and George Gordon FN partnership signal the next wave.',
-    tier: 'developing',
-    fiberBrief: 'Regina and Saskatoon carry the province\'s existing telecom DC infrastructure, but Bell\'s 300 MW AI campus and the George Gordon First Nation partnership represent a genuinely new tier of connectivity demand for the province. Regional fiber capacity built for telecom-scale workloads will need real augmentation to serve AI-scale campuses — buyers should treat this as a build-ahead market rather than one with existing spare dark-fiber capacity.',
-  },
-  manitoba: {
-    name: 'Manitoba', abbr: 'MB', country: 'CA',
-    iso: 'Manitoba Hydro', isoFull: 'Manitoba Hydro',
-    headline: 'WINNIPEG CONVERSION PLAY',
-    subheadline: 'Bell\'s Winnipeg food-plant-to-AI conversion and Cerebras\' announced Manitoba campus put Winnipeg on the sovereign compute map.',
-    tier: 'developing',
-    fiberBrief: 'Winnipeg\'s emergence as a sovereign-compute site — via Bell\'s conversion project and the announced Cerebras campus — is a conversion story more than an organic build-out, which means fiber connectivity is being retrofitted to a facility that wasn\'t originally designed for AI-scale bandwidth. Buyers should confirm actual carrier serviceability and route diversity at the specific site rather than assuming Winnipeg\'s telecom-era infrastructure is sufficient as-is.',
-  },
-  'nova-scotia': {
-    name: 'Nova Scotia', abbr: 'NS', country: 'CA',
-    iso: 'NS Power', isoFull: 'Nova Scotia Power',
-    headline: 'ATLANTIC CONNECTIVITY',
-    subheadline: 'Halifax anchors Atlantic telecom and colocation — smaller scale but strategic for east-coast latency.',
-    tier: 'developing',
-    fiberBrief: 'Halifax\'s role as an Atlantic telecom and colocation anchor gives it useful subsea and east-coast latency positioning, but the market is small-scale relative to central Canada. Regional fiber options are workable for the telecom and enterprise colocation loads the market actually serves today; larger AI-scale deployments would need a dedicated serviceability check before assuming that infrastructure scales up cleanly.',
-  },
-  'new-brunswick': {
-    name: 'New Brunswick', abbr: 'NB', country: 'CA',
-    iso: 'NB Power', isoFull: 'NB Power',
-    headline: 'MONCTON / SAINT JOHN CORRIDOR',
-    subheadline: 'Existing carrier-neutral facilities provide regional peering and enterprise colocation.',
-    tier: 'developing',
-    fiberBrief: 'The Moncton/Saint John corridor benefits from existing regional peering and colocation infrastructure, giving the province a credible regional fiber base for enterprise-scale workloads. That infrastructure was built for regional peering, not hyperscale AI capacity, so larger deployments should confirm route diversity and available strand capacity rather than assume headroom.',
-  },
-  newfoundland: {
-    name: 'Newfoundland and Labrador', abbr: 'NL', country: 'CA',
-    iso: 'NL Hydro', isoFull: 'Newfoundland and Labrador Hydro',
-    headline: 'ST. JOHN\'S TELECOM NODE',
-    subheadline: 'Limited colo footprint; primarily telecom and enterprise DC capacity.',
-    tier: 'developing',
-    fiberBrief: 'St. John\'s functions primarily as a telecom node with limited colocation footprint, so regional fiber options are built around carrier and enterprise DC needs rather than hyperscale capacity. Any larger deployment here should start with a direct serviceability check rather than assuming density comparable to a mainland secondary market.',
-  },
-  'prince-edward-island': {
-    name: 'Prince Edward Island', abbr: 'PE', country: 'CA',
-    iso: 'Maritime Electric', isoFull: 'Maritime Electric',
-    headline: 'ISLAND TELECOM DC',
-    subheadline: 'Single provincial telecom hub — niche edge use cases only.',
-    tier: 'developing',
-    fiberBrief: 'PEI\'s single provincial telecom hub structure means fiber options are limited by design — this is an edge-use-case market, not a candidate for large-scale interconnection or dark-fiber sourcing. Buyers evaluating PEI should scope for niche, latency-specific use cases and confirm the single-hub topology meets resilience requirements before committing.',
-  },
-  'northwest-territories': {
-    name: 'Northwest Territories', abbr: 'NT', country: 'CA',
-    iso: 'NTPC', isoFull: 'Northwest Territories Power Corporation',
-    headline: 'ARCTIC EDGE TELECOM',
-    subheadline: 'Yellowknife Northwestel hub — cooling advantage, limited MW.',
-    tier: 'developing',
-    fiberBrief: 'Yellowknife\'s Northwestel hub offers a real cooling advantage for edge deployments, but fiber connectivity into the territory is limited and long-haul routes are correspondingly scarce. This is a market where lateral construction and route diversity should be treated as the primary constraint, ahead of power, given how thin the existing telecom backbone is relative to southern Canadian markets.',
-  },
-  yukon: {
-    name: 'Yukon', abbr: 'YT', country: 'CA',
-    iso: 'Yukon Energy', isoFull: 'Yukon Energy',
-    headline: 'NORTHERN TELECOM',
-    subheadline: 'No major colo/hyperscale footprint tracked yet.',
-    tier: 'developing',
-    fiberBrief: 'With no major colocation or hyperscale footprint tracked yet, Yukon\'s fiber infrastructure remains built for basic regional telecom needs rather than data-center-scale connectivity. Any serious evaluation here should start with a first-principles serviceability and route survey rather than assuming any existing dark-fiber inventory.',
-  },
-  nunavut: {
-    name: 'Nunavut', abbr: 'NU', country: 'CA',
-    iso: 'Qulliq Energy', isoFull: 'Qulliq Energy Corporation',
-    headline: 'NO MAJOR DC INVENTORY',
-    subheadline: 'Honest zero — monitor for Arctic edge / sovereign compute pilots.',
-    tier: 'developing',
-    fiberBrief: 'Nunavut has no tracked data-center fiber inventory today, and terrestrial long-haul options are genuinely scarce given the territory\'s geography. Any future Arctic-edge or sovereign-compute pilot here would need a dedicated connectivity feasibility study from scratch — there is no existing carrier bench to source against.',
-  },
-  queretaro: {
-    name: 'Querétaro', abbr: 'QRO', country: 'MX',
-    iso: 'CENACE', isoFull: 'Centro Nacional de Control de Energía',
-    headline: 'MEXICO\'S SILICON VALLEY',
-    subheadline: 'Nearshore manufacturing, strong fiber spine, and a growing hyperscaler presence driven by nearshoring demand.',
-    tier: 'emerging',
-    fiberBrief: 'Querétaro\'s existing fiber spine — built up alongside its nearshore manufacturing base — gives it a genuine head start over most emerging Latin American markets, with reasonable route diversity toward Mexico City and the US border. Growing hyperscaler interest is now testing the limits of that legacy infrastructure, so buyers should confirm current carrier capacity rather than assume the spine was sized for data-center-scale bandwidth from the start.',
-  },
-  utah: {
-    name: 'Utah', abbr: 'UT', country: 'US',
-    iso: 'WECC', isoFull: 'Western Electricity Coordinating Council',
-    headline: 'SALT LAKE CITY: THE MOUNTAIN WEST LEADER',
-    subheadline: 'Salt Lake City is a 2026 deal-activity leader — land, power, and permitting economics are pulling hyperscale investment into the Wasatch Front.',
-    tier: 'emerging',
-    fiberBrief: 'Salt Lake City is one of 2026\'s top deal-activity markets, but carrier density has not caught up to demand — metro dark fiber remains concentrated in Northern Virginia, Silicon Valley, Chicago, and Dallas, not the Mountain West. Buyers here should expect thinner regional fiber options and longer lateral distances than legacy hubs. With cable lead times running 20 weeks to a year, early engagement with regional and national carriers is critical to keep a Salt Lake City build on schedule.',
-  },
-  nevada: {
-    name: 'Nevada', abbr: 'NV', country: 'US',
-    iso: 'WECC', isoFull: 'Western Electricity Coordinating Council',
-    headline: 'RENO: THE HIGH-DESERT HUB',
-    subheadline: 'Reno is a 2026 deal-activity leader, building on its existing Tahoe Reno Industrial Center hyperscale base and low-cost power access.',
-    tier: 'emerging',
-    fiberBrief: 'Reno is a 2026 deal-activity leader on the strength of the Tahoe Reno Industrial Center and its proximity to Northern California power and fiber routes, but it sits outside the traditional dark-fiber core of Northern Virginia, Silicon Valley, Chicago, and Dallas. Expect a thinner regional carrier bench than legacy hubs and plan laterals early — fiber cable lead times of 20 weeks to a year make route planning a schedule-critical task, not an afterthought.',
-  },
-  indiana: {
-    name: 'Indiana', abbr: 'IN', country: 'US',
-    iso: 'MISO', isoFull: 'Midcontinent ISO',
-    headline: 'INDIANAPOLIS: THE CROSSROADS BUILDOUT',
-    subheadline: 'Indianapolis is a 2026 deal-activity leader, leveraging its central-US logistics position and MISO grid access for hyperscale expansion.',
-    tier: 'emerging',
-    fiberBrief: 'Indianapolis is a 2026 deal-activity leader, drawing on its central-US crossroads position for logistics and network transit — but like the other secondary markets driving this cycle, its metro dark-fiber density is thinner than the established cores of Northern Virginia, Silicon Valley, Chicago, and Dallas. Carrier-neutral sourcing matters more here, since no single national network blankets the market the way it does in Chicago. Plan for 20-week-to-one-year fiber cable lead times when scoping laterals into new Indianapolis sites.',
-  },
-}
-
-// ── Static params ─────────────────────────────────────────────────────────────
-
-export async function generateStaticParams() {
-  return Object.keys(MARKETS).map((state) => ({ state }))
-}
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
 
@@ -242,10 +28,15 @@ export async function generateMetadata({ params }: { params: Promise<{ state: st
   const { state } = await params
   const market = MARKETS[state]
   if (!market) return {}
+  const data = await getMarketData(market.abbr, market.name, market.country)
+  // Only a query that answered "none" hides the page: during a Sanity outage every market would read as empty,
+  // and a crawl in that window would drop them all from search.
+  const indexable = !data.projectsKnown || marketHasIndexedProjects(data.projects.length)
   return {
     title: `${market.name} Data Center Market | Konative`,
     description: `Data center availability intelligence for ${market.name}. Projects, power pipeline, network infrastructure, and market activity — updated automatically.`,
     alternates: { canonical: `/markets/${state}` },
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title: `${market.name} Data Center Market Intelligence`,
       description: market.subheadline,
@@ -266,13 +57,21 @@ const sanity = createSanity({
   token: process.env.SANITY_API_TOKEN,
 })
 
-async function getMarketData(abbr: string, name: string, country: string) {
+function marketJurisdiction(abbr: string, name: string, country: string): MarketJurisdiction {
+  return { abbr, name, country };
+}
+
+const getMarketData = cache(async (abbr: string, name: string, country: string) => {
+  const jurisdiction = marketJurisdiction(abbr, name, country);
+
   // Database reads are NOT settled: an unreachable or failing database must surface
   // as an error page, not render as a market with zero facilities (KON-6).
   const dbReads = Promise.all([
     queryDcFacilitiesByState(abbr, 50, name),
     queryNetworkFacilitiesByState(abbr, 30, name),
-    queryGenerationPipelineByState(abbr, new Date().getFullYear(), 20),
+    country === 'US'
+      ? queryGenerationPipelineByState(abbr, new Date().getFullYear(), 20)
+      : Promise.resolve([]),
   ])
 
   // Editorial content from Sanity may degrade independently of the database.
@@ -292,13 +91,14 @@ async function getMarketData(abbr: string, name: string, country: string) {
   const [[facilities, network, power], [projects, news]] = await Promise.all([dbReads, editorial])
 
   return {
+    projectsKnown: projects.status === 'fulfilled',
     projects: projects.status === 'fulfilled' ? (projects.value as unknown[]) ?? [] : [],
-    facilities: facilities ?? [],
-    network: network ?? [],
+    facilities: filterRowsForMarket(facilities ?? [], jurisdiction),
+    network: filterRowsForMarket(network ?? [], jurisdiction),
     power: power ?? [],
     news: news.status === 'fulfilled' ? (news.value as unknown[]) ?? [] : [],
   }
-}
+})
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -496,7 +296,7 @@ export default async function MarketPage({ params }: { params: Promise<{ state: 
           <SideCard title="Grid & Power">
             <Row label="ISO / RTO" value={market.iso} />
             <Row label="Full Name" value={market.isoFull} />
-            <Row label="Power Layer" value={data.power.length > 0 ? `${data.power.length} planned plants` : 'EIA data pending'} />
+            <Row label="Power Layer" value={data.power.length > 0 ? `${data.power.length} planned plants` : market.country === 'US' ? 'No planned plants indexed' : 'Not tracked for this market'} />
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
               <Link href="/map" style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#C8001F', textDecoration: 'none', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 View on Map →

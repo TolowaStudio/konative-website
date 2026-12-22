@@ -305,7 +305,7 @@ export default function ReadinessAuditPage() {
               <Link href="/powered-land">What &ldquo;powered land&rdquo; means →</Link>
             </li>
             <li>
-              <Link href="/dispatch">Konative Dispatch — the twice-weekly brief →</Link>
+              <Link href="/dispatch">The Konative Briefing — the twice-weekly brief →</Link>
             </li>
             <li>
               <Link href="/dispatch/issue-2-stalled-projects">
