@@ -43,6 +43,14 @@ describe("deploy-cloud-run.yml uses Phase, not Secret Manager (KON-58)", () => {
     expect(WORKFLOW).toMatch(/PHASE_ENV=Production/);
   });
 
+  it("makes no traffic-only update before the deploy replaces the service template", () => {
+    // A traffic-only update re-validates the current template, which can still hold dead GSM refs.
+    const deployAt = WORKFLOW.indexOf("gcloud run deploy");
+    expect(deployAt).toBeGreaterThan(-1);
+    expect(WORKFLOW.slice(0, deployAt)).not.toMatch(/update-traffic/);
+    expect(WORKFLOW.slice(0, deployAt)).not.toMatch(/gcloud run services update\b/);
+  });
+
   it("deploys with no traffic, verifies, then promotes by revision name", () => {
     expect(WORKFLOW).toMatch(/--no-traffic/);
     expect(WORKFLOW).toMatch(/--tag=candidate/);
