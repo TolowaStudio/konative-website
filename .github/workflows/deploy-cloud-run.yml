@@ -92,15 +92,11 @@ jobs:
       # so a revision that cannot reach Phase never replaces one that works.
       - name: Deploy candidate revision to Cloud Run (no traffic)
         run: |
-          # Pin live traffic to the revision serving now, so a service set to "latest" cannot jump to the candidate.
-          SERVING=$(gcloud run services describe "${{ env.SERVICE_NAME }}" \
-            --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" --format=json \
-            | jq -r '[.status.traffic[] | select(((.tag // "") == "") and .percent == 100)][0].revisionName // empty')
-          if [ -n "${SERVING}" ]; then
-            gcloud run services update-traffic "${{ env.SERVICE_NAME }}" \
-              --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" \
-              --to-revisions="${SERVING}=100"
-          fi
+          # Do NOT run a traffic-only update before this deploy. It re-submits the service's
+          # current template, which can still carry dead Secret Manager references left by a failed revision,
+          # and Cloud Run rejects it (deploy 50946084813). `--no-traffic` below instead pins the traffic that
+          # follows "latest" to the revision bound to latest, in the same request that replaces the template
+          # (--clear-secrets / --remove-env-vars), so live traffic never moves to the candidate.
           # Names only: the boot token must already be on the service (set once by the operator, not by CI).
           if gcloud run services describe "${{ env.SERVICE_NAME }}" \
             --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" --format=json \
