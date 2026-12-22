@@ -88,6 +88,12 @@ jobs:
       # (a read-only token already on the service; this workflow never sets or prints it) and puts it in the
       # server process's env. No secret value is in the revision spec or in this repo.
       #
+      # PHASE_SERVICE_TOKEN is the one credential that stays a plain env var on the service, by necessity: it is
+      # the Phase credential itself, the bootstrap that lets the container reach every other key, and Secret
+      # Manager (the only other place to hold it) is deprecated. It is read-only, scoped to the konative app, and is
+      # preserved across deploys (this workflow neither sets, removes nor prints it). The keys it reads live in the
+      # konative Phase app under /gcp, with / as the fallback (web/docker/phase-secrets.mjs).
+      #
       # The new revision is deployed with no traffic and a `candidate` tag, checked, and only then promoted,
       # so a revision that cannot reach Phase never replaces one that works.
       - name: Deploy candidate revision to Cloud Run (no traffic)
@@ -124,7 +130,7 @@ jobs:
             --no-traffic \
             --tag=candidate \
             --clear-secrets \
-            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN,ANTHROPIC_API_KEY,CRON_SECRET,NEWS_INGEST_TOKEN,TWENTY_INTAKE_WEBHOOK_URL,TWENTY_INTAKE_WEBHOOK_TOKEN,GHOST_URL,GHOST_ADMIN_API_KEY,GHOST_CONTENT_API_KEY,BREVO_API_KEY,BREVO_FROM,BREVO_TO,DATABASE_URI,ADMIN_ACCESS_TOKEN,CAL_WEBHOOK_SECRET" \
+            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN,ANTHROPIC_API_KEY,CRON_SECRET,NEWS_INGEST_TOKEN,TWENTY_INTAKE_WEBHOOK_URL,TWENTY_INTAKE_WEBHOOK_TOKEN,GHOST_URL,GHOST_ADMIN_API_KEY,GHOST_CONTENT_API_KEY,BREVO_API_KEY,BREVO_FROM,BREVO_TO,DATABASE_URI,SUPABASE_SERVICE_ROLE_KEY,ADMIN_ACCESS_TOKEN,CAL_WEBHOOK_SECRET" \
             --update-env-vars="\
           NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }},\
           NEXT_PUBLIC_SANITY_PROJECT_ID=${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }},\
@@ -148,23 +154,30 @@ jobs:
           echo "Candidate revision: ${REV}"
           test -n "${CAND}"
           code() { curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 --retry-all-errors --max-time 60 "$1" || true; }
+          # No-regression gate on real dependency-backed pages (DB, Sanity, intake, Kit form): every probe that is
+          # 200 on the live revision must also be 200 on the candidate, and the homepage must serve. A candidate
+          # that cannot load its Phase keys fails here and live traffic is untouched (KON-58: a health-only
+          # compare let a keyless revision through when live health was already 503).
           cand_home=$(code "${CAND}/")
-          cand_health=$(code "${CAND}/api/v1/health")
-          live_health=$(code "${LIVE}/api/v1/health")
-          echo "candidate: homepage ${cand_home}, health ${cand_health}; live health before promote: ${live_health}"
-          # Names only (phase.boot never carries values). Best effort: the deploy account may lack log access.
+          sleep 10
+          # The instance boots on the first request, so read its phase.boot line after one. Names only (phase.boot never carries values). Best effort: the deploy account may lack log access.
           gcloud logging read \
-            "resource.type=cloud_run_revision AND resource.labels.service_name=${{ env.SERVICE_NAME }} AND resource.labels.revision_name=${REV} AND textPayload:\"phase.boot\"" \
-            --project "${{ env.GCP_PROJECT }}" --limit 3 --freshness 30m --format='value(textPayload)' || echo "(boot log not readable)"
-          # The site must serve. Health must not regress: a candidate that cannot load its Phase keys
-          # (health fails while the live revision's passes) is left unpromoted, and live traffic is untouched.
+            "resource.type=cloud_run_revision AND resource.labels.service_name=${{ env.SERVICE_NAME }} AND resource.labels.revision_name=${REV} AND jsonPayload.event=\"phase.boot\"" \
+            --project "${{ env.GCP_PROJECT }}" --limit 1 --freshness 30m --format='value(jsonPayload)' || echo "(boot log not readable)"
           test "${cand_home}" = "200"
-          if [ "${cand_health}" != "200" ] && [ "${live_health}" = "200" ]; then
-            echo "::error::candidate health ${cand_health} but live is 200: not promoting. Check the phase.boot line above for missing key names."
+          bad=0
+          for path in / /tribal/awards /dispatch /api/v1/health; do
+            live_code=$(code "${LIVE}${path}")
+            cand_code=$(code "${CAND}${path}")
+            echo "probe ${path}: live ${live_code}, candidate ${cand_code}"
+            if [ "${live_code}" = "200" ] && [ "${cand_code}" != "200" ]; then
+              echo "::error::${path} is ${cand_code} on the candidate but 200 on live"
+              bad=1
+            fi
+          done
+          if [ "${bad}" = "1" ]; then
+            echo "::error::not promoting; live traffic untouched. See the phase.boot line above for missing Phase key names."
             exit 1
-          fi
-          if [ "${cand_health}" != "200" ]; then
-            echo "::warning::health ${cand_health} on candidate and live: promoting the site; the keys named in phase.boot as missing keep their features off"
           fi
           gcloud run services update-traffic "${{ env.SERVICE_NAME }}" \
             --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" \
