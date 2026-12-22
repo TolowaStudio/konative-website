@@ -108,9 +108,9 @@ jobs:
           # KON-6: --update-env-vars never deletes, so the retired database's variables
           # (set by earlier deploys) are removed explicitly below; --set-secrets already
           # replaces the whole secret list, which drops its service-role binding.
-          # KON-58: SANITY_API_TOKEN was once set by hand as a plain env var; gcloud refuses to
-          # re-type it as a secret ("already been set with a different type"). Removing the plain
-          # variable in the same command (atomic, no gap) lets the secret binding take over.
+          # KON-58: staging once had every SECRETS key as plain_env; gcloud refuses to re-type as
+          # secret ("already been set with a different type"). Strip all colliding names in the
+          # same deploy (atomic) so --set-secrets can bind GSM; include optional binds defensively.
           # TOL-3556: --set-secrets REPLACES the service's whole secret list, so a CAL_WEBHOOK_SECRET
           # mapped by hand would be dropped on the next deploy. Bind it here whenever the secret
           # exists; until then /api/cal/webhook stays fail-closed (503) and the deploy still succeeds.
@@ -134,7 +134,7 @@ jobs:
             --memory 1Gi \
             --cpu 1 \
             --set-secrets="${SECRETS}" \
-            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN" \
+            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN,ANTHROPIC_API_KEY,CRON_SECRET,NEWS_INGEST_TOKEN,TWENTY_INTAKE_WEBHOOK_URL,TWENTY_INTAKE_WEBHOOK_TOKEN,GHOST_URL,GHOST_ADMIN_API_KEY,GHOST_CONTENT_API_KEY,BREVO_API_KEY,BREVO_FROM,BREVO_TO,DATABASE_URI,ADMIN_ACCESS_TOKEN,CAL_WEBHOOK_SECRET" \
             --update-env-vars="\
           NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }},\
           NEXT_PUBLIC_SANITY_PROJECT_ID=${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }},\

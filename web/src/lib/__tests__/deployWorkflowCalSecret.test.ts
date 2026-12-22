@@ -81,11 +81,34 @@ describe("deploy-cloud-run.yml secret list (TOL-3556)", () => {
   });
 });
 
+function removedEnvNamesFromWorkflow(): string[] {
+  const wf = readFileSync(WORKFLOW, "utf8");
+  return (wf.match(/--remove-env-vars="([^"]*)"/)?.[1] ?? "").split(",").map(s => s.trim()).filter(Boolean);
+}
+
+function secretEnvNamesFromBuiltList(existing: string[]): string[] {
+  const { secrets } = buildSecretList(existing);
+  return secrets.split(",").map(s => s.split("=")[0]?.trim()).filter((n): n is string => Boolean(n));
+}
+
 describe("deploy-cloud-run.yml env/secret type conflict (KON-58)", () => {
-  it("removes the plain SANITY_API_TOKEN env var in the same deploy that binds it as a secret", () => {
-    const wf = readFileSync(WORKFLOW, "utf8");
-    expect(wf).toContain("SANITY_API_TOKEN=konative-SANITY_API_TOKEN:latest");
-    const removed = wf.match(/--remove-env-vars="([^"]*)"/)?.[1].split(",") ?? [];
-    expect(removed).toContain("SANITY_API_TOKEN");
+  it("strips every unconditional SECRETS env name before --set-secrets binds GSM", () => {
+    const removed = removedEnvNamesFromWorkflow();
+    const unconditional = secretEnvNamesFromBuiltList([]);
+    expect(unconditional.length).toBeGreaterThanOrEqual(13);
+    for (const name of unconditional) {
+      expect(removed, `missing ${name} in --remove-env-vars`).toContain(name);
+    }
+  });
+
+  it("strips optional secret env names defensively when GSM secrets exist", () => {
+    const removed = removedEnvNamesFromWorkflow();
+    const withOptional = secretEnvNamesFromBuiltList([
+      "konative-ADMIN_ACCESS_TOKEN",
+      "konative-cal-webhook-secret",
+    ]);
+    for (const name of withOptional) {
+      expect(removed, `missing ${name} in --remove-env-vars`).toContain(name);
+    }
   });
 });
