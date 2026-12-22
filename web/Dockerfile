@@ -54,7 +54,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/web/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/web/public ./public
 
+# KON-58: boot.mjs loads runtime secrets from Phase (PHASE_SERVICE_TOKEN + PHASE_APP + PHASE_ENV), then starts server.js.
+COPY --from=builder --chown=nextjs:nodejs /app/web/docker/boot.mjs /app/web/docker/phase-secrets.mjs ./
+
 USER nextjs
 EXPOSE 8080
 
-CMD ["node", "server.js"]
+CMD ["node", "boot.mjs"]
