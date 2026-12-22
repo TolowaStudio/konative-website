@@ -9,14 +9,14 @@ delete process.env.PHASE_SERVICE_TOKEN;
 
 if (token) {
   try {
-    const { loaded, missing, skipped, inventory } = await loadPhaseSecrets({
+    const { loaded, missing, skipped, from, pathErrors, inventory } = await loadPhaseSecrets({
       token,
       appName: process.env.PHASE_APP?.trim() || "konative",
       appId: process.env.PHASE_APP_ID?.trim() || undefined,
       envName: process.env.PHASE_ENV?.trim() || "Production",
       env: process.env,
     });
-    const line = { event: "phase.boot", loaded, missing, plainEnvAlreadySet: skipped, ...(inventory ? { inventory } : {}) };
+    const line = { event: "phase.boot", loaded, missing, plainEnvAlreadySet: skipped, from, ...(Object.keys(pathErrors).length ? { pathErrors } : {}), ...(inventory ? { inventory } : {}) };
     (missing.length ? console.error : console.log)(JSON.stringify(line));
   } catch (err) {
     console.error(JSON.stringify({ event: "phase.boot", error: err instanceof Error ? err.message : "error" }));

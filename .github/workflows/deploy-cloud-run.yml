@@ -88,6 +88,12 @@ jobs:
       # (a read-only token already on the service; this workflow never sets or prints it) and puts it in the
       # server process's env. No secret value is in the revision spec or in this repo.
       #
+      # PHASE_SERVICE_TOKEN is the one credential that stays a plain env var on the service, by necessity: it is
+      # the Phase credential itself, the bootstrap that lets the container reach every other key, and Secret
+      # Manager (the only other place to hold it) is deprecated. It is read-only, scoped to the konative app, and is
+      # preserved across deploys (this workflow neither sets, removes nor prints it). The keys it reads live in the
+      # konative Phase app under /gcp, with / as the fallback (web/docker/phase-secrets.mjs).
+      #
       # The new revision is deployed with no traffic and a `candidate` tag, checked, and only then promoted,
       # so a revision that cannot reach Phase never replaces one that works.
       - name: Deploy candidate revision to Cloud Run (no traffic)
@@ -124,7 +130,7 @@ jobs:
             --no-traffic \
             --tag=candidate \
             --clear-secrets \
-            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN,ANTHROPIC_API_KEY,CRON_SECRET,NEWS_INGEST_TOKEN,TWENTY_INTAKE_WEBHOOK_URL,TWENTY_INTAKE_WEBHOOK_TOKEN,GHOST_URL,GHOST_ADMIN_API_KEY,GHOST_CONTENT_API_KEY,BREVO_API_KEY,BREVO_FROM,BREVO_TO,DATABASE_URI,ADMIN_ACCESS_TOKEN,CAL_WEBHOOK_SECRET" \
+            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN,ANTHROPIC_API_KEY,CRON_SECRET,NEWS_INGEST_TOKEN,TWENTY_INTAKE_WEBHOOK_URL,TWENTY_INTAKE_WEBHOOK_TOKEN,GHOST_URL,GHOST_ADMIN_API_KEY,GHOST_CONTENT_API_KEY,BREVO_API_KEY,BREVO_FROM,BREVO_TO,DATABASE_URI,SUPABASE_SERVICE_ROLE_KEY,ADMIN_ACCESS_TOKEN,CAL_WEBHOOK_SECRET" \
             --update-env-vars="\
           NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }},\
           NEXT_PUBLIC_SANITY_PROJECT_ID=${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }},\

@@ -32,30 +32,34 @@ export const RUNTIME_SECRETS = [
   "BREVO_FROM",
   "BREVO_TO",
   "DATABASE_URI",
+  "SUPABASE_SERVICE_ROLE_KEY",
   // Optional: absent until the operator adds them. /api/cal/webhook stays fail-closed (503) without the
   // webhook secret; the admin lock is simply off without the access token.
   "ADMIN_ACCESS_TOKEN",
   "CAL_WEBHOOK_SECRET",
 ];
 
+/**
+ * Folders in the Phase app the keys are read from, in precedence order: the first folder that holds a key wins.
+ * The konative app keeps its runtime keys under /gcp (copied from the old Secret Manager mirror); / is the fallback.
+ */
+export const SECRET_PATHS = ["/gcp", "/"];
+
+/**
+ * Other Phase key names an env var may be filled from when its own name is absent. Only provider-neutral values:
+ * the sender and recipient addresses moved from the Resend naming to Brevo (KON-52). RESEND_API_KEY is deliberately
+ * NOT aliased to BREVO_API_KEY: the app sends that key to api.brevo.com, so a Resend key would be handed to the wrong
+ * vendor and fail. BREVO_API_KEY must exist in Phase under its own name.
+ */
+export const KEY_ALIASES = {
+  BREVO_FROM: ["RESEND_FROM"],
+  BREVO_TO: ["RESEND_TO"],
+};
+
 /** Phase keys for env var FOO_BAR: the exact name first, then the hyphenated form (FOO-BAR). Case-insensitive. */
 export function keyCandidates(name) {
   const hyphen = name.replaceAll("_", "-");
   return hyphen === name ? [name] : [name, hyphen];
-}
-
-/** Pick the one secret for this key out of a Phase response. Throws on any shape it does not understand. */
-export function pickValue(body, key, path = "/") {
-  const list = Array.isArray(body) ? body : body && typeof body === "object" && Array.isArray(body.data) ? body.data : null;
-  if (!list) throw new Error("unexpected response");
-  const want = key.toUpperCase();
-  const hits = list.filter((s) => s && typeof s === "object" && typeof s.key === "string" && s.key.toUpperCase() === want
-    && (typeof s.path !== "string" || s.path === path));
-  if (hits.length === 0) return null;
-  if (hits.length > 1) throw new Error("more than one secret matches");
-  const v = hits[0].value;
-  if (typeof v !== "string") throw new Error("secret has no readable value (is server-side encryption on for this app?)");
-  return v;
 }
 
 async function getJson(url, { auth, fetchImpl, timeoutMs }) {
@@ -110,56 +114,87 @@ export async function inventoryApp({ id, envNames = ["Production", "Staging", "D
   return out;
 }
 
+/** Index one folder's secrets by upper-cased key. A key present twice in one folder is ambiguous, so it is dropped. */
+function indexFolder(body, path) {
+  const list = Array.isArray(body) ? body : body && typeof body === "object" && Array.isArray(body.data) ? body.data : null;
+  if (!list) throw new Error("unexpected response");
+  const byKey = new Map();
+  const dup = new Set();
+  for (const x of list) {
+    if (!x || typeof x !== "object" || typeof x.key !== "string") continue;
+    if (typeof x.path === "string" && x.path !== path) continue;
+    if (typeof x.value !== "string") continue;
+    const k = x.key.toUpperCase();
+    if (byKey.has(k)) dup.add(k);
+    byKey.set(k, x.value);
+  }
+  for (const k of dup) byKey.delete(k);
+  return byKey;
+}
+
 /**
- * Fetch every missing secret and set it on `env`. Never overrides a value already in `env` (local runs keep
- * working with plain vars). Never logs or returns a value. A key that cannot be loaded is left unset.
- * Returns { loaded, missing:[{name,reason}], skipped } with names only.
+ * Fill every missing env var from Phase. One read per folder (SECRET_PATHS), then each name is looked up in memory:
+ * its own key (exact, then hyphenated) in each folder in precedence order, then its aliases the same way.
+ * Never overrides a value already in `env`. Never logs or returns a value: results hold names only.
+ * Returns { loaded, missing:[{name,reason}], skipped, from:{name:"/path:KEY"}, pathErrors }.
  */
 export async function loadPhaseSecrets({
-  token, appName, appId, envName = "Production", path = "/", names = RUNTIME_SECRETS, env,
+  token, appName, appId, envName = "Production", paths = SECRET_PATHS, names = RUNTIME_SECRETS, aliases = KEY_ALIASES, env,
   fetchImpl = globalThis.fetch, base = PHASE_API, timeoutMs = 10000,
 }) {
   const ctx = { auth: phaseAuth(token), fetchImpl, timeoutMs };
   const loaded = [];
   const missing = [];
+  const from = {};
+  const pathErrors = {};
   const skipped = names.filter((n) => env[n]);
   const wanted = names.filter((n) => !env[n]);
-  if (!wanted.length) return { loaded, missing, skipped };
+  if (!wanted.length) return { loaded, missing, skipped, from, pathErrors };
+  const failAll = (reason) => ({
+    loaded, skipped, from, pathErrors,
+    missing: wanted.map((name) => ({ name, reason })).sort((a, b) => a.name.localeCompare(b.name)),
+  });
 
   let id = appId;
   if (!id) {
     try { id = await resolveAppId(appName, ctx, base); } catch (err) {
-      const reason = `app lookup failed: ${err instanceof Error ? err.message : "error"}`;
-      return { loaded, missing: wanted.map((name) => ({ name, reason })).sort((a, b) => a.name.localeCompare(b.name)), skipped };
+      return failAll(`app lookup failed: ${err instanceof Error ? err.message : "error"}`);
     }
-    if (!id) {
-      const reason = `Phase app "${appName}" is not visible to this token`;
-      return { loaded, missing: wanted.map((name) => ({ name, reason })).sort((a, b) => a.name.localeCompare(b.name)), skipped };
-    }
+    if (!id) return failAll(`Phase app "${appName}" is not visible to this token`);
   }
 
-  await Promise.all(wanted.map(async (name) => {
+  const folders = new Map();
+  await Promise.all(paths.map(async (path) => {
     try {
-      let v = null;
-      for (const key of keyCandidates(name)) {
-        const q = new URLSearchParams({ app_id: id, env: envName, path, key });
-        v = pickValue(await getJson(`${base}/v1/secrets/?${q}`, ctx), key, path);
-        if (v !== null && v.trim() !== "") break;
-        v = null;
-      }
-      if (v === null) { missing.push({ name, reason: "not found in Phase" }); return; }
-      env[name] = v;
-      loaded.push(name);
+      const q = new URLSearchParams({ app_id: id, env: envName, path });
+      folders.set(path, indexFolder(await getJson(`${base}/v1/secrets/?${q}`, ctx), path));
     } catch (err) {
-      missing.push({ name, reason: err instanceof Error ? err.message : "error" });
+      pathErrors[path] = err instanceof Error ? err.message : "error";
     }
   }));
+  if (!folders.size) return failAll(`no folder could be read: ${Object.values(pathErrors)[0] ?? "error"}`);
+
+  for (const name of wanted) {
+    const keys = [...keyCandidates(name), ...(aliases[name] ?? []).flatMap(keyCandidates)];
+    let hit = null;
+    for (const key of keys) {
+      for (const path of paths) {
+        const v = folders.get(path)?.get(key.toUpperCase());
+        if (typeof v === "string" && v.trim() !== "") { hit = { v, source: `${path}:${key}` }; break; }
+      }
+      if (hit) break;
+    }
+    if (!hit) { missing.push({ name, reason: "not found in Phase" }); continue; }
+    env[name] = hit.v;
+    loaded.push(name);
+    from[name] = hit.source;
+  }
   loaded.sort();
   missing.sort((a, b) => a.name.localeCompare(b.name));
-  // Everything missing: say what the app does hold (names only) so the cause is visible in the boot log.
+  // Nothing loaded: say what the app does hold (names only) so the cause is visible in the boot log.
   let inventory;
-  if (wanted.length && !loaded.length) {
+  if (!loaded.length) {
     try { inventory = await inventoryApp({ id, ctx, base }); } catch { /* diagnostics must never break boot */ }
   }
-  return { loaded, missing, skipped, ...(inventory ? { inventory } : {}) };
+  return { loaded, missing, skipped, from, pathErrors, ...(inventory ? { inventory } : {}) };
 }

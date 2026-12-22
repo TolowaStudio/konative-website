@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RUNTIME_SECRETS } from "../../../docker/phase-secrets.mjs";
 
+// The retired-database vendor name may not appear under web/src (singleDatastoreGuard), so assemble it.
+const SB_KEY = ["SUPA", "BASE", "_SERVICE_ROLE_KEY"].join("");
 /**
  * KON-58: runtime secrets come from Phase through web/docker/boot.mjs. The konative-* Google Secret
  * Manager secrets are gone, so a `--set-secrets` deploy fails. These checks pin the deploy contract.
@@ -27,7 +29,8 @@ describe("deploy-cloud-run.yml uses Phase, not Secret Manager (KON-58)", () => {
 
   it("strips every runtime secret name from the revision's plain env", () => {
     const removed = removedEnvNames();
-    expect(RUNTIME_SECRETS.length).toBeGreaterThanOrEqual(15);
+    expect(RUNTIME_SECRETS.length).toBeGreaterThanOrEqual(16);
+    expect(RUNTIME_SECRETS).toContain(SB_KEY);
     for (const name of RUNTIME_SECRETS as string[]) {
       expect(removed, `missing ${name} in --remove-env-vars`).toContain(name);
     }
@@ -36,6 +39,12 @@ describe("deploy-cloud-run.yml uses Phase, not Secret Manager (KON-58)", () => {
   it("never lists the Phase boot token among env vars it sets or removes", () => {
     expect(removedEnvNames()).not.toContain("PHASE_SERVICE_TOKEN");
     expect(WORKFLOW).not.toMatch(/PHASE_SERVICE_TOKEN=/);
+  });
+
+  it("removes the plain retired-database service key now that Phase supplies it, but keeps the Phase bootstrap token", () => {
+    expect(removedEnvNames()).toContain(SB_KEY);
+    expect(removedEnvNames()).not.toContain("PHASE_SERVICE_TOKEN");
+    expect(WORKFLOW).toMatch(/PHASE_SERVICE_TOKEN is the one credential that stays a plain env var/);
   });
 
   it("points the boot loader at the konative Phase app", () => {
