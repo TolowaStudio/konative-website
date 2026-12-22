@@ -90,6 +90,27 @@ export async function resolveAppId(appName, ctx, base = PHASE_API) {
 }
 
 /**
+ * Names-only inventory of what the app holds, for the boot log when keys are missing: for each environment, the
+ * secret key names and folder paths (never values, never the response body). Lets the operator see whether the
+ * keys sit in another environment or folder, or under another name, without reading Phase by hand.
+ */
+export async function inventoryApp({ id, envNames = ["Production", "Staging", "Development"], ctx, base = PHASE_API, cap = 150 }) {
+  const out = {};
+  await Promise.all(envNames.map(async (envName) => {
+    try {
+      const q = new URLSearchParams({ app_id: id, env: envName });
+      const body = await getJson(`${base}/v1/secrets/?${q}`, ctx);
+      const list = Array.isArray(body) ? body : body && Array.isArray(body.data) ? body.data : [];
+      const names = list.filter((x) => x && typeof x.key === "string").map((x) => `${typeof x.path === "string" ? x.path : "/"}:${x.key}`);
+      out[envName] = { count: names.length, names: names.sort().slice(0, cap) };
+    } catch (err) {
+      out[envName] = { error: err instanceof Error ? err.message : "error" };
+    }
+  }));
+  return out;
+}
+
+/**
  * Fetch every missing secret and set it on `env`. Never overrides a value already in `env` (local runs keep
  * working with plain vars). Never logs or returns a value. A key that cannot be loaded is left unset.
  * Returns { loaded, missing:[{name,reason}], skipped } with names only.
@@ -135,5 +156,10 @@ export async function loadPhaseSecrets({
   }));
   loaded.sort();
   missing.sort((a, b) => a.name.localeCompare(b.name));
-  return { loaded, missing, skipped };
+  // Everything missing: say what the app does hold (names only) so the cause is visible in the boot log.
+  let inventory;
+  if (wanted.length && !loaded.length) {
+    try { inventory = await inventoryApp({ id, ctx, base }); } catch { /* diagnostics must never break boot */ }
+  }
+  return { loaded, missing, skipped, ...(inventory ? { inventory } : {}) };
 }

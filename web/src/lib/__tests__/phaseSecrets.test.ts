@@ -80,3 +80,28 @@ describe("phase boot loader (KON-58)", () => {
     expect(() => pickValue([{ key: "A", path: "/" }], "A")).toThrow(/no readable value/);
   });
 });
+
+describe("phase boot inventory (KON-58)", () => {
+  it("when nothing loads, reports key names and paths per environment, never values", async () => {
+    const fetchImpl = (async (url: string) => {
+      const u = new URL(url);
+      if (u.pathname === "/v1/apps/") return new Response(JSON.stringify([{ id: "app-1", name: "konative" }]), { status: 200 });
+      if (u.searchParams.get("key")) return new Response("[]", { status: 200 });
+      const env = u.searchParams.get("env");
+      const body = env === "Staging" ? [{ key: "db-url", path: "/gcp", value: "hunter2-secret" }] : [];
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = (await loadPhaseSecrets({ token: TOKEN, appName: "konative", names: ["DATABASE_URI"], env: {}, fetchImpl })) as unknown as {
+      inventory: Record<string, { count: number; names: string[] }>;
+    };
+    expect(r.inventory.Production.count).toBe(0);
+    expect(r.inventory.Staging.names).toEqual(["/gcp:db-url"]);
+    expect(JSON.stringify(r)).not.toContain("hunter2-secret");
+  });
+
+  it("omits the inventory when at least one key loaded", async () => {
+    const { fetchImpl } = fakePhase({ DATABASE_URI: "x" });
+    const r = await loadPhaseSecrets({ token: TOKEN, appName: "konative", names: ["DATABASE_URI", "CRON_SECRET"], env: {}, fetchImpl });
+    expect(r).not.toHaveProperty("inventory");
+  });
+});

@@ -51,6 +51,16 @@ describe("deploy-cloud-run.yml uses Phase, not Secret Manager (KON-58)", () => {
     expect(WORKFLOW.slice(0, deployAt)).not.toMatch(/gcloud run services update\b/);
   });
 
+  it("only promotes a candidate whose dependency-backed pages are 200 wherever live is 200", () => {
+    // KON-58 regression: a health-only compare promoted a keyless revision because live health was already 503.
+    expect(WORKFLOW).toMatch(/for path in [^\n]*\/tribal\/awards/);
+    expect(WORKFLOW).toMatch(/"\$\{live_code\}" = "200" \] && \[ "\$\{cand_code\}" != "200"/);
+    const gateAt = WORKFLOW.indexOf("not promoting");
+    const promoteAt = WORKFLOW.indexOf('--to-revisions="${REV}=100"');
+    expect(gateAt).toBeGreaterThan(-1);
+    expect(promoteAt).toBeGreaterThan(gateAt);
+  });
+
   it("deploys with no traffic, verifies, then promotes by revision name", () => {
     expect(WORKFLOW).toMatch(/--no-traffic/);
     expect(WORKFLOW).toMatch(/--tag=candidate/);
