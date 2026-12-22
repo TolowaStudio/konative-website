@@ -45,8 +45,9 @@ export interface DcAvailabilityScoreRow {
   land_score: number;
   permitting_score: number;
   momentum_score: number;
-  lat: number;
-  lng: number;
+  /** null when the stored coordinate is missing or not a finite number. */
+  lat: number | null;
+  lng: number | null;
 }
 
 const FACILITY_DETAIL_COLUMNS = [
@@ -204,8 +205,8 @@ export async function queryDcFacilityWithScores(
           land_score: toScoreNumber(scoreRow.land_score),
           permitting_score: toScoreNumber(scoreRow.permitting_score),
           momentum_score: toScoreNumber(scoreRow.momentum_score),
-          lat: toScoreNumber(scoreRow.lat),
-          lng: toScoreNumber(scoreRow.lng),
+          lat: toNullableNumber(scoreRow.lat),
+          lng: toNullableNumber(scoreRow.lng),
         }
       : null;
 

@@ -360,7 +360,24 @@ describe("KON-6 legacy Postgres schema compatibility", () => {
       });
       expect(out?.scores?.lat).toBe(39.0438);
       expect(out?.scores?.lng).toBe(-77.4874);
-      expect(out?.scores?.lat.toFixed(4)).toBe("39.0438");
+      expect(out?.scores?.lat?.toFixed(4)).toBe("39.0438");
+    });
+
+    it("keeps missing or unreadable coordinates null instead of inventing (0, 0)", async () => {
+      const { db } = makeFakePgDb({
+        onQuery(sql) {
+          if (sql.includes("dc_availability_scores")) {
+            return { availability_score: "82", lat: null, lng: "not-a-number" };
+          }
+          return { id: 72, name: "Ashburn Campus", raw_data: null };
+        },
+      });
+      state.db = db;
+
+      const out = await queryDcFacilityWithScores("72");
+      expect(out?.scores?.availability_score).toBe(82);
+      expect(out?.scores?.lat).toBeNull();
+      expect(out?.scores?.lng).toBeNull();
     });
 
     it("returns null on Postgres 22P02 invalid bigint id syntax", async () => {
