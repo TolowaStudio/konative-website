@@ -1,39 +1,22 @@
 # konative-website Agent Protocol
 
-This repository is MotionOS Conductor-ready.
-
-## Session start
-
-1. Initialize Stash memory before substantive work.
-2. Recall `/projects/konative` for this repo.
-3. Recall `/tools` before stack, auth, credential, MCP, CLI, or architecture advice.
-4. Read `.context/` for Conductor handoff notes, specs, logs, screenshots, or task files.
-5. Use the shared Conductor setup/run scripts for verification.
+Site rules are in `web/AGENTS.md`; stack, lanes and gates are in `CLAUDE.md`. Recall `/projects/konative` in Stash when
+earlier decisions matter to the task.
 
 ## Repo
 
 - Local path: `/Users/jerameyjames/repos/konative-website`
-- Origin: `https://github.com/tolowa-studio/konative-website.git`
+- Origin: `https://github.com/TolowaStudio/konative-website.git`
 - Stash namespace: `/projects/konative`
 
-## Control-plane model
+## Sources of truth
 
-Conductor creates isolated git worktrees and branches for each task, runs setup
-and run scripts, shows status and diffs, and handles review/merge/archive.
-
-Conductor is not the source of truth. Stash is the durable memory index, Notion
-is the visible canonical library, and GCP Secret Manager is the credential vault.
+Plane for work items, Stash for memory, Notion for the visible library, Phase for credentials.
 
 ## Agent routing
 
-Use Claude Code for architecture, ambiguous reasoning, large refactors, product
-judgment, UX/taste review, and final high-risk review.
-
-Use Codex for implementation, tests, lint/typecheck/debug loops, structured
-edits, repo-local verification, and second-pass review.
-
-Use both for architecture, security, data model, MCP/tooling, client-visible
-workflow, and MotionOS protocol changes.
+Who does what is set once, in `~/.claude/docs/shop-lanes.md` ([on GitHub](https://github.com/tolowa-studio/tolowa-dotfiles/blob/main/dot_claude/docs/shop-lanes.md)): plain code → Switchboard, builds → T3, machines →
+Muse, judgment → The Desk (Muse). Any capable model may build here, Claude included; whoever builds does not review.
 
 ## Security
 
@@ -42,7 +25,7 @@ configured vault before asking Jeramey for credentials.
 
 ## Completion contract
 
-Before marking a Conductor workspace ready for review:
+Before opening a PR for review:
 
 1. Run the relevant tests or explain why they could not run.
 2. Summarize changed files and behavioral impact.
