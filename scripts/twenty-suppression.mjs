@@ -2,8 +2,15 @@
  * KON-47 Twenty suppression check for repo scripts (mirrors web/src/lib/outreach/suppression.ts).
  */
 
+/** Statuses recognized on a person node. DNC and BOUNCED are not live Twenty enum values. */
 export const SUPPRESSED_OUTREACH_STATUSES = ['OPTED_OUT', 'QUEUED', 'DNC', 'BOUNCED'];
-export const TWENTY_SUPPRESSION_STATUS_FILTER = ['OPTED_OUT', 'QUEUED', 'DNC', 'BOUNCED'];
+/**
+ * Enum values that exist on Person.outreachStatus. Twenty rejects the whole query when a
+ * filter names any other value, so never add DNC or BOUNCED here (web/docs/decisions.md,
+ * K-09). Do-not-contact is `doNotContact = true` and a bounce is `mailable = false`; the
+ * query asks for both.
+ */
+export const TWENTY_SUPPRESSION_STATUS_FILTER = ['OPTED_OUT', 'QUEUED'];
 export const JULY_2026_BULK_NOTE_TITLE = 'konative-suppression:july-2026-bulk';
 const MAX_PAGES = 100;
 

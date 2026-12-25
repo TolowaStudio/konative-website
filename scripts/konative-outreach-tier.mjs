@@ -122,15 +122,19 @@ export function assignTiers(rows) {
 export async function neverbounceVerifyEmails(apiKey, emails, fetchImpl = fetch) {
   /** @type {Map<string, { result: string, flags: string[] }>} */
   const map = new Map();
-  for (const email of emails) {
-    const url = new URL('https://api.neverbounce.com/v4/single/check');
-    url.searchParams.set('key', apiKey);
-    url.searchParams.set('email', email);
-    const res = await fetchImpl(url.toString(), { method: 'GET', signal: AbortSignal.timeout(20_000) });
-    if (!res.ok) throw new Error(`NeverBounce HTTP ${res.status} for ${email}`);
+  for (const [index, email] of emails.entries()) {
+    // Key and address go in the body (as NeverBounce's own Node SDK does), never in the URL,
+    // and errors name the row, not the address.
+    const res = await fetchImpl('https://api.neverbounce.com/v4/single/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: apiKey, email }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`NeverBounce HTTP ${res.status} for address ${index + 1} of ${emails.length}`);
     const json = await res.json();
     if (json.status !== 'success') {
-      throw new Error(`NeverBounce error for ${email}: ${JSON.stringify(json).slice(0, 120)}`);
+      throw new Error(`NeverBounce returned status "${json.status}" for address ${index + 1} of ${emails.length}`);
     }
     const result = String(json.result ?? 'unknown').toLowerCase();
     map.set(email.toLowerCase(), { result, flags: result === 'catchall' ? ['catchall'] : [] });

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Resolve Listmonk URL + basic auth from Phase secret listmonk-api-user (JSON).
+ * The secret's base_url is ignored: it still names the retired Railway host.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -37,14 +38,13 @@ export function resolveListmonkEnv(env = process.env, opts = {}) {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error('listmonk-api-user must be JSON with username, password, base_url');
+    throw new Error('listmonk-api-user must be JSON with username and password');
   }
   const user = norm(parsed.username);
   const password = norm(parsed.password);
-  const secretBase = norm(parsed.base_url).replace(/\/+$/, '');
-  const baseUrl = baseFromEnv || DEFAULT_LISTMONK_URL || secretBase;
-  if (!baseUrl || !user || !password) {
-    throw new Error('Listmonk JSON must include username and password; set LISTMONK_URL when base_url is stale');
+  const baseUrl = baseFromEnv || DEFAULT_LISTMONK_URL;
+  if (!user || !password) {
+    throw new Error('Listmonk JSON must include username and password');
   }
   return { baseUrl, user, password };
 }

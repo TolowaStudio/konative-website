@@ -13,9 +13,16 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { assignTiers, neverbounceVerifyEmails } from './konative-outreach-tier.mjs';
-import { basicAuthHeader, runSync, validateRow } from './listmonk-segment-sync.mjs';
+import {
+  basicAuthHeader,
+  fetchSubscribers,
+  listSubscriptionStatus,
+  optOutReason,
+  runSync,
+  validateRow,
+} from './listmonk-segment-sync.mjs';
 import { resolveListmonkEnv } from './listmonk-phase-env.mjs';
-import { assertNotSuppressedEmails } from './twenty-suppression.mjs';
+import { fetchSuppressedEmailSet, isSuppressedPerson } from './twenty-suppression.mjs';
 import { DEFAULT_TWENTY_BASE_URL, resolveTwentyToken } from './twenty-phase-token.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -150,6 +157,22 @@ export function filterSuppressedRows(rows, suppressedSet) {
   return { kept, rejected };
 }
 
+/**
+ * Compare who can be mailed on the list with who the load meant to put there.
+ * `missing`: loaded but not enabled + confirmed on the list. `unexpected`: mailable on the
+ * list but not in this load (a stale row a campaign would still reach).
+ */
+export function compareReadBack({ expectedEmails, subscribers, listId }) {
+  const expected = new Set(expectedEmails);
+  const onList = subscribers.filter((s) => listSubscriptionStatus(s, listId) && !optOutReason(s, listId));
+  const confirmed = new Set(
+    onList.filter((s) => listSubscriptionStatus(s, listId) === 'confirmed').map((s) => s.email),
+  );
+  const missing = [...expected].filter((email) => !confirmed.has(email));
+  const unexpected = onList.map((s) => s.email).filter((email) => !expected.has(email));
+  return { ok: missing.length === 0 && unexpected.length === 0, activeCount: onList.length, missing, unexpected };
+}
+
 export function toListmonkManifest(tieredRows, listSlug) {
   return tieredRows
     .filter((r) => r.tier !== 'C')
@@ -223,7 +246,7 @@ export function assertOutputOutsideRepo(outputDir, repoRoot) {
   const outReal = realpathSync(resolve(outputDir));
   const repoReal = realpathSync(repoRoot);
   const rel = relative(repoReal, outReal);
-  if (!rel.startsWith('..') && rel !== '') throw new Error('refusing to write private segment artifacts inside Git repository');
+  if (rel === '' || !rel.startsWith('..')) throw new Error('refusing to write private segment artifacts inside Git repository');
   return outReal;
 }
 
@@ -276,7 +299,12 @@ export async function runExportOrLoad(args, deps = {}) {
   } while (after);
 
   let rows = buildExportRows(people, companyIdsWithPeople);
-  const suppressed = await fetchSuppressedEmailSetScript(baseUrl, token, fetchImpl);
+  const suppressed = await fetchSuppressedEmailSet({ baseUrl, token, fetchImpl });
+  // The segment rows carry the same fields, so judge them here too: this also covers a
+  // status (DNC, BOUNCED) that the Twenty filter cannot name.
+  for (const person of people) {
+    if (isSuppressedPerson(person)) suppressed.add(lower(person.emails?.primaryEmail));
+  }
   const { kept, rejected } = filterSuppressedRows(rows, suppressed);
   rows = kept;
 
@@ -287,10 +315,22 @@ export async function runExportOrLoad(args, deps = {}) {
       const v = verification.get(r.email);
       return v ? { ...r, verificationResult: v.result, verificationFlags: v.flags } : r;
     });
-    writePrivateJson(outputDir, 'verification-report.json', Object.fromEntries(verification));
   }
 
   const tiered = assignTiers(rows);
+  if (args.runNeverbounce && args.command === 'load') {
+    writePrivateJson(
+      outputDir,
+      'verification-report.json',
+      tiered.map((r) => ({
+        email: r.email,
+        result: r.verificationResult ?? null,
+        flags: r.tierFlags,
+        tier: r.tier,
+        tierReason: r.tierReason,
+      })),
+    );
+  }
   const tierCounts = { A: 0, B: 0, C: 0 };
   for (const r of tiered) tierCounts[r.tier] = (tierCounts[r.tier] ?? 0) + 1;
   writePrivateJson(outputDir, 'tier-summary.json', {
@@ -321,29 +361,51 @@ export async function runExportOrLoad(args, deps = {}) {
 
   if (args.command === 'load') {
     const lm = resolveListmonkEnv(process.env, { spawn: deps.spawn });
-    process.env.LISTMONK_URL = lm.baseUrl;
-    process.env.LISTMONK_USER = lm.user;
-    process.env.LISTMONK_PASSWORD = lm.password;
-    const sync = await runSync({
+    const { optedOut, ...sync } = await runSync({
       manifestPath,
       apply: args.apply,
-      env: process.env,
+      env: { LISTMONK_URL: lm.baseUrl, LISTMONK_USER: lm.user, LISTMONK_PASSWORD: lm.password },
       fetchImpl,
       listSlugFallbackId: config.listmonk.listId,
     });
     receipt.listmonk = sync;
+    receipt.listmonkOptOutsExcluded = optedOut.length;
+    writePrivateJson(outputDir, 'listmonk-opt-outs.json', optedOut);
     if (args.apply) {
-      receipt.readBack = await readListSubscriberCount(lm, config.listmonk.listId, fetchImpl);
+      const { listId } = config.listmonk;
+      const excluded = new Set(optedOut.map((o) => o.email));
+      const expectedEmails = manifest.map((r) => r.email).filter((email) => !excluded.has(email));
+      const subscribers = await fetchSubscribers({
+        baseUrl: lm.baseUrl,
+        authHeader: basicAuthHeader(lm.user, lm.password),
+        listId,
+        fetchImpl,
+      });
+      const result = compareReadBack({ expectedEmails, subscribers, listId });
+      receipt.readBack = {
+        listId,
+        ok: result.ok,
+        expected: expectedEmails.length,
+        subscriber_count: result.activeCount,
+        missing: result.missing.length,
+        unexpected: result.unexpected.length,
+      };
+      writePrivateJson(outputDir, 'read-back-diff.json', {
+        missing: result.missing,
+        unexpected: result.unexpected,
+      });
     }
   }
 
   writePrivateJson(outputDir, 'load-receipt.json', receipt);
+  if (receipt.readBack && !receipt.readBack.ok) {
+    const { listId, expected, subscriber_count: found, missing, unexpected } = receipt.readBack;
+    throw new Error(
+      `List ${listId} read-back does not match the load: expected ${expected}, found ${found} ` +
+        `(${missing} missing, ${unexpected} unexpected). Addresses are in ${resolve(outputDir, 'read-back-diff.json')}`,
+    );
+  }
   return receipt;
-}
-
-async function fetchSuppressedEmailSetScript(baseUrl, token, fetchImpl) {
-  const { fetchSuppressedEmailSet } = await import('./twenty-suppression.mjs');
-  return fetchSuppressedEmailSet({ baseUrl, token, fetchImpl });
 }
 
 async function readNeverbounceKey(deps) {
@@ -357,25 +419,6 @@ async function readNeverbounceKey(deps) {
   const key = norm(r?.stdout);
   if (r?.status !== 0 || !key) throw new Error('Could not read neverbounce-api-key from Phase');
   return key;
-}
-
-async function readListSubscriberCount(lm, listId, fetchImpl) {
-  const auth = basicAuthHeader(lm.user, lm.password);
-  const base = lm.baseUrl.replace(/\/$/, '');
-  const listRes = await fetchImpl(`${base}/api/lists/${listId}`, { headers: { Authorization: auth } });
-  if (!listRes.ok) throw new Error(`list read-back failed (${listRes.status})`);
-  const listJson = await listRes.json();
-  const subRes = await fetchImpl(`${base}/api/subscribers?list_id=${listId}&per_page=1`, {
-    headers: { Authorization: auth },
-  });
-  if (!subRes.ok) throw new Error(`subscriber read-back failed (${subRes.status})`);
-  const subJson = await subRes.json();
-  return {
-    listId,
-    name: listJson?.data?.name ?? null,
-    subscriber_count: subJson?.data?.total ?? null,
-    list_object_subscriber_count: listJson?.data?.subscriber_count ?? null,
-  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

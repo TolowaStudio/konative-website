@@ -11,6 +11,10 @@
  *   LISTMONK_PASSWORD   basic-auth password
  *
  * Manifest JSON: array of { email, name?, listSlug, attribs? }
+ *
+ * The import overwrites existing rows, and Listmonk's upsert then also resets the
+ * list subscription to `confirmed`. So runSync reads Listmonk first and leaves out
+ * anyone who unsubscribed from the target list or is blocklisted or disabled.
  */
 
 import { readFileSync } from 'node:fs';
@@ -150,6 +154,59 @@ export function listSlugIndex(payload) {
     if (row.id) map.set(`id:${row.id}`, row.id);
   }
   return map;
+}
+
+const SUBSCRIBER_PAGE_SIZE = 50;
+
+/**
+ * Read every subscriber the API user can see, or only one list's when listId is given.
+ * Pages until an empty page: Listmonk may cap per_page, and its `total` can come from a
+ * cached view. Throws on any shape it does not recognise, so a caller never mistakes an
+ * unreadable answer for "nobody opted out".
+ *
+ * @param {{ baseUrl: string, authHeader: string, listId?: number, fetchImpl?: typeof fetch }} opts
+ * @returns {Promise<{ email: string, status: string, lists: { id: number, subscription_status?: string }[] }[]>}
+ */
+export async function fetchSubscribers({ baseUrl, authHeader, listId, fetchImpl = fetch }) {
+  const byId = new Map();
+  const listFilter = listId == null ? '' : `list_id=${listId}&`;
+  for (let page = 1; ; page++) {
+    const res = await apiJson(
+      baseUrl,
+      authHeader,
+      `/api/subscribers?${listFilter}page=${page}&per_page=${SUBSCRIBER_PAGE_SIZE}`,
+      { method: 'GET' },
+      fetchImpl,
+    );
+    if (!res.ok) throw new Error(`subscribers fetch failed (${res.status})`);
+    const data = /** @type {{ data?: { results?: unknown } }} */ (res.json)?.data;
+    // A page past the end is `results: null` (an empty Go slice), not `[]`.
+    const results = data && data.results === null ? [] : data?.results;
+    if (!Array.isArray(results)) throw new Error('subscribers fetch returned no results array');
+    if (results.length === 0) return [...byId.values()];
+
+    const before = byId.size;
+    for (const row of results) {
+      const lists = row?.lists === null ? [] : row?.lists;
+      if (!row?.id || !row.email || !row.status || !Array.isArray(lists)) {
+        throw new Error('subscribers fetch returned a row without id, email, status or lists');
+      }
+      byId.set(row.id, { email: String(row.email).trim().toLowerCase(), status: row.status, lists });
+    }
+    if (byId.size === before) throw new Error('subscribers fetch did not advance to a new page');
+  }
+}
+
+/** Subscription status of one subscriber on one list, or null when not on it. */
+export function listSubscriptionStatus(subscriber, listId) {
+  return subscriber.lists.find((l) => l.id === listId)?.subscription_status ?? null;
+}
+
+/** Why an existing subscriber must not be re-imported into the list, or null. */
+export function optOutReason(subscriber, listId) {
+  if (subscriber.status !== 'enabled') return `subscriber_${subscriber.status}`;
+  if (listSubscriptionStatus(subscriber, listId) === 'unsubscribed') return 'unsubscribed';
+  return null;
 }
 
 /**
@@ -293,8 +350,19 @@ export async function runSync(opts) {
     resolvedLists.push({ listId, subs });
   }
 
+  const existing = new Map(
+    (await fetchSubscribers({ baseUrl, authHeader, fetchImpl })).map((s) => [s.email, s]),
+  );
+  /** @type {{ email: string, listId: number, reason: string }[]} */
+  const optedOut = [];
   const receipts = [];
-  for (const { listId, subs } of resolvedLists) {
+  for (const { listId, subs: requested } of resolvedLists) {
+    const subs = requested.filter((row) => {
+      const known = existing.get(row.email);
+      const reason = known ? optOutReason(known, listId) : null;
+      if (reason) optedOut.push({ email: row.email, listId, reason });
+      return !reason;
+    });
     receipts.push(
       await upsertSubscribers({
         baseUrl,
@@ -314,6 +382,7 @@ export async function runSync(opts) {
     lists: [...grouped.keys()],
     totalRows: raw.length,
     receipts,
+    optedOut,
   };
 }
 
@@ -324,12 +393,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(`Usage: node scripts/listmonk-segment-sync.mjs --manifest <path> [--apply]`);
       process.exitCode = args.help ? 0 : 2;
     } else {
-      const summary = await runSync({
+      const { optedOut, ...summary } = await runSync({
         manifestPath: args.manifest,
         apply: args.apply,
         batchSize: args.batchSize,
       });
-      console.log(JSON.stringify(summary, null, 2));
+      console.log(JSON.stringify({ ...summary, optedOutExcluded: optedOut.length }, null, 2));
     }
   } catch (err) {
     console.error(err.message);
