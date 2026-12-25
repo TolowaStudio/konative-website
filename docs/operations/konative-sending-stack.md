@@ -63,10 +63,56 @@ node scripts/gokonative-email-auth-check.mjs
 Exits non-zero until the SES Easy DKIM tokens are in `easyDkimTokens` and the CNAMEs
 are live (via `tolowa-dns`).
 
+## Tribal broadband segment load (KON-56)
+
+Loads the Twenty `tribalCategory = BROADBAND` segment (228 companies, 925 people with a
+primary email; the 21 companies with no linked people are left out) into List 3. It only
+loads contacts; it never sends.
+
+```bash
+node scripts/konative-tribal-broadband-segment-loader.mjs check
+# Dry run: imports nothing.
+node scripts/konative-tribal-broadband-segment-loader.mjs load \
+  --output-dir /absolute/private/kon-56-out
+# Real load. --run-neverbounce spends one NeverBounce credit per address.
+node scripts/konative-tribal-broadband-segment-loader.mjs load \
+  --output-dir /absolute/private/kon-56-out --run-neverbounce --apply
+```
+
+- **Host:** `--apply` needs `LISTMONK_URL`, `LISTMONK_USER` and `LISTMONK_PASSWORD`, all
+  three; there is no default. A dry run with none of them set reads the estate instance. The
+  receipt names the host. The `base_url` in Phase `listmonk-api-user` is ignored.
+- **List:** List 3 must have the `listName` in `config/konative-tribal-broadband-listmonk.json`,
+  or the load stops before it reads contacts or pays for verification.
+- **API user:** needs `subscribers:get_all` and `lists:manage_all` (or super admin), plus
+  `subscribers:manage` and `subscribers:import`. With less, Listmonk hides opt-outs on other
+  lists.
+- **Who is left out:** anyone the shared Twenty suppression check blocks (K-09), Tier C
+  (including malformed addresses), and anyone blocklisted, disabled or unsubscribed in
+  Listmonk. Opt-outs match on the address and on the Twenty person id.
+- **What an opt-out covers:** leaving any list in this Listmonk means no Konative email. That
+  rule is agent-proposed and lives only in `scripts/konative-opt-out-rule.mjs`.
+- **Opt-outs already on List 3:** the load unsubscribes them, before the import and again
+  after it. `optOutsOnList` in the receipt has the count and `listmonk-unsubscribed.jsonl`
+  the addresses (`applied: false` lines are from dry runs). Listmonk then treats them as
+  opted out: clearing the flag in Twenty does not bring them back.
+- **Before every campaign:** run the real load above the same day (without `--run-neverbounce`
+  it would put Tier A back to B). An opt-out recorded in Twenty only
+  reaches Listmonk when a load runs. Do not send to List 3 after a load that failed.
+- **Read-back:** `--apply` exits non-zero unless the mailable members of List 3 are exactly
+  the loaded addresses. `load-receipt.json` has the counts; `read-back-diff.json` lists the
+  missing and unexpected addresses. The loader does not remove a stale row that never opted
+  out: remove it from List 3 in Listmonk, then run again.
+- **Verification results** are saved one by one in `verification-results.jsonl` and reused for
+  7 days, so keep the same `--output-dir` when you re-run.
+- **Private files:** `--output-dir` may not be inside any Git repository. It is created if it
+  does not exist.
+- **Tiers** are in the subscriber attribute `tier`. Without `--run-neverbounce` nobody is
+  Tier A.
+
 ## Out of scope here
 
-The subscriber segment loader is KON-56 and the warmup/launch is KON-62; both are
-blocked on this migration. Site transactional mail stays on Brevo (`konative.com`) —
+The KON-56 live load and the KON-62 warmup/launch are both blocked on this migration. Site transactional mail stays on Brevo (`konative.com`) —
 see [email-authentication.md](./email-authentication.md).
 
 ## Tests
@@ -74,4 +120,6 @@ see [email-authentication.md](./email-authentication.md).
 ```bash
 node --test scripts/test-gokonative-email-auth-check.mjs
 node --test scripts/test-gokonative-ses-sending-config.mjs
+node --test scripts/test-listmonk-segment-sync.mjs
+node --test scripts/test-konative-tribal-broadband-segment-loader.mjs
 ```

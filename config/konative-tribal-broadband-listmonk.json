@@ -1,0 +1,20 @@
+{
+  "segmentName": "Konative tribal broadband (Twenty)",
+  "twenty": {
+    "companyFilter": { "tribalCategory": "BROADBAND" },
+    "expectedCompanies": 228,
+    "expectedCompaniesWithPeople": 207,
+    "expectedPeople": 925
+  },
+  "listmonk": {
+    "listId": 3,
+    "listName": "Konative — Tribal Broadband (Twenty segment)",
+    "listSlug": "konative-tribal-broadband-twenty",
+    "defaultUrl": "https://listmonk.tolowastudio.com"
+  },
+  "phaseSecrets": {
+    "twentyApiToken": "MOTION-TWENTY-CRM-API-TOKEN",
+    "listmonkApiUser": "listmonk-api-user",
+    "neverbounceApiKey": "neverbounce-api-key"
+  }
+}
