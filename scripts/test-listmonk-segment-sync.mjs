@@ -8,11 +8,13 @@ import { createFakeListmonk } from './konative-test-fakes.mjs';
 import {
   fetchSubscribers,
   groupByList,
+  importNewSubscribers,
+  isEmailAddress,
   listSlugIndex,
   parseArgs,
+  resolveConfiguredList,
   runSync,
   subscribersToImportCsv,
-  upsertSubscribers,
   validateRow,
 } from './listmonk-segment-sync.mjs';
 
@@ -59,11 +61,11 @@ test('subscribersToImportCsv includes header and attribs JSON', () => {
   assert.match(csv, /u@example\.test,User,enabled,\{\}/);
 });
 
-test('upsertSubscribers apply posts multipart CSV import params', async () => {
+test('importNewSubscribers apply posts multipart CSV import params', async () => {
   let sawMultipart = false;
   let paramsJson = null;
   let fileBody = '';
-  const res = await upsertSubscribers({
+  const res = await importNewSubscribers({
     baseUrl: 'https://listmonk.test',
     authHeader: 'Basic x',
     listId: 12,
@@ -90,19 +92,19 @@ test('upsertSubscribers apply posts multipart CSV import params', async () => {
     subscription_status: 'confirmed',
     delim: ',',
     lists: [12],
-    overwrite: true,
+    overwrite: false,
   });
   assert.match(fileBody, /u@example\.test/);
   assert.equal(res.dryRun, false);
   assert.equal(res.batches, 1);
 });
 
-test('upsertSubscribers apply splits batches', async () => {
+test('importNewSubscribers apply splits batches', async () => {
   let posts = 0;
   const subs = Array.from({ length: 3 }, (_, i) =>
     validateRow({ email: `u${i}@example.test`, listSlug: 'seg' }, i),
   );
-  await upsertSubscribers({
+  await importNewSubscribers({
     baseUrl: 'https://listmonk.test',
     authHeader: 'Basic x',
     listId: 1,
@@ -117,9 +119,9 @@ test('upsertSubscribers apply splits batches', async () => {
   assert.equal(posts, 2);
 });
 
-test('upsertSubscribers dry-run does not call fetch', async () => {
+test('importNewSubscribers dry-run does not call fetch', async () => {
   let called = 0;
-  const res = await upsertSubscribers({
+  const res = await importNewSubscribers({
     baseUrl: 'https://listmonk.test',
     authHeader: 'Basic x',
     listId: 9,
@@ -183,7 +185,7 @@ test('runSync --apply resolves all slugs and imports', async () => {
   );
 });
 
-test('runSync --apply leaves out an opt-out only for the list it applies to', async () => {
+test('runSync --apply: leaving any Konative list keeps a person off every list', async () => {
   const listmonk = createFakeListmonk({ lists: LISTS });
   listmonk.seed('a@example.test', { on: { 10: 'unsubscribed', 20: 'confirmed' } });
   await withTempManifest(
@@ -193,11 +195,111 @@ test('runSync --apply leaves out an opt-out only for the list it applies to', as
     ],
     async (manifestPath) => {
       const res = await runSync({ manifestPath, apply: true, env: ENV, fetchImpl: listmonk.fetchImpl });
-      assert.deepEqual(res.optedOut, [{ email: 'a@example.test', listId: 10, reason: 'unsubscribed' }]);
-      assert.deepEqual(listmonk.imports.map((i) => i.params.lists), [[20]]);
-      assert.equal(listmonk.subscribers.get('a@example.test').on[10], 'unsubscribed');
+      assert.deepEqual(res.optedOut, [
+        { email: 'a@example.test', listId: 10, reason: 'unsubscribed' },
+        { email: 'a@example.test', listId: 20, reason: 'unsubscribed' },
+      ]);
+      assert.equal(listmonk.imports.length, 0);
     },
   );
+});
+
+/** Sync one existing contact into seg-a and return the fake Listmonk and the receipt. */
+async function syncExisting({ on, status, row = {}, ...fakeOptions }) {
+  const listmonk = createFakeListmonk({
+    lists: [...LISTS, { id: 30, slug: 'double', optin: 'double' }],
+    ...fakeOptions,
+  });
+  listmonk.seed('a@example.test', { on, status, name: 'Old', attribs: { tier: 'B', source: 'form' } });
+  let receipt;
+  await withTempManifest(
+    [{ email: 'a@example.test', listSlug: 'seg-a', name: 'New', attribs: { tier: 'A' }, ...row }],
+    async (manifestPath) => {
+      receipt = await runSync({ manifestPath, apply: true, env: ENV, fetchImpl: listmonk.fetchImpl });
+    },
+  );
+  return { listmonk, contact: listmonk.subscribers.get('a@example.test'), receipt };
+}
+
+test('runSync updates an existing contact in place and keeps their other lists and attributes', async () => {
+  const { contact, listmonk, receipt } = await syncExisting({ on: { 20: 'confirmed' } });
+  assert.deepEqual(contact.on, { 10: 'confirmed', 20: 'confirmed' });
+  assert.deepEqual(contact.attribs, { tier: 'A', source: 'form' });
+  assert.equal(contact.name, 'New');
+  assert.equal(listmonk.imports.length, 0);
+  assert.equal(receipt.receipts[0].updated, 1);
+});
+
+test('runSync keeps an unsubscribe that arrives between the read and the update', async () => {
+  // Before the re-read, then in the last instant before the PUT itself.
+  for (const [method, optedOut] of [['GET', 1], ['PUT', 0]]) {
+    const { contact, receipt } = await syncExisting({
+      on: { 10: 'confirmed' },
+      onRequest: (m, url, fake) => {
+        if (m === method && url.pathname === '/api/subscribers/1') {
+          fake.subscribers.get('a@example.test').on[10] = 'unsubscribed';
+        }
+      },
+    });
+    assert.equal(contact.on[10], 'unsubscribed', method);
+    assert.equal(receipt.optedOut.length, optedOut, method);
+  }
+});
+
+test('runSync keeps a blocklisting that arrives just before the update', async () => {
+  const { contact } = await syncExisting({
+    on: { 10: 'confirmed' },
+    onRequest: (method, url, fake) => {
+      if (method === 'PUT') fake.subscribers.get('a@example.test').status = 'blocklisted';
+    },
+  });
+  assert.equal(contact.status, 'blocklisted');
+});
+
+test('runSync never answers a pending opt-in on another list, and sends no opt-in email', async () => {
+  const { contact, listmonk, receipt } = await syncExisting({ on: { 30: 'unconfirmed' } });
+  assert.deepEqual(contact.on, { 10: 'confirmed', 30: 'unconfirmed' });
+  assert.deepEqual(listmonk.optinEmails, []);
+  assert.equal(contact.attribs.tier, 'B', 'left as it was');
+  assert.equal(receipt.receipts[0].notRefreshed, 1);
+
+  const plain = await syncExisting({ on: { 30: 'confirmed' } });
+  assert.deepEqual(plain.listmonk.optinEmails, []);
+});
+
+test('importing an address that turns out to exist keeps its unsubscribe', async () => {
+  const listmonk = createFakeListmonk({ lists: LISTS });
+  listmonk.seed('a@example.test', { on: { 10: 'unsubscribed' } });
+  await importNewSubscribers({
+    baseUrl: ENV.LISTMONK_URL,
+    authHeader: 'Basic x',
+    listId: 10,
+    subscribers: [validateRow({ email: 'a@example.test', listSlug: 'seg-a' }, 0)],
+    dryRun: false,
+    fetchImpl: listmonk.fetchImpl,
+  });
+  assert.equal(listmonk.imports.length, 1);
+  assert.equal(listmonk.subscribers.get('a@example.test').on[10], 'unsubscribed');
+});
+
+test('runSync refuses an API user who cannot see every list and subscriber', async () => {
+  const run = (permissions) => syncExisting({ on: {}, userRole: { id: 5, permissions } });
+  await assert.rejects(run(['subscribers:get', 'lists:manage_all']), /cannot see every opt-out.*lacks subscribers:get_all$/);
+  await assert.rejects(run(['subscribers:get_all', 'lists:get_all']), /lacks lists:manage_all$/);
+  assert.equal((await run(['subscribers:get_all', 'lists:manage_all'])).receipt.receipts[0].updated, 1);
+});
+
+test('resolveConfiguredList accepts only the configured list, by id and name', () => {
+  const lists = { data: { results: [{ id: 3, name: 'Tribal' }, { id: 4, name: 'Other' }] } };
+  assert.equal(resolveConfiguredList(lists, { listId: 3, listName: 'Tribal' }), 3);
+  assert.throws(() => resolveConfiguredList(lists, { listId: 4, listName: 'Tribal' }), /list 4 .* is "Other", not "Tribal"/);
+  assert.throws(() => resolveConfiguredList(lists, { listId: 9, listName: 'Tribal' }), /no list 9/);
+});
+
+test('isEmailAddress rejects what Listmonk would skip', () => {
+  for (const ok of ['a@b.test', 'first.last+tag@sub.b.test', "o'neil@b.test"]) assert.equal(isEmailAddress(ok), true, ok);
+  const bad = ['', 'a', 'a@b', 'a b@c.test', 'a@b.test,c@d.test', 'Pat <a@b.test>', 'a..b@c.test', '.a@b.test', 'a.@b.test', 'a@.b.test', 'a@b.test.', null];
+  for (const v of bad) assert.equal(isEmailAddress(v), false, String(v));
 });
 
 test('runSync --apply imports nothing when it cannot read who opted out', async () => {
@@ -206,9 +308,10 @@ test('runSync --apply imports nothing when it cannot read who opted out', async 
     [{ ok: false, status: 403, json: async () => ({}) }, /subscribers fetch failed \(403\)/],
     [{ ok: true, status: 200, json: async () => ({ data: {} }) }, /no results array/],
     [
-      { ok: true, status: 200, json: async () => ({ data: { results: [{ id: 1, email: 'a@example.test', status: 'enabled' }] } }) },
+      { ok: true, status: 200, json: async () => ({ data: { total: 1, results: [{ id: 1, email: 'a@example.test', status: 'enabled' }] } }) },
       /row without id, email, status or lists/,
     ],
+    [{ ok: true, status: 200, json: async () => ({ data: { results: null } }) }, /no total/],
   ];
   await withTempManifest([{ email: 'a@example.test', listSlug: 'seg-a' }], async (manifestPath) => {
     for (const [answer, message] of answers) {
@@ -231,43 +334,57 @@ test('fetchSubscribers reads every page and stops if the server ignores paging',
   await assert.rejects(fetchSubscribers({ ...opts, fetchImpl: stuck }), /did not advance/);
 });
 
+test('fetchSubscribers reads again when a deletion mid-read hides someone', async () => {
+  let deletions = 1;
+  const listmonk = createFakeListmonk({
+    lists: LISTS,
+    maxPerPage: 2,
+    onRequest: (_method, url, fake) => {
+      // Reads are newest first, so removing the newest shifts u2 onto the page already read.
+      if (url.searchParams.get('page') === '2' && deletions-- > 0) {
+        fake.subscribers.delete([...fake.subscribers.keys()].at(-1));
+      }
+    },
+  });
+  const opts = { baseUrl: ENV.LISTMONK_URL, authHeader: 'Basic x', fetchImpl: listmonk.fetchImpl };
+  for (let i = 0; i < 5; i++) listmonk.seed(`u${i}@example.test`, { on: { 10: 'unsubscribed' } });
+  assert.deepEqual((await fetchSubscribers(opts)).map((s) => s.email).sort(), [...listmonk.subscribers.keys()].sort());
+
+  for (let i = 5; i < 12; i++) listmonk.seed(`u${i}@example.test`);
+  deletions = 99;
+  await assert.rejects(fetchSubscribers(opts), /incomplete 3 times/);
+});
+
+test('fetchSubscribers fails when Listmonk counts more people than it returns', async () => {
+  const listmonk = createFakeListmonk({ lists: LISTS });
+  listmonk.seed('a@example.test');
+  const fetchImpl = async (url, init) => {
+    const body = await (await listmonk.fetchImpl(url, init)).json();
+    return { ok: true, status: 200, json: async () => ({ data: { ...body.data, total: 2 } }) };
+  };
+  await assert.rejects(fetchSubscribers({ baseUrl: ENV.LISTMONK_URL, authHeader: 'Basic x', fetchImpl }), /incomplete/);
+});
+
 test('runSync --apply throws before any import if any list slug is missing', async () => {
-  const calls = [];
+  const listmonk = createFakeListmonk({ lists: LISTS });
   await withTempManifest(
     [
       { email: 'a@example.test', listSlug: 'seg-a' },
       { email: 'b@example.test', listSlug: 'missing-slug' },
     ],
-    async (manifestPath) => {
-      await assert.rejects(
-        () =>
-          runSync({
-            manifestPath,
-            apply: true,
-            env: {
-              LISTMONK_URL: 'https://listmonk.test',
-              LISTMONK_USER: 'u',
-              LISTMONK_PASSWORD: 'p',
-            },
-            fetchImpl: async (url, init) => {
-              calls.push({ url, method: init.method });
-              return {
-                status: 200,
-                json: async () => ({ data: { results: [{ id: 10, slug: 'seg-a' }] } }),
-              };
-            },
-          }),
+    (manifestPath) =>
+      assert.rejects(
+        runSync({ manifestPath, apply: true, env: ENV, fetchImpl: listmonk.fetchImpl }),
         /list slug not found in Listmonk: missing-slug/,
-      );
-      assert.equal(calls.filter((c) => c.url.endsWith('/api/import/subscribers')).length, 0);
-    },
+      ),
   );
+  assert.equal(listmonk.imports.length, 0);
 });
 
-test('upsertSubscribers polls GET /api/import/subscribers until finished', async () => {
+test('importNewSubscribers polls GET /api/import/subscribers until finished', async () => {
   const subs = [validateRow({ email: 'u@example.test', listSlug: 'seg' }, 0)];
   let polls = 0;
-  await upsertSubscribers({
+  await importNewSubscribers({
     baseUrl: 'https://listmonk.test',
     authHeader: 'Basic x',
     listId: 1,
@@ -288,11 +405,11 @@ test('upsertSubscribers polls GET /api/import/subscribers until finished', async
   assert.equal(polls, 2);
 });
 
-test('upsertSubscribers throws if import job status is failed', async () => {
+test('importNewSubscribers throws if import job status is failed', async () => {
   const subs = [validateRow({ email: 'u@example.test', listSlug: 'seg' }, 0)];
   await assert.rejects(
     () =>
-      upsertSubscribers({
+      importNewSubscribers({
         baseUrl: 'https://listmonk.test',
         authHeader: 'Basic x',
         listId: 1,

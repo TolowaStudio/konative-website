@@ -6,6 +6,8 @@
  * Tier C: invalid, role accounts, personal webmail, duplicates — do not send
  */
 
+import { isEmailAddress } from './listmonk-segment-sync.mjs';
+
 const ROLE_LOCAL = /^(info|admin|contact|office|sales|support|help|hr|jobs|careers|billing|invoices|newsletter|media|press|team|hello|mail|service|customerservice|noreply|no-reply)([._+-]|$)/i;
 const WEBMAIL = /@(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|icloud|me|mac|aol|protonmail|pm)\./i;
 
@@ -17,7 +19,7 @@ export function classifyOutreachTier(row) {
   const [local] = email.split('@');
   const flags = [...(row.verificationFlags ?? [])];
 
-  if (!email || !local || !email.includes('@')) {
+  if (!isEmailAddress(email)) {
     flags.push('invalid_format');
     return { tier: 'C', flags, reason: 'invalid_format' };
   }
@@ -118,8 +120,18 @@ export function assignTiers(rows) {
   return applyDuplicateAndCompanyCaps(staged);
 }
 
-/** @param {string} apiKey @param {string[]} emails */
-export async function neverbounceVerifyEmails(apiKey, emails, fetchImpl = fetch) {
+export function verificationEntry(result) {
+  return { result, flags: result === 'catchall' ? ['catchall'] : [] };
+}
+
+/**
+ * @param {string} apiKey
+ * @param {string[]} emails
+ * @param {typeof fetch} [fetchImpl]
+ * @param {{ onResult?: (email: string, result: string) => void, pauseMs?: number }} [opts]
+ *   onResult runs after each address, so a caller can keep paid results if a later one fails
+ */
+export async function neverbounceVerifyEmails(apiKey, emails, fetchImpl = fetch, { onResult, pauseMs = 120 } = {}) {
   /** @type {Map<string, { result: string, flags: string[] }>} */
   const map = new Map();
   for (const [index, email] of emails.entries()) {
@@ -137,8 +149,9 @@ export async function neverbounceVerifyEmails(apiKey, emails, fetchImpl = fetch)
       throw new Error(`NeverBounce returned status "${json.status}" for address ${index + 1} of ${emails.length}`);
     }
     const result = String(json.result ?? 'unknown').toLowerCase();
-    map.set(email.toLowerCase(), { result, flags: result === 'catchall' ? ['catchall'] : [] });
-    await new Promise((r) => setTimeout(r, 120));
+    map.set(email.toLowerCase(), verificationEntry(result));
+    onResult?.(email.toLowerCase(), result);
+    if (pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
   }
   return map;
 }

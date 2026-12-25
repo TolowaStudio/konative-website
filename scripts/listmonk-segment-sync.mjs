@@ -12,16 +12,28 @@
  *
  * Manifest JSON: array of { email, name?, listSlug, attribs? }
  *
- * The import overwrites existing rows, and Listmonk's upsert then also resets the
- * list subscription to `confirmed`. So runSync reads Listmonk first and leaves out
- * anyone who unsubscribed from the target list or is blocklisted or disabled.
+ * No write here can undo an unsubscribe, even one that arrives during the load:
+ * - The import runs with `overwrite: false`. With `true`, Listmonk's upsert resets an
+ *   existing list subscription to `confirmed`.
+ * - An address already in Listmonk is updated with PUT /api/subscribers/{id}, which keeps
+ *   an existing `unsubscribed`.
+ * What counts as an opt-out is decided in konative-opt-out-rule.mjs.
+ * Checked against the Listmonk v5.1.0 and v6.2.0 source.
  */
 
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { indexOptOuts, optOutReason } from './konative-opt-out-rule.mjs';
+
+const EMAIL_RE = /^[^\s@,;:<>()[\]\\"]+@[^\s@,;:<>()[\]\\"]+\.[^\s@,;:<>()[\]\\"]+$/;
+
+/** A plain address Listmonk will accept: no display name, separator or stray dot. */
+export function isEmailAddress(value) {
+  const email = String(value ?? '');
+  return EMAIL_RE.test(email) && !/^\.|\.\.|\.@|@\.|\.$/.test(email);
+}
 
 export function parseArgs(argv = process.argv.slice(2)) {
   const out = { manifest: null, apply: false, batchSize: 50 };
@@ -45,7 +57,7 @@ export function loadManifest(path) {
 
 export function validateRow(row, index) {
   const email = String(row?.email ?? '').trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) throw new Error(`row ${index}: invalid email`);
+  if (!isEmailAddress(email)) throw new Error(`row ${index}: invalid email`);
   const listSlug = String(row?.listSlug ?? '').trim();
   if (!listSlug) throw new Error(`row ${index}: listSlug required`);
   const name = row?.name == null ? '' : String(row.name).trim();
@@ -151,24 +163,37 @@ export function listSlugIndex(payload) {
   for (const row of results) {
     if (row.slug && row.id) map.set(String(row.slug), row.id);
     if (row.name && row.id) map.set(String(row.name), row.id);
-    if (row.id) map.set(`id:${row.id}`, row.id);
   }
   return map;
 }
 
 const SUBSCRIBER_PAGE_SIZE = 50;
+const MAX_READS = 3;
+/** Listmonk's built-in super admin role, which has every permission. */
+const SUPER_ADMIN_ROLE_ID = 1;
 
-/**
- * Read every subscriber the API user can see, or only one list's when listId is given.
- * Pages until an empty page: Listmonk may cap per_page, and its `total` can come from a
- * cached view. Throws on any shape it does not recognise, so a caller never mistakes an
- * unreadable answer for "nobody opted out".
- *
- * @param {{ baseUrl: string, authHeader: string, listId?: number, fetchImpl?: typeof fetch }} opts
- * @returns {Promise<{ email: string, status: string, lists: { id: number, subscription_status?: string }[] }[]>}
- */
-export async function fetchSubscribers({ baseUrl, authHeader, listId, fetchImpl = fetch }) {
+/** @typedef {{ id: number, email: string, name: string, status: string, attribs: Record<string, unknown>, lists: { id: number, subscription_status?: string }[] }} Subscriber */
+
+/** @returns {Subscriber} */
+function parseSubscriber(row) {
+  const lists = row?.lists === null ? [] : row?.lists;
+  if (!row?.id || !row.email || !row.status || !Array.isArray(lists)) {
+    throw new Error('subscribers fetch returned a row without id, email, status or lists');
+  }
+  return {
+    id: row.id,
+    email: String(row.email).trim().toLowerCase(),
+    name: row.name ?? '',
+    status: row.status,
+    attribs: row.attribs ?? {},
+    lists,
+  };
+}
+
+/** One pass over every page. `complete` is false when the rows may not be the whole set. */
+async function readSubscriberPages({ baseUrl, authHeader, listId, fetchImpl }) {
   const byId = new Map();
+  const totals = new Set();
   const listFilter = listId == null ? '' : `list_id=${listId}&`;
   for (let page = 1; ; page++) {
     const res = await apiJson(
@@ -179,22 +204,41 @@ export async function fetchSubscribers({ baseUrl, authHeader, listId, fetchImpl 
       fetchImpl,
     );
     if (!res.ok) throw new Error(`subscribers fetch failed (${res.status})`);
-    const data = /** @type {{ data?: { results?: unknown } }} */ (res.json)?.data;
+    const data = /** @type {{ data?: { results?: unknown, total?: unknown } }} */ (res.json)?.data;
     // A page past the end is `results: null` (an empty Go slice), not `[]`.
     const results = data && data.results === null ? [] : data?.results;
     if (!Array.isArray(results)) throw new Error('subscribers fetch returned no results array');
-    if (results.length === 0) return [...byId.values()];
+    if (!Number.isInteger(data.total)) throw new Error('subscribers fetch returned no total');
+    totals.add(data.total);
+    if (results.length === 0) {
+      // A subscriber deleted between pages shifts the rest, so the next page skips someone.
+      // The total then changes, or is higher than the rows read.
+      return { subscribers: [...byId.values()], complete: totals.size === 1 && byId.size >= data.total };
+    }
 
     const before = byId.size;
-    for (const row of results) {
-      const lists = row?.lists === null ? [] : row?.lists;
-      if (!row?.id || !row.email || !row.status || !Array.isArray(lists)) {
-        throw new Error('subscribers fetch returned a row without id, email, status or lists');
-      }
-      byId.set(row.id, { email: String(row.email).trim().toLowerCase(), status: row.status, lists });
-    }
+    for (const row of results) byId.set(row?.id, parseSubscriber(row));
     if (byId.size === before) throw new Error('subscribers fetch did not advance to a new page');
   }
+}
+
+/**
+ * Read every subscriber, or only one list's when listId is given. Reads again when the set
+ * changed while paging. Throws on a short read or any shape it does not recognise, so a
+ * caller never mistakes an unreadable answer for "nobody opted out".
+ *
+ * @param {{ baseUrl: string, authHeader: string, listId?: number, fetchImpl?: typeof fetch }} opts
+ * @returns {Promise<Subscriber[]>}
+ */
+export async function fetchSubscribers({ baseUrl, authHeader, listId, fetchImpl = fetch }) {
+  for (let attempt = 1; attempt <= MAX_READS; attempt++) {
+    const { subscribers, complete } = await readSubscriberPages({ baseUrl, authHeader, listId, fetchImpl });
+    if (complete) return subscribers;
+  }
+  throw new Error(
+    `subscribers fetch was incomplete ${MAX_READS} times: the rows read do not match Listmonk's total. ` +
+      'Run again when nothing else is changing subscribers',
+  );
 }
 
 /** Subscription status of one subscriber on one list, or null when not on it. */
@@ -202,11 +246,130 @@ export function listSubscriptionStatus(subscriber, listId) {
   return subscriber.lists.find((l) => l.id === listId)?.subscription_status ?? null;
 }
 
-/** Why an existing subscriber must not be re-imported into the list, or null. */
-export function optOutReason(subscriber, listId) {
-  if (subscriber.status !== 'enabled') return `subscriber_${subscriber.status}`;
-  if (listSubscriptionStatus(subscriber, listId) === 'unsubscribed') return 'unsubscribed';
-  return null;
+/**
+ * Would a campaign to this list reach them? Not the same as "has not opted out": someone who
+ * left another list is still mailed by this one until they are unsubscribed here too.
+ */
+export function isMailableOnList(subscriber, listId) {
+  const status = listSubscriptionStatus(subscriber, listId);
+  return subscriber.status === 'enabled' && status !== null && status !== 'unsubscribed';
+}
+
+/**
+ * Read all lists, after checking that the API user has rights over every list and subscriber.
+ * Without them Listmonk hides other lists' opt-outs, and on v5 an update silently drops the
+ * person from each list the user cannot manage.
+ *
+ * @returns {Promise<{ data: { results: { id: number, name?: string, slug?: string }[] } }>}
+ */
+export async function readLists({ baseUrl, authHeader, fetchImpl = fetch }) {
+  const profile = await apiJson(baseUrl, authHeader, '/api/profile', { method: 'GET' }, fetchImpl);
+  if (!profile.ok) throw new Error(`Listmonk API user check failed (${profile.status})`);
+  const role = /** @type {any} */ (profile.json)?.data?.user_role;
+  const permissions = role?.permissions ?? [];
+  const lacks = ['subscribers:get_all', 'lists:manage_all'].filter((p) => !permissions.includes(p));
+  if (role?.id !== SUPER_ADMIN_ROLE_ID && lacks.length > 0) {
+    throw new Error(`the Listmonk API user cannot see every opt-out: its role lacks ${lacks.join(' and ')}`);
+  }
+  // `minimal` returns every list; the normal query is capped at 50 a page.
+  const lists = await apiJson(baseUrl, authHeader, '/api/lists?minimal=true', { method: 'GET' }, fetchImpl);
+  if (!lists.ok) throw new Error(`lists fetch failed (${lists.status})`);
+  return /** @type {any} */ (lists.json);
+}
+
+/** The configured list id, only if that list really has the configured name on this server. */
+export function resolveConfiguredList(listsPayload, { listId, listName }) {
+  const list = (listsPayload?.data?.results ?? []).find((l) => l.id === listId);
+  if (!list) throw new Error(`this Listmonk has no list ${listId} (expected "${listName}")`);
+  if (String(list.name ?? '').trim() !== listName) {
+    throw new Error(`list ${listId} on this Listmonk is "${list.name}", not "${listName}"; nothing was changed`);
+  }
+  return list.id;
+}
+
+/**
+ * Unsubscribe from `listId` everyone a campaign to it would still reach although they opted
+ * out: in Twenty (`suppression`) or in Listmonk under the opt-out rule. It only ever
+ * unsubscribes. With apply false it reports who it would unsubscribe.
+ *
+ * @param {{ baseUrl: string, authHeader: string, listId: number, suppression: { emails: Set<string>, personIds: Set<string> }, apply: boolean, fetchImpl?: typeof fetch }} opts
+ * @returns {Promise<{ email: string, reason: string }[]>}
+ */
+export async function unsubscribeOptOuts({ baseUrl, authHeader, listId, suppression, apply, fetchImpl = fetch }) {
+  const subscribers = await fetchSubscribers({ baseUrl, authHeader, fetchImpl });
+  const listmonkOptOut = indexOptOuts(subscribers, listId);
+  const found = [];
+  for (const s of subscribers) {
+    if (!isMailableOnList(s, listId)) continue;
+    const personId = s.attribs.twenty_person_id;
+    const inTwenty = suppression.emails.has(s.email) || suppression.personIds.has(personId);
+    const reason = inTwenty ? 'twenty_suppression' : listmonkOptOut({ email: s.email, personId });
+    if (reason) found.push({ id: s.id, email: s.email, reason });
+  }
+  if (apply && found.length > 0) {
+    const res = await apiJson(
+      baseUrl,
+      authHeader,
+      '/api/subscribers/lists',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ ids: found.map((f) => f.id), action: 'unsubscribe', target_list_ids: [listId] }),
+      },
+      fetchImpl,
+    );
+    if (!res.ok) throw new Error(`unsubscribing ${found.length} opted-out contacts from list ${listId} failed (${res.status})`);
+  }
+  return found.map(({ email, reason }) => ({ email, reason }));
+}
+
+/**
+ * Refresh people who are already in Listmonk and put them on the list, keeping every
+ * subscription status they have. Each is read again just before its update.
+ *
+ * @param {{ baseUrl: string, authHeader: string, listId: number, rows: { id: number, row: ReturnType<typeof validateRow> }[], fetchImpl?: typeof fetch }} opts
+ * @returns {Promise<{ updated: number, optedOut: { email: string, reason: string }[], pendingElsewhere: ReturnType<typeof validateRow>[] }>}
+ *   pendingElsewhere: not updated, because the update would confirm an opt-in they have not
+ *   answered on another list. The import can still add them to this one.
+ */
+export async function updateExistingSubscribers({ baseUrl, authHeader, listId, rows, fetchImpl = fetch }) {
+  const optedOut = [];
+  const pendingElsewhere = [];
+  let updated = 0;
+  for (const { id, row } of rows) {
+    const read = await apiJson(baseUrl, authHeader, `/api/subscribers/${id}`, { method: 'GET' }, fetchImpl);
+    if (!read.ok) throw new Error(`reading subscriber ${id} failed (${read.status})`);
+    const current = parseSubscriber(/** @type {any} */ (read.json)?.data);
+    const reason = optOutReason(current, listId);
+    if (reason) {
+      optedOut.push({ email: row.email, reason });
+      continue;
+    }
+    if (current.lists.some((l) => l.id !== listId && l.subscription_status === 'unconfirmed')) {
+      pendingElsewhere.push(row);
+      continue;
+    }
+    const res = await apiJson(
+      baseUrl,
+      authHeader,
+      `/api/subscribers/${id}`,
+      {
+        method: 'PUT',
+        // No `status`: Listmonk keeps the current one. `lists` replaces the whole set, so it
+        // names every list they are on. Without preconfirm, a double opt-in list would email them.
+        body: JSON.stringify({
+          email: current.email,
+          name: row.name || current.name,
+          attribs: { ...current.attribs, ...row.attribs },
+          lists: [...new Set([...current.lists.map((l) => l.id), listId])],
+          preconfirm_subscriptions: true,
+        }),
+      },
+      fetchImpl,
+    );
+    if (!res.ok) throw new Error(`updating subscriber ${id} failed (${res.status})`);
+    updated += 1;
+  }
+  return { updated, optedOut, pendingElsewhere };
 }
 
 /**
@@ -243,9 +406,12 @@ export async function waitForImportFinish({
 }
 
 /**
- * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, batchSize?: number, pollIntervalMs?: number, maxPolls?: number, fetchImpl?: typeof fetch, overwrite?: boolean }} opts
+ * Import new addresses as `confirmed`. `overwrite: false` means an address that turns out to
+ * exist keeps its name, attributes and any status it already has on the list.
+ *
+ * @param {{ baseUrl: string, authHeader: string, listId: number, subscribers: ReturnType<typeof validateRow>[], dryRun: boolean, batchSize?: number, pollIntervalMs?: number, maxPolls?: number, fetchImpl?: typeof fetch }} opts
  */
-export async function upsertSubscribers(opts) {
+export async function importNewSubscribers(opts) {
   const {
     baseUrl,
     authHeader,
@@ -254,7 +420,6 @@ export async function upsertSubscribers(opts) {
     dryRun,
     batchSize = 50,
     fetchImpl = fetch,
-    overwrite = true,
   } = opts;
   const planned = subscribers.map((s) => ({
     email: s.email,
@@ -280,7 +445,7 @@ export async function upsertSubscribers(opts) {
       subscription_status: 'confirmed',
       delim: ',',
       lists: [listId],
-      overwrite,
+      overwrite: false,
     });
     const form = new FormData();
     form.append('params', params);
@@ -310,19 +475,9 @@ export async function upsertSubscribers(opts) {
 }
 
 /**
- * @param {{ manifestPath: string, apply: boolean, env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch }} opts
+ * @param {{ manifestPath: string, apply: boolean, batchSize?: number, env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch, listIds?: Map<string, number> }} opts
+ *   listIds: list ids the caller has already resolved and checked, by listSlug
  */
-export function resolveListId(slugToId, listSlug, fallbackListId) {
-  const direct = slugToId.get(listSlug);
-  if (direct) return direct;
-  if (fallbackListId != null) {
-    const byId = slugToId.get(`id:${fallbackListId}`);
-    if (byId) return byId;
-    return Number(fallbackListId);
-  }
-  return null;
-}
-
 export async function runSync(opts) {
   const env = opts.env ?? process.env;
   const batchSize = opts.batchSize ?? 50;
@@ -338,42 +493,50 @@ export async function runSync(opts) {
   const authHeader = basicAuthHeader(user, password);
   const fetchImpl = opts.fetchImpl ?? fetch;
 
-  const listsRes = await apiJson(baseUrl, authHeader, '/api/lists?per_page=100', { method: 'GET' }, fetchImpl);
-  if (!listsRes.ok) throw new Error(`lists fetch failed (${listsRes.status})`);
-  const slugToId = listSlugIndex(listsRes.json);
+  const slugToId = listSlugIndex(await readLists({ baseUrl, authHeader, fetchImpl }));
 
   const dryRun = !opts.apply;
   const resolvedLists = [];
   for (const [listSlug, subs] of grouped) {
-    const listId = resolveListId(slugToId, listSlug, opts.listSlugFallbackId);
+    const listId = opts.listIds?.get(listSlug) ?? slugToId.get(listSlug);
     if (!listId) throw new Error(`list slug not found in Listmonk: ${listSlug}`);
     resolvedLists.push({ listId, subs });
   }
 
-  const existing = new Map(
-    (await fetchSubscribers({ baseUrl, authHeader, fetchImpl })).map((s) => [s.email, s]),
-  );
+  const existing = await fetchSubscribers({ baseUrl, authHeader, fetchImpl });
+  const idByEmail = new Map(existing.map((s) => [s.email, s.id]));
   /** @type {{ email: string, listId: number, reason: string }[]} */
   const optedOut = [];
   const receipts = [];
-  for (const { listId, subs: requested } of resolvedLists) {
-    const subs = requested.filter((row) => {
-      const known = existing.get(row.email);
-      const reason = known ? optOutReason(known, listId) : null;
+  for (const { listId, subs } of resolvedLists) {
+    const listmonkOptOut = indexOptOuts(existing, listId);
+    const known = [];
+    const toImport = [];
+    for (const row of subs) {
+      const reason = listmonkOptOut({ email: row.email, personId: row.attribs.twenty_person_id });
       if (reason) optedOut.push({ email: row.email, listId, reason });
-      return !reason;
+      else if (idByEmail.has(row.email)) known.push({ id: idByEmail.get(row.email), row });
+      else toImport.push(row);
+    }
+    let updated = 0;
+    let notRefreshed = 0;
+    if (!dryRun) {
+      const result = await updateExistingSubscribers({ baseUrl, authHeader, listId, rows: known, fetchImpl });
+      updated = result.updated;
+      notRefreshed = result.pendingElsewhere.length;
+      optedOut.push(...result.optedOut.map((o) => ({ ...o, listId })));
+      toImport.push(...result.pendingElsewhere);
+    }
+    const imported = await importNewSubscribers({
+      baseUrl,
+      authHeader,
+      listId,
+      subscribers: toImport,
+      dryRun,
+      batchSize,
+      fetchImpl,
     });
-    receipts.push(
-      await upsertSubscribers({
-        baseUrl,
-        authHeader,
-        listId,
-        subscribers: subs,
-        dryRun,
-        batchSize,
-        fetchImpl,
-      }),
-    );
+    receipts.push({ ...imported, existing: known.length, updated, notRefreshed });
   }
 
   return {

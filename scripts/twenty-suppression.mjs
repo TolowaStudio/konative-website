@@ -48,7 +48,7 @@ function suppressedPeopleQuery(after) {
     { outreachStatus: { in: [${statuses}] } }
   ] }) {
     pageInfo { hasNextPage endCursor }
-    edges { node { emails { primaryEmail additionalEmails } doNotContact outreachStatus mailable } }
+    edges { node { id emails { primaryEmail additionalEmails } doNotContact outreachStatus mailable } }
   } }`;
 }
 
@@ -57,7 +57,7 @@ function julyBulkNotesQuery(after) {
   const title = JSON.stringify(JULY_2026_BULK_NOTE_TITLE);
   return `{ notes(first: 200${cursor}, filter: { title: { eq: ${title} } }) {
     pageInfo { hasNextPage endCursor }
-    edges { node { noteTargets { edges { node { targetPerson { emails { primaryEmail additionalEmails } } } } } } }
+    edges { node { noteTargets { edges { node { targetPerson { id emails { primaryEmail additionalEmails } } } } } } }
   } }`;
 }
 
@@ -85,6 +85,7 @@ async function graphql(fetchImpl, base, token, query) {
 
 async function collectPages(fetchImpl, base, token, queryFor, read) {
   const emails = [];
+  const personIds = [];
   let after = null;
   for (let page = 0; page < MAX_PAGES; page++) {
     const result = await graphql(fetchImpl, base, token, queryFor(after));
@@ -92,8 +93,9 @@ async function collectPages(fetchImpl, base, token, queryFor, read) {
     const parsed = read(result.data);
     if (!parsed.ok) return parsed;
     emails.push(...parsed.emails);
+    personIds.push(...parsed.personIds);
     const info = parsed.pageInfo;
-    if (!info?.hasNextPage) return { ok: true, emails };
+    if (!info?.hasNextPage) return { ok: true, emails, personIds };
     if (!info.endCursor) return { ok: false, reason: 'suppression-source-error' };
     after = info.endCursor;
   }
@@ -104,40 +106,51 @@ function readSuppressedPeople(data) {
   const people = data.people;
   if (!people) return { ok: false, reason: 'suppression-source-error' };
   const emails = [];
+  const personIds = [];
   for (const edge of people.edges ?? []) {
     if (!edge?.node || !isSuppressedPerson(edge.node)) continue;
     emails.push(...addressesOf(edge.node.emails));
+    if (edge.node.id) personIds.push(edge.node.id);
   }
-  return { ok: true, emails, pageInfo: people.pageInfo };
+  return { ok: true, emails, personIds, pageInfo: people.pageInfo };
 }
 
 function readJulyBulkNotes(data) {
   const notes = data.notes;
   if (!notes) return { ok: false, reason: 'suppression-source-error' };
   const emails = [];
+  const personIds = [];
   for (const edge of notes.edges ?? []) {
     for (const target of edge?.node?.noteTargets?.edges ?? []) {
       const addrs = addressesOf(target?.node?.targetPerson?.emails);
       if (addrs.length === 0) return { ok: false, reason: 'suppression-source-error' };
       emails.push(...addrs);
+      if (target.node.targetPerson.id) personIds.push(target.node.targetPerson.id);
     }
   }
-  return { ok: true, emails, pageInfo: notes.pageInfo };
+  return { ok: true, emails, personIds, pageInfo: notes.pageInfo };
 }
 
-/** @returns {Promise<Set<string>>} lowercased suppressed emails */
-export async function fetchSuppressedEmailSet({ baseUrl, token, fetchImpl = fetch }) {
+/**
+ * Everyone Twenty says not to email, by lowercased address and by person id. The id still
+ * matches a contact loaded earlier under an address the person no longer has.
+ * @returns {Promise<{ emails: Set<string>, personIds: Set<string> }>}
+ */
+export async function fetchSuppression({ baseUrl, token, fetchImpl = fetch }) {
   const people = await collectPages(fetchImpl, baseUrl, token, suppressedPeopleQuery, readSuppressedPeople);
   if (!people.ok) throw new Error(people.reason);
   const july = await collectPages(fetchImpl, baseUrl, token, julyBulkNotesQuery, readJulyBulkNotes);
   if (!july.ok) throw new Error(july.reason);
-  return new Set([...people.emails, ...july.emails]);
+  return {
+    emails: new Set([...people.emails, ...july.emails]),
+    personIds: new Set([...people.personIds, ...july.personIds]),
+  };
 }
 
 export async function assertNotSuppressedEmails(emails, deps) {
   const wanted = [...new Set(splitRecipients(emails))];
   if (wanted.length === 0) return { ok: true, blocked: [] };
-  const blockedSet = await fetchSuppressedEmailSet(deps);
+  const { emails: blockedSet } = await fetchSuppression(deps);
   const blocked = wanted.filter((e) => blockedSet.has(e));
   return { ok: true, blocked };
 }

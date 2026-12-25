@@ -5,24 +5,31 @@
  *   node scripts/konative-tribal-broadband-segment-loader.mjs check
  *   node scripts/konative-tribal-broadband-segment-loader.mjs export --output-dir /private/out
  *   node scripts/konative-tribal-broadband-segment-loader.mjs load --output-dir /private/out [--apply] [--run-neverbounce]
+ *
+ * A load reads opt-outs from Twenty and Listmonk before it writes and again after, and takes
+ * anyone who opted out off List 3. What an opt-out covers: konative-opt-out-rule.mjs.
  */
 
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { assignTiers, neverbounceVerifyEmails } from './konative-outreach-tier.mjs';
+import { assignTiers, neverbounceVerifyEmails, verificationEntry } from './konative-outreach-tier.mjs';
 import {
   basicAuthHeader,
   fetchSubscribers,
+  isEmailAddress,
+  isMailableOnList,
   listSubscriptionStatus,
-  optOutReason,
+  readLists,
+  resolveConfiguredList,
   runSync,
+  unsubscribeOptOuts,
   validateRow,
 } from './listmonk-segment-sync.mjs';
 import { resolveListmonkEnv } from './listmonk-phase-env.mjs';
-import { fetchSuppressedEmailSet, isSuppressedPerson } from './twenty-suppression.mjs';
+import { fetchSuppression, isSuppressedPerson } from './twenty-suppression.mjs';
 import { DEFAULT_TWENTY_BASE_URL, resolveTwentyToken } from './twenty-phase-token.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -85,33 +92,34 @@ export async function fetchGraphql(baseUrl, token, query, variables, fetchImpl =
   return body.data;
 }
 
-export async function fetchAllPeople(baseUrl, token, fetchImpl) {
+/** Read every page of one connection. Throws if Twenty counts more rows than it returned. */
+async function fetchAllNodes(baseUrl, token, query, field, fetchImpl) {
   let after = null;
-  const people = [];
+  const nodes = [];
   let totalCount = null;
   do {
-    const data = await fetchGraphql(baseUrl, token, PEOPLE_QUERY, { after }, fetchImpl);
-    if (totalCount == null) totalCount = data.people.totalCount;
-    for (const edge of data.people.edges) people.push(edge.node);
-    after = data.people.pageInfo.hasNextPage ? data.people.pageInfo.endCursor : null;
+    const connection = (await fetchGraphql(baseUrl, token, query, { after }, fetchImpl))[field];
+    totalCount = connection.totalCount;
+    for (const edge of connection.edges) nodes.push(edge.node);
+    after = connection.pageInfo.hasNextPage ? connection.pageInfo.endCursor : null;
     if (after) await new Promise((r) => setTimeout(r, 700));
   } while (after);
-  return { people, totalCount };
+  if (!(nodes.length >= totalCount)) {
+    throw new Error(`Twenty returned ${nodes.length} of ${totalCount} ${field}; run again`);
+  }
+  return { nodes, totalCount };
+}
+
+export async function fetchAllPeople(baseUrl, token, fetchImpl) {
+  const { nodes, totalCount } = await fetchAllNodes(baseUrl, token, PEOPLE_QUERY, 'people', fetchImpl);
+  return { people: nodes, totalCount };
 }
 
 export async function fetchCompanyStats(baseUrl, token, fetchImpl) {
-  let after = null;
-  const companies = [];
-  let totalCount = null;
-  do {
-    const data = await fetchGraphql(baseUrl, token, COMPANIES_QUERY, { after }, fetchImpl);
-    if (totalCount == null) totalCount = data.companies.totalCount;
-    for (const edge of data.companies.edges) companies.push(edge.node);
-    after = data.companies.pageInfo.hasNextPage ? data.companies.pageInfo.endCursor : null;
-    if (after) await new Promise((r) => setTimeout(r, 700));
-  } while (after);
-  const withPeople = companies.filter((c) => (c.people?.edges?.length ?? 0) > 0).length;
-  return { totalCount, withPeople, withoutPeople: companies.length - withPeople };
+  const { nodes, totalCount } = await fetchAllNodes(baseUrl, token, COMPANIES_QUERY, 'companies', fetchImpl);
+  const idsWithPeople = new Set(nodes.filter((c) => (c.people?.edges?.length ?? 0) > 0).map((c) => c.id));
+  const withPeople = idsWithPeople.size;
+  return { totalCount, withPeople, withoutPeople: nodes.length - withPeople, idsWithPeople };
 }
 
 export function summarizeSegment({ people, totalCount, companyStats }) {
@@ -147,12 +155,14 @@ export function buildExportRows(people, companyIdsWithPeople) {
   return rows;
 }
 
-export function filterSuppressedRows(rows, suppressedSet) {
+/** @param {{ emails: Set<string>, personIds: Set<string> }} suppression */
+export function filterSuppressedRows(rows, suppression) {
   const rejected = [];
   const kept = [];
   for (const row of rows) {
-    if (suppressedSet.has(row.email)) rejected.push({ ...row, rejectReason: 'twenty_suppression' });
-    else kept.push(row);
+    if (suppression.emails.has(row.email) || suppression.personIds.has(row.twentyPersonId)) {
+      rejected.push({ ...row, rejectReason: 'twenty_suppression' });
+    } else kept.push(row);
   }
   return { kept, rejected };
 }
@@ -164,7 +174,7 @@ export function filterSuppressedRows(rows, suppressedSet) {
  */
 export function compareReadBack({ expectedEmails, subscribers, listId }) {
   const expected = new Set(expectedEmails);
-  const onList = subscribers.filter((s) => listSubscriptionStatus(s, listId) && !optOutReason(s, listId));
+  const onList = subscribers.filter((s) => isMailableOnList(s, listId));
   const confirmed = new Set(
     onList.filter((s) => listSubscriptionStatus(s, listId) === 'confirmed').map((s) => s.email),
   );
@@ -176,7 +186,7 @@ export function compareReadBack({ expectedEmails, subscribers, listId }) {
 export function toListmonkManifest(tieredRows, listSlug) {
   return tieredRows
     .filter((r) => r.tier !== 'C')
-    .map((r) =>
+    .map((r, i) =>
       validateRow(
         {
           email: r.email,
@@ -191,7 +201,7 @@ export function toListmonkManifest(tieredRows, listSlug) {
             job_title: r.jobTitle,
           },
         },
-        0,
+        i,
       ),
     );
 }
@@ -241,13 +251,15 @@ function findRepoRoot(start) {
   }
 }
 
-export function assertOutputOutsideRepo(outputDir, repoRoot) {
-  if (!isAbsolute(outputDir)) throw new Error('--output-dir must be an absolute path outside the Git repository');
-  const outReal = realpathSync(resolve(outputDir));
-  const repoReal = realpathSync(repoRoot);
-  const rel = relative(repoReal, outReal);
-  if (rel === '' || !rel.startsWith('..')) throw new Error('refusing to write private segment artifacts inside Git repository');
-  return outReal;
+/** Refuse any folder inside a Git repository, this one or another. It may not exist yet. */
+export function assertOutputOutsideRepo(outputDir) {
+  if (!isAbsolute(outputDir)) throw new Error('--output-dir must be an absolute path outside any Git repository');
+  const target = resolve(outputDir);
+  let existing = target;
+  while (!existsSync(existing)) existing = dirname(existing);
+  const real = join(realpathSync(existing), relative(existing, target));
+  if (findRepoRoot(real)) throw new Error('refusing to write private segment artifacts inside a Git repository');
+  return real;
 }
 
 function writePrivateJson(dir, name, value) {
@@ -256,6 +268,59 @@ function writePrivateJson(dir, name, value) {
   chmodSync(path, 0o600);
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
+
+/** Append one JSON line. The leading newline closes a line that a crash may have cut off. */
+function appendPrivateLine(path, value) {
+  appendFileSync(path, `\n${JSON.stringify(value)}\n`, { mode: 0o600 });
+}
+
+const VERIFICATION_LOG = 'verification-results.jsonl';
+const VERIFICATION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Definite results paid for in the last week. A line cut off by a crash is skipped. */
+function readVerificationLog(path, now) {
+  const known = new Map();
+  if (!existsSync(path)) return known;
+  for (const line of readFileSync(path, 'utf8').split('\n').filter(Boolean)) {
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const fresh = now - Date.parse(entry.checkedAt) < VERIFICATION_MAX_AGE_MS;
+    if (fresh && entry.result !== 'unknown') known.set(entry.email, verificationEntry(entry.result));
+  }
+  return known;
+}
+
+/**
+ * Verify each address once. Every result is saved as it arrives, so a run that stops
+ * part-way does not pay again for the addresses it finished.
+ */
+async function verifyRows(rows, { apiKey, outputDir, fetchImpl, pauseMs }) {
+  const logPath = resolve(outputDir, VERIFICATION_LOG);
+  const known = readVerificationLog(logPath, Date.now());
+  const emails = [...new Set(rows.map((r) => r.email))].filter(isEmailAddress);
+  const save = (email, result) => appendPrivateLine(logPath, { email, result, checkedAt: new Date().toISOString() });
+  const checked = await neverbounceVerifyEmails(
+    apiKey,
+    emails.filter((email) => !known.has(email)),
+    fetchImpl,
+    { onResult: save, pauseMs },
+  );
+  return {
+    checked: checked.size,
+    reused: emails.length - checked.size,
+    rows: rows.map((r) => {
+      const v = checked.get(r.email) ?? known.get(r.email);
+      return v ? { ...r, verificationResult: v.result, verificationFlags: v.flags } : r;
+    }),
+  };
+}
+
+const countBy = (items, key) =>
+  items.reduce((counts, item) => ({ ...counts, [item[key]]: (counts[item[key]] ?? 0) + 1 }), {});
 
 export async function runCheck(config, deps) {
   const token = resolveTwentyToken({ tokenSecret: deps.tokenSecret });
@@ -277,48 +342,46 @@ export async function runExportOrLoad(args, deps = {}) {
   const token = resolveTwentyToken({ tokenSecret: args.tokenSecret ?? config.phaseSecrets?.twentyApiToken });
   const baseUrl = args.baseUrl || DEFAULT_TWENTY_BASE_URL;
   const fetchImpl = deps.fetchImpl ?? fetch;
-  const repoRoot = findRepoRoot(__dirname) ?? process.cwd();
-  const outputDir = assertOutputOutsideRepo(args.outputDir, repoRoot);
+  const outputDir = assertOutputOutsideRepo(args.outputDir);
   mkdirSync(outputDir, { recursive: true, mode: 0o700 });
   chmodSync(outputDir, 0o700);
+
+  // Settle where this load goes before reading contacts or paying NeverBounce.
+  const target = args.command === 'load' ? await openTargetList(config, args, deps, fetchImpl) : null;
 
   const { people, totalCount } = await fetchAllPeople(baseUrl, token, fetchImpl);
   const companyStats = await fetchCompanyStats(baseUrl, token, fetchImpl);
   const summary = summarizeSegment({ people, totalCount, companyStats });
   writePrivateJson(outputDir, 'segment-summary.json', summary);
 
-  const companyIdsWithPeople = new Set();
-  let after = null;
-  do {
-    const data = await fetchGraphql(baseUrl, token, COMPANIES_QUERY, { after }, fetchImpl);
-    for (const edge of data.companies.edges) {
-      if ((edge.node.people?.edges?.length ?? 0) > 0) companyIdsWithPeople.add(edge.node.id);
+  const allRows = buildExportRows(people, companyStats.idsWithPeople);
+  const readSuppression = async () => {
+    const suppression = await fetchSuppression({ baseUrl, token, fetchImpl });
+    // The segment rows carry the same fields, so judge them here too: this also covers a
+    // status (DNC, BOUNCED) that the Twenty filter cannot name.
+    for (const person of people.filter(isSuppressedPerson)) {
+      suppression.emails.add(lower(person.emails?.primaryEmail));
+      suppression.personIds.add(person.id);
     }
-    after = data.companies.pageInfo.hasNextPage ? data.companies.pageInfo.endCursor : null;
-    if (after) await new Promise((r) => setTimeout(r, 700));
-  } while (after);
+    return suppression;
+  };
+  let suppression = await readSuppression();
+  let { kept: rows, rejected } = filterSuppressedRows(allRows, suppression);
 
-  let rows = buildExportRows(people, companyIdsWithPeople);
-  const suppressed = await fetchSuppressedEmailSet({ baseUrl, token, fetchImpl });
-  // The segment rows carry the same fields, so judge them here too: this also covers a
-  // status (DNC, BOUNCED) that the Twenty filter cannot name.
-  for (const person of people) {
-    if (isSuppressedPerson(person)) suppressed.add(lower(person.emails?.primaryEmail));
-  }
-  const { kept, rejected } = filterSuppressedRows(rows, suppressed);
-  rows = kept;
-
-  if (args.runNeverbounce && args.command === 'load') {
+  const verify = args.runNeverbounce && args.command === 'load';
+  let verification = null;
+  if (verify) {
     const apiKey = deps.neverbounceKey ?? (await readNeverbounceKey(deps));
-    const verification = await neverbounceVerifyEmails(apiKey, rows.map((r) => r.email), fetchImpl);
-    rows = rows.map((r) => {
-      const v = verification.get(r.email);
-      return v ? { ...r, verificationResult: v.result, verificationFlags: v.flags } : r;
-    });
+    verification = await verifyRows(rows, { apiKey, outputDir, fetchImpl, pauseMs: deps.verifyPauseMs });
+    // Checking hundreds of addresses takes minutes. Read again who opted out meanwhile.
+    suppression = await readSuppression();
+    const again = filterSuppressedRows(verification.rows, suppression);
+    rows = again.kept;
+    rejected = [...rejected, ...again.rejected];
   }
 
   const tiered = assignTiers(rows);
-  if (args.runNeverbounce && args.command === 'load') {
+  if (verify) {
     writePrivateJson(
       outputDir,
       'verification-report.json',
@@ -354,33 +417,48 @@ export async function runExportOrLoad(args, deps = {}) {
     tierCounts,
     sendableRows: manifest.length,
     tierCExcluded: tiered.filter((r) => r.tier === 'C').length,
+    malformedAddresses: tiered.filter((r) => r.tierReason === 'invalid_format').length,
     manifestPath,
     listSlug,
     listId: config.listmonk.listId,
   };
+  if (verification) receipt.verification = { checked: verification.checked, reused: verification.reused };
 
-  if (args.command === 'load') {
-    const lm = resolveListmonkEnv(process.env, { spawn: deps.spawn });
+  if (target) {
+    const { listId, connection } = target;
+    receipt.listmonkHost = target.host;
+
+    // Before the import, so a load that fails part-way still leaves no known opt-out on the
+    // list. After it, to catch whoever opted out while it ran.
+    const removed = [];
+    const removeOptOuts = async () => {
+      const found = await unsubscribeOptOuts({ ...connection, listId, suppression, apply: args.apply });
+      removed.push(...found);
+      // Kept across runs: Listmonk does not record who was unsubscribed by a load.
+      const at = new Date().toISOString();
+      for (const entry of found) {
+        appendPrivateLine(resolve(outputDir, 'listmonk-unsubscribed.jsonl'), { ...entry, listId, applied: args.apply, at });
+      }
+    };
+    await removeOptOuts();
+
     const { optedOut, ...sync } = await runSync({
       manifestPath,
       apply: args.apply,
-      env: { LISTMONK_URL: lm.baseUrl, LISTMONK_USER: lm.user, LISTMONK_PASSWORD: lm.password },
+      env: target.env,
       fetchImpl,
-      listSlugFallbackId: config.listmonk.listId,
+      listIds: new Map([[listSlug, listId]]),
     });
     receipt.listmonk = sync;
     receipt.listmonkOptOutsExcluded = optedOut.length;
     writePrivateJson(outputDir, 'listmonk-opt-outs.json', optedOut);
+
     if (args.apply) {
-      const { listId } = config.listmonk;
-      const excluded = new Set(optedOut.map((o) => o.email));
+      suppression = await readSuppression();
+      await removeOptOuts();
+      const excluded = new Set([...optedOut, ...removed].map((o) => o.email));
       const expectedEmails = manifest.map((r) => r.email).filter((email) => !excluded.has(email));
-      const subscribers = await fetchSubscribers({
-        baseUrl: lm.baseUrl,
-        authHeader: basicAuthHeader(lm.user, lm.password),
-        listId,
-        fetchImpl,
-      });
+      const subscribers = await fetchSubscribers({ ...connection, listId });
       const result = compareReadBack({ expectedEmails, subscribers, listId });
       receipt.readBack = {
         listId,
@@ -395,6 +473,8 @@ export async function runExportOrLoad(args, deps = {}) {
         unexpected: result.unexpected,
       });
     }
+    // With --apply these were unsubscribed from the list; without it, they would be.
+    receipt.optOutsOnList = { total: removed.length, byReason: countBy(removed, 'reason') };
   }
 
   writePrivateJson(outputDir, 'load-receipt.json', receipt);
@@ -406,6 +486,18 @@ export async function runExportOrLoad(args, deps = {}) {
     );
   }
   return receipt;
+}
+
+/** The Listmonk this load writes to, with its list checked by name. */
+async function openTargetList(config, args, deps, fetchImpl) {
+  const lm = resolveListmonkEnv(process.env, { spawn: deps.spawn, requireExplicit: args.apply });
+  const connection = { baseUrl: lm.baseUrl, authHeader: basicAuthHeader(lm.user, lm.password), fetchImpl };
+  return {
+    connection,
+    host: new URL(lm.baseUrl).host,
+    env: { LISTMONK_URL: lm.baseUrl, LISTMONK_USER: lm.user, LISTMONK_PASSWORD: lm.password },
+    listId: resolveConfiguredList(await readLists(connection), config.listmonk),
+  };
 }
 
 async function readNeverbounceKey(deps) {
