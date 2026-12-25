@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -23,6 +23,17 @@ describe("agent rules (SHOP-1373)", () => {
     }
     for (const doc of [claude, agents]) expect(doc).toContain("shop-lanes.md");
     expect(architecture).toContain("Use Sanity + Next.js");
+  });
+
+  it("keeps the retired Conductor app files out (KON-71)", () => {
+    for (const rel of [
+      ".conductor/settings.toml",
+      "docs/conductor-control-plane.md",
+      "scripts/conductor-run.sh",
+      "scripts/conductor-setup.sh",
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false);
+    }
   });
 
   it("keeps the human gates and the campaign stop", () => {
