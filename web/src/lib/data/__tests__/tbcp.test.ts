@@ -4,10 +4,8 @@ const queryTbcpAwards = vi.fn();
 
 vi.mock("@/lib/db", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/db")>();
-  class CloudflareBindingUnavailableError extends Error {}
   return {
     ...actual,
-    CloudflareBindingUnavailableError,
     queryTbcpAwards: (...a: unknown[]) => queryTbcpAwards(...a),
   };
 });

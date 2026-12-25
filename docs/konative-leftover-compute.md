@@ -1,40 +1,30 @@
-# Konative leftover compute — disable runbook
+# Konative leftover compute — operator runbook
 
-**Linear:** TOL-316 (R2 → GCS tiles), TOL-322 (`konative-cron` Worker scheduler), KON-7 (weekly ingest audit)  
-**Updated:** 2026-12-09 — audit: `docs/operations/kon-7-weekly-ingest-audit.md`
+**Linear:** TOL-316 (GCS tiles), TOL-322 (`konative-cron` Worker scheduler), KON-7 (weekly ingest audit)  
+**Updated:** 2026-12-13 — audit: `docs/operations/kon-7-weekly-ingest-audit.md`
 
-Live site runs on **Cloud Run**. This doc covers cron/tile automation that still pointed at retired Cloudflare R2 or duplicate Worker schedulers.
+Live site runs on **Cloud Run**. This doc covers tile and cron automation outside the app repo.
 
-## What this PR stops (GitHub Actions)
+## GitHub Actions (repo state)
 
 | Workflow | Was firing | Now |
 |----------|------------|-----|
-| `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | Schedule removed; `workflow_dispatch` fails fast |
+| `refresh-tiles.yml` | Monthly/quarterly R2 uploads (403 / NotEntitled) | **Deleted** (KON-41) — do not restore wrangler/R2 uploads |
 | `ingest-news.yml` | Daily news ingest (KON-15) | Restored: 06:00 UTC via GCP Secret Manager auth |
-| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed **2026-08**; last `schedule` run **2026-08-24** (failure); manual run fails fast (KON-7) |
+| `ingest-weekly.yml` | Monday Canada queue + IESO (duplicated CF Worker) | Schedule removed **2026-08**; last `schedule` run **2026-08-24** (failure); `workflow_dispatch` only and fails fast (KON-7) |
+
+`refresh-tiles.yml` and other Cloudflare/R2 tile workflows must stay deleted. A future GCS tile refresh workflow belongs in a separate change once `GCS_TILES_BUCKET` and IAM are live. Do **not** re-add `on.schedule` to `ingest-weekly.yml` — weekly ingest is Cloud Scheduler only.
 
 No DNS changes. No Cloud Run deploy required for these workflow edits.
 
 ## Human action still required — TOL-322 Cloudflare Worker
 
-The Worker **`konative-cron`** is still deployed in Tolowa Studio Cloudflare (`e2b6ede12b96c7be2fe252c4b1e74bcf`). It has **no wrangler deploy path** in this repo; recovered source is `workers/konative-cron/` (read-only).
+The Worker **`konative-cron`** may still be deployed in Tolowa Studio Cloudflare (`e2b6ede12b96c7be2fe252c4b1e74bcf`). There is **no** deploy or clear script in this repo anymore — clear schedules via the Cloudflare dashboard or Workers API (account resources are operator-owned; do not delete from this ticket).
 
 | Cron (UTC) | Target |
 |------------|--------|
 | `0 7 * * 1` | `GET https://konative.com/api/ingest-canada-queue` |
 | `0 8 * * 1` | `GET https://konative.com/api/ingest-ieso` |
-
-**Clear schedules** (does not delete the Worker script):
-
-```bash
-# Inspect first
-CLOUDFLARE_API_TOKEN=... node scripts/cloudflare-clear-konative-cron.mjs --dry-run
-
-# Remove all cron triggers
-CLOUDFLARE_API_TOKEN=... node scripts/cloudflare-clear-konative-cron.mjs
-```
-
-Token needs **Workers Scripts:Edit** on the Tolowa Studio account. `CLOUDFLARE_API_TOKEN` may already exist as a GitHub Actions secret for legacy D1 workflows.
 
 **Railway:** `workers/index.js` + `workers/railway.toml` were never deployed for Konative cron — no Railway cron to clear.
 
@@ -57,7 +47,7 @@ Canada queue + IESO ingest had no live scheduler until KON-7 (2026-12-09): the W
 | `konative-ingest-canada-queue` | `0 7 * * 1` | `GET /api/ingest-canada-queue` |
 | `konative-ingest-ieso` | `0 8 * * 1` | `GET /api/ingest-ieso` |
 
-Definitions live in `web/scripts/scheduler/jobs.ts`; `web/scripts/scheduler/apply.ts` creates or updates them (re-runnable). Both routes have `maxDuration = 300`, so the jobs use a 320s attempt deadline (Scheduler's 180s default would cut them off). Region `us-west1`, project `tolowa-studio`. Cost: Cloud Scheduler bills about $0.10 per job per month beyond the free tier, so about $0.20/month for both.
+Definitions live in `web/scripts/scheduler/jobs.ts`; `web/scripts/scheduler/apply.ts` creates or updates them (re-runnable). Both routes have `maxDuration = 300`, so the jobs use a 320s attempt deadline (Scheduler's 180s default would cut them off). Region `us-west1`, project `tolowa-studio`.
 
 **Operator step (needs a gcloud login with `cloudscheduler.admin` and `secretmanager.secretAccessor` on `konative-CRON_SECRET`):**
 
@@ -73,57 +63,35 @@ gcloud run services logs read konative-website-staging --project=tolowa-studio -
 
 The token sits in each job's header (Scheduler has no secret references), so after rotating `konative-CRON_SECRET`, run `--apply` again.
 
-**Order matters:** create the Scheduler jobs first, confirm one 200, *then* clear the Worker schedules (section above). Both routes are idempotent upserts, so a brief overlap is harmless, but a gap is what caused this ticket.
+**Order matters:** create the Scheduler jobs first, confirm one 200, *then* clear any remaining Worker cron triggers in Cloudflare.
 
 Not covered: `/api/v1/queue/ingest` (the Supabase `interconnection_queue` nightly, 07:00 UTC, dropped with `vercel.json` on Jul 3) and news ingest (frozen on purpose). Add either as another entry in `INGEST_JOBS` if wanted; the test pins the current list so that is a deliberate change.
 
-## Human action still required — TOL-316 GCS tiles
+## TOL-316 GCS tiles
 
-R2 buckets **`konative-tiles`** and **`konative-data`** are off (account R2 restriction). Do **not** re-enable R2 or restore `refresh-tiles.yml` schedules until GCS is live.
+Map tiles are proxied at `/api/v1/tiles/*` using env:
 
-### Provision (operator / `motion-ops`)
+- **`TILES_UPSTREAM_BASE`** (server) — origin fetched by the proxy (GCS/CDN base URL, no trailing slash)
+- **`NEXT_PUBLIC_TILES_PUBLIC_BASE_URL`** (client) — when manifest `tilesUrl` values use this prefix, the map rewrites them to the same-origin proxy
 
-1. **GCS bucket** in `tolowa-studio` (suggested names):
-   - `konative-tiles` — public PMTiles (`tiles/v1/*.pmtiles`, `manifest.json`)
-   - `konative-data` — optional dataset snapshots (if still needed)
-
-2. **Public read** for map tiles (pick one):
-   - Cloud CDN + backend bucket + `allUsers` objectViewer on tile prefix, or
-   - Signed URLs / Cloud Run proxy only (current pattern: `web/src/app/(frontend)/api/v1/tiles/[...path]/route.ts` still proxies hardcoded R2 URL)
-
-3. **GitHub / runtime env** (after bucket exists):
-   - `GCS_TILES_BUCKET` (or equivalent) for upload workflow
-   - `TILES_PUBLIC_BASE_URL` or proxy-only (no public bucket)
-   - Service account for Actions: `konative-deployer` or dedicated ETL SA with `storage.objectAdmin` on tile prefix
-
-4. **Rewrite `refresh-tiles.yml`**:
-   - Replace `aws s3 cp` R2 uploads with `gcloud storage cp` or `gsutil`
-   - Remove gate job; restore schedule only after first successful manual run
-   - Update `tiles/v1/manifest.json` `tilesUrl` values to GCS/CDN base
-
-5. **App code** (separate PR):
-   - `web/src/app/(frontend)/api/v1/tiles/[...path]/route.ts` — stop proxying `pub-*.r2.dev`
-   - ETL scripts under `web/scripts/etl/` that reference `R2_BUCKET` / `R2_ENDPOINT`
+ETL upload path uses **`GCS_TILES_BUCKET`** (`gcloud storage cp`). Provision buckets and IAM via `motion-ops`; do not re-enable R2.
 
 ### Verify after GCS cutover
 
 ```bash
-curl -sfI "https://konative.com/api/v1/tiles/tiles/v1/manifest.json"  # or CDN URL
-# Map page loads infrastructure layers without R2 host
+curl -sfI "https://konative.com/api/v1/tiles/tiles/v1/manifest.json"
 ```
 
-## Re-enable checklist (do not merge until all checked)
+## Re-enable checklist (operator)
 
 - [ ] `konative-cron` Worker schedules cleared (API shows 0 schedules)
 - [x] Cloud Scheduler weekly ingest jobs exist and one manual run returned 200 (KON-7, 2026-12-09)
-- [ ] GCS bucket + IAM + public/CDN path verified
-- [ ] `refresh-tiles.yml` migrated off R2; one manual layer refresh succeeds
-- [ ] Tiles proxy / manifest URLs point at GCS, not R2
+- [ ] GCS bucket + IAM + `TILES_UPSTREAM_BASE` on Cloud Run
+- [ ] Manifest `tilesUrl` values match `NEXT_PUBLIC_TILES_PUBLIC_BASE_URL` (or relative paths)
 - [x] News ingest restored by KON-15 (`ingest-news.yml`, GCP Secret Manager auth); not part of the weekly Cloud Scheduler surface
-- [ ] Only **one** scheduler surface for weekly ingest: Cloud Scheduler (TOL-547). Not GHA, not the Worker
+- [ ] Only **one** scheduler surface for weekly ingest: Cloud Scheduler (TOL-547). Not GHA `schedule`, not the Worker
 
 ## References
 
-- `workers/konative-cron/README.md` — recovered Worker bundle
-- `web/AGENTS.md` — frozen news ingest / no R2 platform guidance
+- `web/AGENTS.md` — frozen news ingest / platform truth
 - Root `CLAUDE.md` — Cloud Run platform truth

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CloudflareBindingUnavailableError, DatabaseUnavailableError } from "@/lib/db";
+import { DatabaseUnavailableError } from "@/lib/db";
+import { PostgresDatabaseUnavailableError } from "@/lib/db/postgres-errors";
 
 const mocks = vi.hoisted(() => ({
   queryDcFacilitiesMap: vi.fn(),
@@ -62,10 +63,10 @@ describe("GET /api/v1/map-data", () => {
     await expect(GET()).rejects.toBeInstanceOf(DatabaseUnavailableError);
   });
 
-  it("rethrows CloudflareBindingUnavailableError from any D1 layer", async () => {
-    mocks.queryGenerationPipelineMap.mockRejectedValue(new CloudflareBindingUnavailableError("no binding"));
+  it("rethrows PostgresDatabaseUnavailableError from any DB layer", async () => {
+    mocks.queryGenerationPipelineMap.mockRejectedValue(new PostgresDatabaseUnavailableError("no connection"));
     const { GET } = await import("../route");
-    await expect(GET()).rejects.toBeInstanceOf(CloudflareBindingUnavailableError);
+    await expect(GET()).rejects.toBeInstanceOf(PostgresDatabaseUnavailableError);
   });
 
   it("logs and degrades only the failing layer on a non-fatal query error", async () => {

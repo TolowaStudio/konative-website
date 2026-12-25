@@ -1,10 +1,8 @@
 /**
- * Konative intelligence data access — D1 on Workers, Postgres on Cloud Run (DATABASE_URI).
+ * Konative intelligence data access — Postgres on Cloud Run (DATABASE_URI).
  */
 export {
-  CloudflareBindingUnavailableError,
   DatabaseUnavailableError,
-  getBindings,
   getD1,
   rethrowD1OperationFailure,
 } from "./client";

@@ -13,7 +13,6 @@
 import { NextResponse } from "next/server";
 import { createClient as createSanity } from "@sanity/client";
 import {
-  CloudflareBindingUnavailableError,
   DatabaseUnavailableError,
   queryDcFacilitiesMap,
   queryNetworkFacilitiesMap,
@@ -49,7 +48,6 @@ function fc(features: GeoJSON.Feature[]) {
  */
 function isFatalDataError(error: unknown): boolean {
   return (
-    error instanceof CloudflareBindingUnavailableError ||
     error instanceof DatabaseUnavailableError ||
     error instanceof PostgresDatabaseUnavailableError
   );
