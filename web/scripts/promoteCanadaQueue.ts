@@ -1,6 +1,7 @@
 import type { SanityClient } from '@sanity/client'
-import { ingestAllAuthorities, getQueueAdminClient } from './queue/ingest'
-import { queueRowToRawProject } from '../src/lib/queueToProject'
+import { selectRows } from './lib/intel-db'
+import { ingestAllAuthorities } from './queue/ingest'
+import { queueRowToRawProject, type QueueRow } from '../src/lib/queueToProject'
 import { getSanityWriteClient, upsertProject } from '../src/lib/projectIngestion'
 
 export interface PromoteQueueSummary {
@@ -13,26 +14,22 @@ export interface PromoteQueueSummary {
 }
 
 export async function promoteCanadaQueueToSanity(
-  supabase = getQueueAdminClient(),
   sanity: SanityClient = getSanityWriteClient(),
 ): Promise<PromoteQueueSummary> {
-  const queueSummary = await ingestAllAuthorities(supabase)
+  const queueSummary = await ingestAllAuthorities()
 
-  const { data: queueRows, error } = await supabase
-    .from('interconnection_queue')
-    .select(
-      'authority,source_id,project_name,capacity_mw,resource_type,study_phase,expected_cod,poi_lat,poi_lng,source_url,metadata',
-    )
-    .in('authority', ['IESO', 'AESO', 'HQ', 'BCH'])
-
-  if (error) throw new Error(`queue read failed: ${error.message}`)
+  const queueRows = await selectRows<QueueRow>(
+    `SELECT authority, source_id, project_name, capacity_mw, resource_type, study_phase, expected_cod,
+            poi_lat, poi_lng, source_url, metadata
+     FROM interconnection_queue WHERE authority IN ('IESO', 'AESO', 'HQ', 'BCH')`,
+  )
 
   let promoted = 0
   let created = 0
   let updated = 0
   let skipped = 0
 
-  for (const row of queueRows ?? []) {
+  for (const row of queueRows) {
     const raw = queueRowToRawProject({
       authority: row.authority,
       source_id: row.source_id,

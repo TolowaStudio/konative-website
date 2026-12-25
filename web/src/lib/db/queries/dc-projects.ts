@@ -1,5 +1,12 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
 import { parseJsonObject } from "@/lib/db/json";
+import {
+  isInvalidTextRepresentationError,
+  isMissingColumnError,
+  readRelationColumns,
+  toIsoStringOrNull,
+  toNullableNumber,
+} from "@/lib/db/legacy-schema";
 import { stateMatchValues } from "@/lib/db/queries/state-match";
 
 export interface DcProjectListRow {
@@ -38,8 +45,32 @@ export interface DcAvailabilityScoreRow {
   land_score: number;
   permitting_score: number;
   momentum_score: number;
-  lat: number;
-  lng: number;
+  /** null when the stored coordinate is missing or not a finite number. */
+  lat: number | null;
+  lng: number | null;
+}
+
+const FACILITY_DETAIL_COLUMNS = [
+  "id",
+  "name",
+  "operator",
+  "city",
+  "state",
+  "county",
+  "country",
+  "sqft",
+  "capacity_mw",
+  "status",
+  "facility_type",
+  "source_url",
+  "source",
+  "ingested_at",
+  "created_at",
+  "raw_data",
+] as const;
+
+function toScoreNumber(value: unknown): number {
+  return toNullableNumber(value) ?? 0;
 }
 
 export async function queryDcProjectsList(limit = 500): Promise<DcProjectListRow[]> {
@@ -55,8 +86,17 @@ export async function queryDcProjectsList(limit = 500): Promise<DcProjectListRow
          LIMIT ?`,
       )
       .bind(limit)
-      .all<DcProjectListRow>();
-    return results ?? [];
+      .all<Record<string, unknown>>();
+    return (results ?? []).map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      state: row.state == null ? null : String(row.state),
+      status: row.status == null ? null : String(row.status),
+      availability_score: toScoreNumber(row.availability_score),
+      power_score: toScoreNumber(row.power_score),
+      water_score: toScoreNumber(row.water_score),
+      fiber_score: toScoreNumber(row.fiber_score),
+    }));
   } catch (error) {
     return rethrowD1OperationFailure("queryDcProjectsList", error);
   }
@@ -67,43 +107,82 @@ export async function queryDcFacilityWithScores(
 ): Promise<{ facility: DcFacilityDetailRow; scores: DcAvailabilityScoreRow | null } | null> {
   const db = await getD1();
   try {
-    const facilityRow = await db
-      .prepare(
-        `SELECT id, name, operator, city, state, status, capacity_mw, facility_type, raw_data, created_at
-         FROM dc_facilities WHERE id = ?`,
-      )
-      .bind(id)
-      .first<{
-        id: string;
-        name: string;
-        operator: string | null;
-        city: string | null;
-        state: string | null;
-        status: string | null;
-        capacity_mw: number | null;
-        facility_type: string | null;
-        raw_data: string | null;
-        created_at: string | null;
-      }>();
+    let facilityRow: Record<string, unknown> | null;
+    try {
+      facilityRow = await db
+        .prepare(
+          `SELECT id, name, operator, city, state, status, capacity_mw, facility_type, raw_data, created_at
+           FROM dc_facilities WHERE id = ?`,
+        )
+        .bind(id)
+        .first<Record<string, unknown>>();
+    } catch (error) {
+      if (isInvalidTextRepresentationError(error)) {
+        return null;
+      }
+      if (!isMissingColumnError(error)) throw error;
+      const columns = await readRelationColumns(db, "dc_facilities");
+      if (!columns.has("id") || !columns.has("name")) {
+        throw error;
+      }
+      const selectCols = FACILITY_DETAIL_COLUMNS.filter((c) => columns.has(c));
+      console.warn("Konative dc_facilities uses legacy column names", {
+        columns: selectCols,
+      });
+      try {
+        facilityRow = await db
+          .prepare(`SELECT ${selectCols.join(", ")} FROM dc_facilities WHERE id = ?`)
+          .bind(id)
+          .first<Record<string, unknown>>();
+      } catch (legacyError) {
+        if (isInvalidTextRepresentationError(legacyError)) {
+          return null;
+        }
+        throw legacyError;
+      }
+    }
 
     if (!facilityRow) return null;
 
-    const raw = parseJsonObject(facilityRow.raw_data);
+    const raw = parseJsonObject(
+      facilityRow.raw_data as string | Record<string, unknown> | null | undefined,
+    );
     const facility: DcFacilityDetailRow = {
-      id: facilityRow.id,
-      name: facilityRow.name,
-      operator: facilityRow.operator,
-      city: facilityRow.city,
-      state: facilityRow.state,
-      county: (raw.county as string) ?? null,
-      country: (raw.country as string) ?? null,
-      sqft: typeof raw.sqft === "number" ? raw.sqft : null,
-      capacity_mw: facilityRow.capacity_mw,
-      status: facilityRow.status,
-      facility_type: facilityRow.facility_type,
-      source_url: (raw.source_url as string) ?? null,
-      source: (raw.source as string) ?? null,
-      ingested_at: facilityRow.created_at,
+      id: String(facilityRow.id),
+      name: String(facilityRow.name),
+      operator: facilityRow.operator == null ? null : String(facilityRow.operator),
+      city: facilityRow.city == null ? null : String(facilityRow.city),
+      state: facilityRow.state == null ? null : String(facilityRow.state),
+      county:
+        facilityRow.county != null
+          ? String(facilityRow.county)
+          : typeof raw.county === "string"
+            ? raw.county
+            : null,
+      country:
+        facilityRow.country != null
+          ? String(facilityRow.country)
+          : typeof raw.country === "string"
+            ? raw.country
+            : null,
+      sqft: toNullableNumber(facilityRow.sqft) ?? toNullableNumber(raw.sqft),
+      capacity_mw: toNullableNumber(facilityRow.capacity_mw),
+      status: facilityRow.status == null ? null : String(facilityRow.status),
+      facility_type:
+        facilityRow.facility_type == null ? null : String(facilityRow.facility_type),
+      source_url:
+        facilityRow.source_url != null
+          ? String(facilityRow.source_url)
+          : typeof raw.source_url === "string"
+            ? raw.source_url
+            : null,
+      source:
+        facilityRow.source != null
+          ? String(facilityRow.source)
+          : typeof raw.source === "string"
+            ? raw.source
+            : null,
+      ingested_at: toIsoStringOrNull(facilityRow.ingested_at ?? facilityRow.created_at),
     };
 
     const scoreRow = await db
@@ -113,11 +192,23 @@ export async function queryDcFacilityWithScores(
          FROM dc_availability_scores WHERE id = ?`,
       )
       .bind(id)
-      .first<DcAvailabilityScoreRow>();
+      .first<Record<string, unknown>>();
 
     // No score row means the facility has not been scored yet. Return null and let
     // the page say so; never invent scores or (0, 0) coordinates for it.
-    const scores: DcAvailabilityScoreRow | null = scoreRow ?? null;
+    const scores: DcAvailabilityScoreRow | null = scoreRow
+      ? {
+          availability_score: toScoreNumber(scoreRow.availability_score),
+          power_score: toScoreNumber(scoreRow.power_score),
+          water_score: toScoreNumber(scoreRow.water_score),
+          fiber_score: toScoreNumber(scoreRow.fiber_score),
+          land_score: toScoreNumber(scoreRow.land_score),
+          permitting_score: toScoreNumber(scoreRow.permitting_score),
+          momentum_score: toScoreNumber(scoreRow.momentum_score),
+          lat: toNullableNumber(scoreRow.lat),
+          lng: toNullableNumber(scoreRow.lng),
+        }
+      : null;
 
     return { facility, scores };
   } catch (error) {
@@ -158,17 +249,17 @@ export async function queryDcFacilitiesByState(
          LIMIT ?`,
       )
       .bind(...values, limit)
-      .all<{
-        id: string;
-        name: string;
-        operator: string | null;
-        city: string | null;
-        state: string | null;
-        status: string | null;
-        capacity_mw: number | null;
-        facility_type: string | null;
-      }>();
-    return results ?? [];
+      .all<Record<string, unknown>>();
+    return (results ?? []).map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      operator: row.operator == null ? null : String(row.operator),
+      city: row.city == null ? null : String(row.city),
+      state: row.state == null ? null : String(row.state),
+      status: row.status == null ? null : String(row.status),
+      capacity_mw: toNullableNumber(row.capacity_mw),
+      facility_type: row.facility_type == null ? null : String(row.facility_type),
+    }));
   } catch (error) {
     return rethrowD1OperationFailure("queryDcFacilitiesByState", error);
   }

@@ -1,6 +1,6 @@
 # Konative deploy readiness checklist
 
-**Updated 2026-12-04.** Use this before treating a production deploy as ready. Platform truth: **Cloud Run** (`konative-website-staging`), **Sanity** CMS, **Supabase** datastore, deploy via **`.github/workflows/deploy-cloud-run.yml`**.
+**Updated 2026-12-04.** Use this before treating a production deploy as ready. Platform truth: **Cloud Run** (`konative-website-staging`), **Sanity** CMS, **Postgres** (`DATABASE_URI`) datastore, deploy via **`.github/workflows/deploy-cloud-run.yml`**.
 
 ## GitHub → GCP auth
 
@@ -13,7 +13,6 @@ These are passed as Docker build args in the workflow:
 
 - [ ] `NEXT_PUBLIC_SITE_URL`
 - [ ] `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`
-- [ ] `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - [ ] `NEXT_PUBLIC_GHOST_URL`, `NEXT_PUBLIC_GHOST_CONTENT_API_KEY`
 - [ ] Optional: `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_SENTRY_DSN`
 
@@ -36,11 +35,10 @@ gcloud secrets describe posthog-konative-web-project-token --project=tolowa-stud
 Bound at deploy via `--set-secrets` in the workflow (prefix `konative-`):
 
 - [ ] `SANITY_API_TOKEN`
-- [ ] `SUPABASE_SERVICE_ROLE_KEY`
 - [ ] `BREVO_API_KEY`, `BREVO_FROM`, `BREVO_TO` (GSM: `konative-BREVO_*`; no `RESEND_*` on Cloud Run)
 - [ ] Ghost: `GHOST_URL`, `GHOST_ADMIN_API_KEY`, `GHOST_CONTENT_API_KEY`
 - [ ] Intake / ops: `TWENTY_INTAKE_WEBHOOK_URL`, `TWENTY_INTAKE_WEBHOOK_TOKEN`, `CRON_SECRET`, `NEWS_INGEST_TOKEN`, `ANTHROPIC_API_KEY`
-- [ ] Optional Postgres path: `DATABASE_URI` (when Cloud SQL is provisioned)
+- [ ] `DATABASE_URI` (required: `/api/v1/health` is 503 without it)
 
 ## Post-deploy verification
 

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as phase from "../../../docker/phase-secrets.mjs";
 
-// The retired-database vendor name may not appear under web/src (singleDatastoreGuard), so assemble it.
-const SB_KEY = ["SUPA", "BASE", "_SERVICE_ROLE_KEY"].join("");
 const { keyCandidates, phaseAuth, RUNTIME_SECRETS, SECRET_PATHS, KEY_ALIASES } = phase;
 // The .mjs has no type declarations beyond inference; tests pass partial options.
 type Result = {
@@ -49,12 +47,12 @@ describe("phase boot loader (KON-58)", () => {
     const { r, env } = await load([
       { path: "/gcp", key: "DATABASE_URI", value: "pg-secret" },
       { path: "/gcp", key: "SANITY_API_TOKEN", value: "s-secret" },
-      { path: "/gcp", key: SB_KEY, value: "sb-secret" },
+      { path: "/gcp", key: "CRON_SECRET", value: "cron-secret" },
     ]);
     expect(env.DATABASE_URI).toBe("pg-secret");
     expect(env.SANITY_API_TOKEN).toBe("s-secret");
-    expect(env[SB_KEY]).toBe("sb-secret");
-    expect(r.loaded).toEqual(["DATABASE_URI", "SANITY_API_TOKEN", SB_KEY]);
+    expect(env.CRON_SECRET).toBe("cron-secret");
+    expect(r.loaded).toEqual(["CRON_SECRET", "DATABASE_URI", "SANITY_API_TOKEN"]);
     expect(r.from.DATABASE_URI).toBe("/gcp:DATABASE_URI");
   });
 
@@ -153,8 +151,8 @@ describe("phase boot loader (KON-58)", () => {
     expect(r.missing.map(m => m.name)).toContain("DATABASE_URI");
   });
 
-  it("covers the runtime keys the site reads, including the retired-database service key", () => {
-    for (const k of ["DATABASE_URI", "SANITY_API_TOKEN", SB_KEY, "BREVO_API_KEY"]) expect(RUNTIME_SECRETS).toContain(k);
+  it("covers the runtime keys the site reads", () => {
+    for (const k of ["DATABASE_URI", "SANITY_API_TOKEN", "BREVO_API_KEY"]) expect(RUNTIME_SECRETS).toContain(k);
     expect(keyCandidates("TWENTY_INTAKE_WEBHOOK_URL")).toEqual(["TWENTY_INTAKE_WEBHOOK_URL", "TWENTY-INTAKE-WEBHOOK-URL"]);
     expect(keyCandidates("X")).toEqual(["X"]);
   });

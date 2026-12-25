@@ -1,4 +1,5 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { toNullableNumber } from "@/lib/db/legacy-schema";
 
 export interface TbcpAwardRow {
   id: string;
@@ -15,6 +16,15 @@ export interface TbcpAwardRow {
   raw_properties?: string | Record<string, unknown> | null;
 }
 
+function normalizeTbcpRow(row: TbcpAwardRow): TbcpAwardRow {
+  return {
+    ...row,
+    award_amount_usd: toNullableNumber(row.award_amount_usd),
+    lat: toNullableNumber(row.lat),
+    lng: toNullableNumber(row.lng),
+  };
+}
+
 export async function queryTbcpAwards(
   select = "state, award_amount_usd, nofo_round",
 ): Promise<TbcpAwardRow[] | null> {
@@ -23,7 +33,7 @@ export async function queryTbcpAwards(
     const { results } = await db
       .prepare(`SELECT id, slug, grantee_name, tribe_name, ${select} FROM tbcp_awards`)
       .all<TbcpAwardRow>();
-    return results ?? [];
+    return (results ?? []).map(normalizeTbcpRow);
   } catch (error) {
     return rethrowD1OperationFailure("queryTbcpAwards", error);
   }
@@ -34,12 +44,13 @@ export async function queryTbcpAwardBySlug(
 ): Promise<TbcpAwardRow | null> {
   const db = await getD1();
   try {
-    return await db
+    const row = await db
       .prepare(
         `SELECT * FROM tbcp_awards WHERE slug = ? LIMIT 1`,
       )
       .bind(slug)
       .first<TbcpAwardRow>();
+    return row ? normalizeTbcpRow(row) : null;
   } catch (error) {
     return rethrowD1OperationFailure("queryTbcpAwardBySlug", error);
   }
@@ -57,7 +68,7 @@ export async function queryTbcpAwardsList(limit = 1000): Promise<TbcpAwardRow[] 
       )
       .bind(limit)
       .all<TbcpAwardRow>();
-    return results ?? [];
+    return (results ?? []).map(normalizeTbcpRow);
   } catch (error) {
     return rethrowD1OperationFailure("queryTbcpAwardsList", error);
   }

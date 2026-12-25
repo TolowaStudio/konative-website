@@ -18,14 +18,12 @@ import fs from 'fs'
 
 config({ path: path.join(__dirname, '../.env.local') })
 
-import { createClient } from '@supabase/supabase-js'
+import { requireDatabase, runScript, selectRows } from './lib/intel-db'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+requireDatabase()
+
 const TWENTY_API_KEY = process.env.TWENTY_API_KEY!
 const TWENTY_API_URL = process.env.TWENTY_API_URL || 'https://api.twenty.com'
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 async function gql(query: string, variables: Record<string, unknown> = {}) {
   const res = await fetch(`${TWENTY_API_URL}/graphql`, {
@@ -187,17 +185,11 @@ async function main() {
   console.log('🎯 Konative Tribal Outreach Matcher')
   console.log(`Date: ${new Date().toISOString()}\n`)
 
-  // Load TBCP awards from Supabase
-  console.log('Loading 252 TBCP awards from Supabase...')
-  const { data: awards, error: awardError } = await supabase
-    .from('tbcp_awards')
-    .select('slug, grantee_name, award_amount_usd, nofo_round, project_type')
-    .order('award_amount_usd', { ascending: false })
-
-  if (awardError || !awards) {
-    console.error('Failed to load awards:', awardError)
-    process.exit(1)
-  }
+  console.log('Loading TBCP awards...')
+  const awards = await selectRows<Award>(
+    `SELECT slug, grantee_name, award_amount_usd, nofo_round, project_type
+     FROM tbcp_awards ORDER BY award_amount_usd DESC`,
+  )
   console.log(`✓ Loaded ${awards.length} awards`)
 
   // Fetch tribal contacts from CRM
@@ -237,7 +229,7 @@ async function main() {
     let bestAward: Award | null = null
     let bestScore = 0
 
-    if (!isGenericCompany) for (const award of awards as Award[]) {
+    if (!isGenericCompany) for (const award of awards) {
       const scoreVsCompany = contact.companyName ? matchScore(contact.companyName, award.grantee_name) : 0
       const scoreVsNation = matchScore(nationName, award.grantee_name)
       const score = Math.max(scoreVsCompany, scoreVsNation)
@@ -290,7 +282,4 @@ async function main() {
   }
 }
 
-main().catch(err => {
-  console.error('Fatal:', err)
-  process.exit(1)
-})
+runScript(main)

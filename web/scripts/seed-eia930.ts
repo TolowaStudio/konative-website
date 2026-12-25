@@ -4,19 +4,15 @@
  * Source: https://api.eia.gov/v2/electricity/rto/region-data/
  * Free API — no key required for public data. Register at eia.gov for higher limits.
  *
- * Usage (from web/):
- *   SUPABASE_SERVICE_ROLE_KEY=<key> npx tsx scripts/seed-eia930.ts
+ * Usage (from web/, with DATABASE_URI in .env.local):
+ *   npx tsx --env-file=.env.local scripts/seed-eia930.ts
  *
  * Optional: EIA_API_KEY=<key> for higher rate limits
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { recordIngest, requireDatabase, runScript, upsertRows } from './lib/intel-db'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
-if (!SERVICE_ROLE_KEY) { console.error('ERROR: SUPABASE_SERVICE_ROLE_KEY required.'); process.exit(1) }
-
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+requireDatabase()
 const EIA_KEY = process.env.EIA_API_KEY || 'DEMO_KEY'
 
 // Balancing authority metadata (ISO code → human name + region)
@@ -161,19 +157,11 @@ async function main() {
   }))
 
   console.log(`  Upserting ${records.length} BA stats…`)
-  const { error } = await supabase
-    .from('balancing_authority_stats')
-    .upsert(records, { onConflict: 'ba_code' })
+  await upsertRows('balancing_authority_stats', records, { onConflict: 'ba_code' })
 
-  if (error) {
-    console.error('  ✗ Upsert error:', error.message)
-    process.exit(1)
-  }
-
-  await supabase.from('data_sources')
-    .upsert({ key: 'eia_930', name: 'EIA-930 Hourly Electric Grid Monitor', last_ingested_at: new Date().toISOString(), record_count: records.length }, { onConflict: 'key' })
+  await recordIngest({ key: 'eia_930', name: 'EIA-930 Hourly Electric Grid Monitor' }, records.length)
 
   console.log(`\nEIA-930 seed complete. ${records.length} balancing authority stats upserted.`)
 }
 
-main().catch(e => { console.error(e); process.exit(1) })
+runScript(main)

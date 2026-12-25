@@ -68,6 +68,17 @@ describe("tribal pages serve from @/lib/db", () => {
     expect(text).toContain("Example Nation");
   });
 
+  it("/tribal/awards/[slug] renders string lat/lng from Postgres NUMERIC without TypeError", async () => {
+    mocks.queryTbcpAwardBySlug.mockResolvedValue({
+      ...award,
+      lat: "21.3069" as unknown as number,
+      lng: "-157.8583" as unknown as number,
+    });
+    const { default: Page } = await import("../awards/[slug]/page");
+    const text = collectText(await Page({ params: Promise.resolve({ slug: "example-nation" }) })).join(" ");
+    expect(text).toContain("21.3069, -157.8583");
+  });
+
   it("/tribal/awards/[slug] 404s on a missing slug and propagates database failures", async () => {
     mocks.queryTbcpAwardBySlug.mockResolvedValue(null);
     const { default: Page } = await import("../awards/[slug]/page");

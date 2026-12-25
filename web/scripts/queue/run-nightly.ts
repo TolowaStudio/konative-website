@@ -1,8 +1,9 @@
-import { getQueueAdminClient, ingestAllAuthorities } from "./ingest";
+import { requireDatabase, runScript } from "../lib/intel-db";
+import { ingestAllAuthorities } from "./ingest";
 
 async function main() {
-  const client = getQueueAdminClient();
-  const summary = await ingestAllAuthorities(client);
+  requireDatabase();
+  const summary = await ingestAllAuthorities();
   // Keep output concise for cron logs.
   console.log(
     JSON.stringify(
@@ -18,7 +19,4 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(JSON.stringify({ ok: false, error: String(error) }));
-  process.exit(1);
-});
+runScript(main);

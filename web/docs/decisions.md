@@ -51,3 +51,10 @@ Capture architecture decisions that affect the future WebOS starter.
 - Why: A filter the API rejects blocks every later send, including newsletter confirmation. The July cohort stays in the same workspace instead of a second list.
 - Tradeoffs: `QUEUED` is now blocked at send time (21 legacy records). The July note title is empty until those recipients are marked. `mailable = false` is the bounce signal because message `deliveryStatus = BOUNCED` is unused.
 - Affected files: `web/src/lib/outreach/suppression.ts`, `web/src/lib/forms/autoReply.ts`, `web/src/app/(frontend)/api/contact/route.ts`, `web/src/lib/newsletter/suppression.ts`
+
+### 2026-12-24 — KON-6: scripts and queue ingest routes write through `DATABASE_URI`
+- Context: `web/src` was off the Supabase client, but 20 files under `web/scripts` were not, and two live routes (`/api/v1/queue/ingest`, `/api/ingest-canada-queue`) bundle that code. The guard test only scanned `web/src`.
+- Decision: One helper, `web/scripts/lib/intel-db.ts`, on the site's own Postgres pool. Remove `@supabase/supabase-js` and every Supabase variable the image, boot loader, provisioning script and `signal-agent.yml` supplied. Extend `singleDatastoreGuard.test.ts` to all of them.
+- Why: One database, one connection setting, one code path. Postgres coerces JSON to column types (`json_populate_recordset`), as the retired REST layer did, so row shapes did not change.
+- Tradeoffs: Writes are all-or-nothing and failures exit non-zero, where scripts used to log and continue. `signal-agent.yml` needs a `DATABASE_URI` repository secret. The scripts write the live tables' column names, not the `web/db/migrations` ones.
+- Affected files: `web/scripts/**`, `web/src/app/(frontend)/api/v1/queue/ingest/route.ts`, `web/docker/phase-secrets.mjs`, `.github/workflows/signal-agent.yml`

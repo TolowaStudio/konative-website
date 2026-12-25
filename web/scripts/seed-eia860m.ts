@@ -4,28 +4,21 @@
  * Source: https://www.eia.gov/electricity/data/eia860m/
  * Sheet:  "Planned" (index 1) — proposed/planned utility-scale generators
  *
- * Usage (from web/):
- *   SUPABASE_SERVICE_ROLE_KEY=<key> npx tsx scripts/seed-eia860m.ts
+ * Usage (from web/, with DATABASE_URI in .env.local):
+ *   npx tsx --env-file=.env.local scripts/seed-eia860m.ts
  *
  * Optionally override the download URL:
  *   EIA860M_URL=https://... npx tsx scripts/seed-eia860m.ts
  */
 
-import { createClient } from "@supabase/supabase-js";
+import { recordIngest, replaceAllRows, requireDatabase, runScript } from "./lib/intel-db";
 import * as XLSX from "xlsx";
 import https from "https";
 import http from "http";
 import fs from "fs";
 import path from "path";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://tcbworxmlmxoyzcvdjhh.supabase.co";
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!SERVICE_ROLE_KEY) {
-  console.error("ERROR: SUPABASE_SERVICE_ROLE_KEY required.");
-  process.exit(1);
-}
-
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+requireDatabase();
 
 // EIA-860M URL: resolve current month from their index page, or override via env
 const BASE_URL = "https://www.eia.gov/electricity/data/eia860m/";
@@ -153,31 +146,14 @@ async function main() {
     };
   });
 
-  // Truncate and re-insert (monthly full refresh)
-  console.log("  Truncating existing generation_pipeline…");
-  await supabase.from("generation_pipeline").delete().neq("id", 0);
+  console.log(`  Replacing generation_pipeline with ${records.length} records…`);
+  const inserted = await replaceAllRows("generation_pipeline", records);
+  console.log("  ✓ Done.");
 
-  const BATCH = 200;
-  let inserted = 0;
-  for (let i = 0; i < records.length; i += BATCH) {
-    const batch = records.slice(i, i + BATCH);
-    const { error } = await supabase.from("generation_pipeline").insert(batch);
-    if (error) {
-      console.error(`  ✗ batch ${i}:`, error.message);
-    } else {
-      inserted += batch.length;
-      process.stdout.write(`\r  inserted ${inserted}/${records.length}`);
-    }
-  }
-  console.log("\n  ✓ Done.");
-
-  await supabase
-    .from("data_sources")
-    .update({ last_ingested_at: new Date().toISOString(), record_count: inserted })
-    .eq("key", "eia_860m");
+  await recordIngest({ key: "eia_860m", name: "EIA-860M Planned Generators" }, inserted);
 
   fs.unlinkSync(xlsxPath);
   console.log(`\nEIA-860M seed complete. ${inserted} planned generators inserted.`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+runScript(main);
