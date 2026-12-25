@@ -6,7 +6,6 @@ const webDir = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  /** Cloud Run only — keep Node pg out of the OpenNext Worker bundle (TOL-321). */
   serverExternalPackages: ["pg", "pg-cloudflare"],
   async headers() {
     return [
@@ -33,6 +32,7 @@ const nextConfig: NextConfig = {
       { source: "/invest", destination: "/intelligence", permanent: true },
       { source: "/deals", destination: "/intelligence", permanent: true },
       { source: "/assessment", destination: "/contact", permanent: true },
+      { source: "/tribal/index", destination: "/tribal/awards", permanent: true },
       { source: "/tribal/grants", destination: "/tribal/funding-navigator", permanent: true },
       { source: "/tribal/grant", destination: "/tribal/funding-navigator", permanent: true },
       { source: "/for", destination: "/", permanent: true },
@@ -44,7 +44,6 @@ const nextConfig: NextConfig = {
     ];
   },
   allowedDevOrigins: ["127.0.0.1"],
-  /** Scope tracing to the app dir so OpenNext finds standalone at .next/standalone/.next (Cloudflare/OpenNext target). */
   outputFileTracingRoot: webDir,
   images: {
     remotePatterns: [

@@ -1,6 +1,6 @@
 -- Konative intelligence — Cloudflare D1 (SQLite)
 -- Replaces Supabase Postgres (no PostGIS; use Haversine for radius queries)
--- Applied via: wrangler d1 execute konative-intel --remote --file=./d1/migrations/0001_konative_intel.sql
+-- Historical schema reference; apply via Cloud SQL migration tooling.
 
 PRAGMA foreign_keys = ON;
 

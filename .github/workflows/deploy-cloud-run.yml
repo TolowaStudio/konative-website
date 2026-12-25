@@ -1,6 +1,6 @@
 name: Deploy to Cloud Run (staging)
 
-# Parallel to the Cloudflare Worker deploy — does NOT cut over DNS.
+# Production path for konative.com — does not cut over DNS by itself.
 # Requires GCP landing zone: scripts/gcp-provision-konative.sh
 
 on:
@@ -60,8 +60,6 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_GHOST_URL: ${{ secrets.NEXT_PUBLIC_GHOST_URL }}
           NEXT_PUBLIC_GHOST_CONTENT_API_KEY: ${{ secrets.NEXT_PUBLIC_GHOST_CONTENT_API_KEY }}
           NEXT_PUBLIC_GTM_ID: ${{ secrets.NEXT_PUBLIC_GTM_ID }}
@@ -73,8 +71,6 @@ jobs:
             --build-arg NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL}" \
             --build-arg NEXT_PUBLIC_SANITY_PROJECT_ID="${NEXT_PUBLIC_SANITY_PROJECT_ID}" \
             --build-arg NEXT_PUBLIC_SANITY_DATASET="${NEXT_PUBLIC_SANITY_DATASET}" \
-            --build-arg NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL}" \
-            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
             --build-arg NEXT_PUBLIC_GHOST_URL="${NEXT_PUBLIC_GHOST_URL}" \
             --build-arg NEXT_PUBLIC_GHOST_CONTENT_API_KEY="${NEXT_PUBLIC_GHOST_CONTENT_API_KEY}" \
             --build-arg NEXT_PUBLIC_GTM_ID="${NEXT_PUBLIC_GTM_ID}" \
@@ -86,40 +82,39 @@ jobs:
           docker push "${IMAGE}"
           echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
 
-      - name: Deploy to Cloud Run
+      # KON-58: runtime secrets come from Phase, not Google Secret Manager (deprecated; the konative-*
+      # secrets no longer exist, which is why the previous Secret Manager binding failed). The image starts through
+      # web/docker/boot.mjs, which reads each key from the `konative` Phase app using PHASE_SERVICE_TOKEN
+      # (a read-only token already on the service; this workflow never sets or prints it) and puts it in the
+      # server process's env. No secret value is in the revision spec or in this repo.
+      #
+      # PHASE_SERVICE_TOKEN is the one credential that stays a plain env var on the service, by necessity: it is
+      # the Phase credential itself, the bootstrap that lets the container reach every other key, and Secret
+      # Manager (the only other place to hold it) is deprecated. It is read-only, scoped to the konative app, and is
+      # preserved across deploys (this workflow neither sets, removes nor prints it). The keys it reads live in the
+      # konative Phase app under /gcp, with / as the fallback (web/docker/phase-secrets.mjs).
+      #
+      # The new revision is deployed with no traffic and a `candidate` tag, checked, and only then promoted,
+      # so a revision that cannot reach Phase never replaces one that works.
+      - name: Deploy candidate revision to Cloud Run (no traffic)
         run: |
-          SECRETS="\
-          SANITY_API_TOKEN=konative-SANITY_API_TOKEN:latest,\
-          SUPABASE_SERVICE_ROLE_KEY=konative-SUPABASE_SERVICE_ROLE_KEY:latest,\
-          ANTHROPIC_API_KEY=konative-ANTHROPIC_API_KEY:latest,\
-          CRON_SECRET=konative-CRON_SECRET:latest,\
-          NEWS_INGEST_TOKEN=konative-NEWS_INGEST_TOKEN:latest,\
-          TWENTY_INTAKE_WEBHOOK_URL=konative-TWENTY_INTAKE_WEBHOOK_URL:latest,\
-          TWENTY_INTAKE_WEBHOOK_TOKEN=konative-TWENTY_INTAKE_WEBHOOK_TOKEN:latest,\
-          GHOST_URL=konative-GHOST_URL:latest,\
-          GHOST_ADMIN_API_KEY=konative-GHOST_ADMIN_API_KEY:latest,\
-          GHOST_CONTENT_API_KEY=konative-GHOST_CONTENT_API_KEY:latest,\
-          BREVO_API_KEY=konative-BREVO_API_KEY:latest,\
-          BREVO_FROM=konative-BREVO_FROM:latest,\
-          BREVO_TO=konative-BREVO_TO:latest,\
-          DATABASE_URI=konative-DATABASE_URI:latest"
-          if gcloud secrets describe konative-ADMIN_ACCESS_TOKEN \
-            --project "${{ env.GCP_PROJECT }}" >/dev/null 2>&1; then
-            SECRETS="${SECRETS},ADMIN_ACCESS_TOKEN=konative-ADMIN_ACCESS_TOKEN:latest"
-            echo "konative-ADMIN_ACCESS_TOKEN found — binding admin lock secret"
+          # Do NOT run a traffic-only update before this deploy. It re-submits the service's
+          # current template, which can still carry dead Secret Manager references left by a failed revision,
+          # and Cloud Run rejects it (deploy 50946084813). `--no-traffic` below instead pins the traffic that
+          # follows "latest" to the revision bound to latest, in the same request that replaces the template
+          # (--clear-secrets / --remove-env-vars), so live traffic never moves to the candidate.
+          # Names only: the boot token must already be on the service (set once by the operator, not by CI).
+          if gcloud run services describe "${{ env.SERVICE_NAME }}" \
+            --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" --format=json \
+            | jq -e '[.spec.template.spec.containers[0].env[]?.name] | index("PHASE_SERVICE_TOKEN")' >/dev/null; then
+            echo "PHASE_SERVICE_TOKEN present on the service (name only checked)"
           else
-            echo "konative-ADMIN_ACCESS_TOKEN missing — deploy without admin lock until operator adds secret"
+            echo "::warning::PHASE_SERVICE_TOKEN is not set on the service; runtime secrets will not load"
           fi
-          # TOL-3556: --set-secrets REPLACES the service's whole secret list, so a CAL_WEBHOOK_SECRET
-          # mapped by hand would be dropped on the next deploy. Bind it here whenever the secret
-          # exists; until then /api/cal/webhook stays fail-closed (503) and the deploy still succeeds.
-          if gcloud secrets describe konative-cal-webhook-secret \
-            --project "${{ env.GCP_PROJECT }}" >/dev/null 2>&1; then
-            SECRETS="${SECRETS},CAL_WEBHOOK_SECRET=konative-cal-webhook-secret:latest"
-            echo "konative-cal-webhook-secret found — binding Cal.com webhook secret"
-          else
-            echo "konative-cal-webhook-secret missing — /api/cal/webhook stays fail-closed (503) until operator adds secret"
-          fi
+          # --update-env-vars never deletes and no Secret Manager binding is used any more, so every name the boot loader
+          # now supplies is removed from the revision explicitly (this also strips the plain values earlier
+          # deploys left there, and the retired Supabase variables, KON-6). --clear-secrets drops any stale
+          # Secret Manager references. gcloud applies removals and secret changes in the same update (KON-58).
           gcloud run deploy "${{ env.SERVICE_NAME }}" \
             --project "${{ env.GCP_PROJECT }}" \
             --image "${IMAGE}" \
@@ -132,39 +127,74 @@ jobs:
             --max-instances 3 \
             --memory 1Gi \
             --cpu 1 \
-            --set-secrets="${SECRETS}" \
+            --no-traffic \
+            --tag=candidate \
+            --clear-secrets \
+            --remove-env-vars="NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,SANITY_API_TOKEN,ANTHROPIC_API_KEY,CRON_SECRET,NEWS_INGEST_TOKEN,TWENTY_INTAKE_WEBHOOK_URL,TWENTY_INTAKE_WEBHOOK_TOKEN,GHOST_URL,GHOST_ADMIN_API_KEY,GHOST_CONTENT_API_KEY,BREVO_API_KEY,BREVO_FROM,BREVO_TO,DATABASE_URI,SUPABASE_SERVICE_ROLE_KEY,ADMIN_ACCESS_TOKEN,CAL_WEBHOOK_SECRET" \
             --update-env-vars="\
           NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }},\
           NEXT_PUBLIC_SANITY_PROJECT_ID=${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }},\
           NEXT_PUBLIC_SANITY_DATASET=${{ secrets.NEXT_PUBLIC_SANITY_DATASET }},\
-          NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }},\
-          NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }},\
           NEXT_PUBLIC_GHOST_URL=${{ secrets.NEXT_PUBLIC_GHOST_URL }},\
           NEXT_PUBLIC_GHOST_CONTENT_API_KEY=${{ secrets.NEXT_PUBLIC_GHOST_CONTENT_API_KEY }},\
           NEXT_PUBLIC_GTM_ID=${{ secrets.NEXT_PUBLIC_GTM_ID }},\
           NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }},\
           CRM_WEBHOOK_REQUIRED=true,\
-          GCS_TILES_BUCKET=konative-tiles"
+          GCS_TILES_BUCKET=konative-tiles,\
+          PHASE_APP=konative,\
+          PHASE_ENV=Production"
 
-      - name: Smoke /api/v1/health
+      - name: Verify candidate, then promote
+        run: |
+          DESC=$(gcloud run services describe "${{ env.SERVICE_NAME }}" \
+            --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" --format=json)
+          REV=$(echo "${DESC}" | jq -r '.status.latestCreatedRevisionName')
+          CAND=$(echo "${DESC}" | jq -r '[.status.traffic[] | select(.tag == "candidate")][0].url // empty')
+          LIVE=$(echo "${DESC}" | jq -r '.status.url')
+          echo "Candidate revision: ${REV}"
+          test -n "${CAND}"
+          code() { curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 --retry-all-errors --max-time 60 "$1" || true; }
+          # No-regression gate on real dependency-backed pages (DB, Sanity, intake, Kit form): every probe that is
+          # 200 on the live revision must also be 200 on the candidate, and the homepage must serve. A candidate
+          # that cannot load its Phase keys fails here and live traffic is untouched (KON-58: a health-only
+          # compare let a keyless revision through when live health was already 503).
+          cand_home=$(code "${CAND}/")
+          sleep 10
+          # The instance boots on the first request, so read its phase.boot line after one. Names only (phase.boot never carries values). Best effort: the deploy account may lack log access.
+          gcloud logging read \
+            "resource.type=cloud_run_revision AND resource.labels.service_name=${{ env.SERVICE_NAME }} AND resource.labels.revision_name=${REV} AND jsonPayload.event=\"phase.boot\"" \
+            --project "${{ env.GCP_PROJECT }}" --limit 1 --freshness 30m --format='value(jsonPayload)' || echo "(boot log not readable)"
+          test "${cand_home}" = "200"
+          bad=0
+          for path in / /tribal/awards /dispatch /api/v1/health; do
+            live_code=$(code "${LIVE}${path}")
+            cand_code=$(code "${CAND}${path}")
+            echo "probe ${path}: live ${live_code}, candidate ${cand_code}"
+            if [ "${live_code}" = "200" ] && [ "${cand_code}" != "200" ]; then
+              echo "::error::${path} is ${cand_code} on the candidate but 200 on live"
+              bad=1
+            fi
+          done
+          if [ "${bad}" = "1" ]; then
+            echo "::error::not promoting; live traffic untouched. See the phase.boot line above for missing Phase key names."
+            exit 1
+          fi
+          gcloud run services update-traffic "${{ env.SERVICE_NAME }}" \
+            --project "${{ env.GCP_PROJECT }}" --region "${{ env.GCP_REGION }}" \
+            --to-revisions="${REV}=100"
+
+      - name: Smoke promoted revision
         run: |
           URL=$(gcloud run services describe "${{ env.SERVICE_NAME }}" \
             --project "${{ env.GCP_PROJECT }}" \
             --region "${{ env.GCP_REGION }}" \
             --format='value(status.url)')
           echo "Cloud Run URL: ${URL}"
-          code=$(curl -sS -o /tmp/health.json -w "%{http_code}" "${URL}/api/v1/health")
+          code=$(curl -sS -o /tmp/health.json -w "%{http_code}" "${URL}/api/v1/health" || echo "000")
           echo "Health status: ${code}"
-          cat /tmp/health.json
           homepage=$(curl -sf -o /dev/null -w "%{http_code}" "${URL}/" || echo "000")
           echo "Homepage status: ${homepage}"
           test "${homepage}" = "200"
-          # Fail closed when DATABASE_URI is configured but health is not 200.
-          if gcloud secrets versions access latest --secret=konative-DATABASE_URI --project="${{ env.GCP_PROJECT }}" >/dev/null 2>&1; then
-            test "${code}" = "200"
-          else
-            echo "DATABASE_URI secret not set — health 503 acceptable until Supabase DATABASE_URI is configured"
-          fi
 
   pmtiles-post-deploy:
     runs-on: ubuntu-latest

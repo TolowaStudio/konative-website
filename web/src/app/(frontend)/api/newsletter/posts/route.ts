@@ -32,7 +32,7 @@ interface GhostContentPost {
 }
 
 // Source-of-truth pivot 2026-05-23: Beehiiv → shared Tolowa Studio Ghost.
-// Posts belonging to Konative Dispatch are identified by primary_tag
+// Dispatch archive posts are identified by primary_tag
 // (more reliable than newsletter.slug — see web/src/lib/ghost.ts notes).
 
 export async function GET() {

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { createClient } from "@supabase/supabase-js";
 import {
   JsonLd,
   breadcrumbSchema,
   SITE_URL,
 } from "@/components/seo/JsonLd";
-import { queryTbcpAwardsList, readWithSupabaseFallback } from "@/lib/db";
+import { queryTbcpAwardsList } from "@/lib/db";
+import { parseAwardAmountUsd } from "@/lib/data/tbcpAwardAmount";
 import { formatAsOfLabel } from "@/lib/publicContentFreshness";
 
 import AwardsClient from "./AwardsClient";
@@ -89,34 +89,8 @@ function parseRawProperties(
 
 async function getAwards() {
   type Mapped = ReturnType<typeof mapRow>;
-  return readWithSupabaseFallback<Mapped[]>(
-    "tribal/awards",
-    async () => {
-      const d1Rows = await queryTbcpAwardsList(500);
-      return d1Rows ? d1Rows.map(mapRow) : null;
-    },
-    async () => {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey =
-        process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!supabaseUrl || !supabaseKey) return [];
-
-      const supabase = createClient(supabaseUrl, supabaseKey);
-      const { data, error } = await supabase
-        .from("tbcp_awards")
-        .select(
-          "id,slug,grantee_name,award_amount_usd,nofo_round,project_type,lat,lng,raw_properties",
-        )
-        .order("award_amount_usd", { ascending: false })
-        .limit(500);
-      if (error) {
-        console.error("[tribal/awards] Supabase error:", error.message);
-        return [];
-      }
-      return (data ?? []).map(mapRow);
-    },
-  );
+  const d1Rows = await queryTbcpAwardsList(500);
+  return (d1Rows ?? []).map(mapRow) as Mapped[];
 }
 
 function mapRow(row: {
@@ -134,7 +108,10 @@ function mapRow(row: {
     id: row.id,
     slug: row.slug,
     grantee_name: row.grantee_name,
-    award_amount_usd: row.award_amount_usd,
+    award_amount_usd:
+      row.award_amount_usd == null
+        ? null
+        : parseAwardAmountUsd(row.award_amount_usd),
     nofo_round: row.nofo_round,
     project_type: row.project_type ?? null,
     lat: row.lat,

@@ -1,6 +1,6 @@
 /**
  * Canadian Availability Score™ (CAS) — pure scoring engine
- * No Supabase deps. All lookups use static/hardcoded tables or bounding box approximations.
+ * No database deps. All lookups use static/hardcoded tables or bounding box approximations.
  */
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ export function scoreWildfire(
   nearbyFireCount?: number
 ): CASDimension {
   const MAX = 15
-  // If we have a computed fire count from Supabase/API, use that
+  // If we have a computed fire count from the database/API, use that
   if (typeof nearbyFireCount === 'number') {
     let score: number
     let detail: string
@@ -214,7 +214,7 @@ export function scoreLabor(lat: number, lng: number): CASDimension {
 }
 
 // ── Power proximity (queue density proxy) ─────────────────────────────────────
-// Scored by caller using Supabase data. This is the static fallback + pure scoring fn.
+// Scored by caller using database data. This is the static fallback + pure scoring fn.
 
 export function scorePower(nearestQueueKm: number | null, queueCountWithin25Km: number): CASDimension {
   const MAX = 25
@@ -302,12 +302,12 @@ export function computeGrade(score: number): CASGrade {
   return 'D'
 }
 
-// ── Main assembly (for API routes that have already fetched Supabase data) ────
+// ── Main assembly (for API routes that have already fetched database data) ────
 
 export interface CASInputs {
   lat: number
   lng: number
-  // From Supabase queue RPC
+  // From the interconnection queue query
   totalMwWithin50Km: number
   queueProjectCount: number
   nearestQueueKm: number | null

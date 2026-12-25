@@ -2,6 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  formatUsdCompact,
+  parseAwardAmountUsd,
+  sumAwardAmountsUsd,
+} from "@/lib/data/tbcpAwardAmount";
 
 const RED = "#C8001F";
 const STEEL = "#374151";
@@ -27,9 +32,10 @@ interface AwardsClientProps {
 }
 
 function fmt(n: number | null) {
-  if (!n) return "—";
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  return `$${Math.round(n).toLocaleString()}`;
+  const value = parseAwardAmountUsd(n);
+  if (!value) return "—";
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  return `$${Math.round(value).toLocaleString()}`;
 }
 
 const PROJECT_TYPE_LABELS: Record<string, string> = {
@@ -67,9 +73,11 @@ export default function AwardsClient({ awards: initialAwards, asOfLabel }: Award
     return list;
   }, [awards, search, filterNofo, filterType, sortBy]);
 
+  const totalFundedAll = useMemo(() => sumAwardAmountsUsd(awards), [awards]);
+
   const totalFunded = useMemo(
-    () => filtered.reduce((s, a) => s + (a.award_amount_usd ?? 0), 0),
-    [filtered]
+    () => sumAwardAmountsUsd(filtered),
+    [filtered],
   );
 
   return (
@@ -96,9 +104,15 @@ export default function AwardsClient({ awards: initialAwards, asOfLabel }: Award
           <div style={{ display: "flex", gap: 48, flexWrap: "wrap" }}>
             {[
               { label: "Total Awards", value: awards.length.toString() },
-              { label: "Total Funded", value: `$${(awards.reduce((s, a) => s + (a.award_amount_usd ?? 0), 0) / 1e9).toFixed(2)}B` },
+              {
+                label: "Total Funded",
+                value: formatUsdCompact(totalFundedAll),
+              },
               { label: "Filtered", value: filtered.length.toString() },
-              { label: "Filtered Total", value: fmt(totalFunded) },
+              {
+                label: "Filtered Total",
+                value: formatUsdCompact(totalFunded),
+              },
             ].map((s) => (
               <div key={s.label}>
                 <div style={{ fontFamily: MONO, fontWeight: 600, fontSize: 28, color: RED, lineHeight: 1 }}>{s.value}</div>

@@ -45,6 +45,13 @@ jobs:
         run: |
           node --test scripts/test-gokonative-email-auth-check.mjs
           node --test scripts/test-gokonative-ses-sending-config.mjs
+
+      - name: KON-56 Twenty to Listmonk segment loader
+        run: |
           node --test scripts/test-listmonk-segment-sync.mjs
           node --test scripts/test-konative-tribal-broadband-segment-loader.mjs
+          node --test scripts/test-konative-warm-path-inventory.mjs
           python3 -m unittest scripts/test_konative_campaign_check.py
+
+      - name: KON-10 n8n intake workflow contract
+        run: node --test scripts/test-konative-intake-workflow-contract.mjs

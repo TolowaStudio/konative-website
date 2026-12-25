@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
-import { fetchGovernorDeskStats } from "@/lib/governorDeskStats";
+import { fetchGovernorDeskStats, isGovernorsDeskPublicReady } from "@/lib/governorDeskStats";
 
 import GovernorMapClient from "./GovernorMapClient";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Market Signals — Stalled Data Center Projects & Tribal Brief | Konative",
@@ -11,7 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default async function GovernorsPage() {
-  const stats = await fetchGovernorDeskStats().catch(() => null);
+  const stats = await fetchGovernorDeskStats().catch((err) => {
+    console.error("[governors] fetchGovernorDeskStats failed:", err);
+    return null;
+  });
+  const deskReady = isGovernorsDeskPublicReady(stats);
 
   return (
     <main className="signals-page">
@@ -31,18 +37,23 @@ export default async function GovernorsPage() {
           ) : null}
         </div>
         <div className="signals-stat-grid" aria-label="Current signal layers">
-          {stats && !stats.hideStalledStat ? (
+          {stats ? (
             <span>
               <strong>{stats.stalledCount}</strong> stalled project records
+              {stats.hideStalledStat && stats.asOfLabel ? (
+                <span style={{ display: "block", fontSize: 11, fontWeight: 400, opacity: 0.7 }}>
+                  {stats.asOfLabel}
+                </span>
+              ) : null}
             </span>
           ) : (
             <span>
-              <strong>—</strong> stalled project records (snapshot refreshing)
+              <strong>—</strong> stalled project records
             </span>
           )}
-          {stats ? (
+          {deskReady && stats ? (
             <span>
-              <strong>{stats.governorFocusCount || "—"}</strong> governor focus states
+              <strong>{stats.governorFocusCount}</strong> governor focus states
             </span>
           ) : (
             <span>

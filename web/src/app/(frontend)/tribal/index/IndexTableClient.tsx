@@ -2,6 +2,11 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import {
+  formatUsdCompact,
+  parseAwardAmountUsd,
+  sumAwardAmountsUsd,
+} from "@/lib/data/tbcpAwardAmount";
 
 const RED = "#C8001F";
 const STEEL = "#374151";
@@ -15,9 +20,10 @@ const PROJECT_TYPE_LABELS: Record<string, string> = {
 };
 
 function fmt(n: number | null) {
-  if (!n) return "—";
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  return `$${Math.round(n).toLocaleString()}`;
+  const value = parseAwardAmountUsd(n);
+  if (!value) return "—";
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  return `$${Math.round(value).toLocaleString()}`;
 }
 
 export interface AwardRow {
@@ -65,13 +71,15 @@ export default function IndexTableClient({ awards }: Props) {
       );
     else
       list = [...list].sort(
-        (a, b) => (b.award_amount_usd ?? 0) - (a.award_amount_usd ?? 0)
+        (a, b) =>
+          parseAwardAmountUsd(b.award_amount_usd) -
+          parseAwardAmountUsd(a.award_amount_usd)
       );
     return list;
   }, [awards, search, filterNofo, filterType, sortBy]);
 
   const totalFunded = useMemo(
-    () => filtered.reduce((s, a) => s + (a.award_amount_usd ?? 0), 0),
+    () => sumAwardAmountsUsd(filtered),
     [filtered]
   );
 
@@ -92,10 +100,7 @@ export default function IndexTableClient({ awards }: Props) {
           { label: "Showing", value: filtered.length.toString() },
           {
             label: "Filtered Total",
-            value:
-              totalFunded >= 1e9
-                ? `$${(totalFunded / 1e9).toFixed(2)}B`
-                : fmt(totalFunded),
+            value: formatUsdCompact(totalFunded),
           },
         ].map((s) => (
           <div key={s.label}>

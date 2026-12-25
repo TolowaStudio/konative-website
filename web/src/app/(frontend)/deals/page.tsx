@@ -15,7 +15,7 @@ interface Deal {
 }
 
 
-// API response shape from /api/v1/deals (Supabase rows)
+// API response shape from /api/v1/deals (investment_deals rows)
 interface ApiDeal {
   id: string
   entity_name: string | null

@@ -350,7 +350,7 @@ export default function ScopeBuilder() {
             <Link href="/call" style={primaryLinkStyle}>
               Book review call
             </Link>
-            <Link href="/tribal/grants" style={outlineLinkStyle}>
+            <Link href="/tribal/funding-navigator" style={outlineLinkStyle}>
               Back to funding guide
             </Link>
           </div>
