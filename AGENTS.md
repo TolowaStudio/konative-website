@@ -1,7 +1,7 @@
 # konative-website Agent Protocol
 
-Site rules are in `web/AGENTS.md`; stack, lanes and gates are in `CLAUDE.md`. Recall `/projects/konative` in Stash when
-earlier decisions matter to the task.
+Site rules are in `web/AGENTS.md`; stack, lanes and gates are in `CLAUDE.md`. Before substantive work, recall
+`/projects/konative` in Stash; recall `/tools` before stack, auth, credential, MCP, CLI or architecture advice.
 
 ## Repo
 
