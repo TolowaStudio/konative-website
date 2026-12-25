@@ -32,7 +32,6 @@ export const RUNTIME_SECRETS = [
   "BREVO_FROM",
   "BREVO_TO",
   "DATABASE_URI",
-  "SUPABASE_SERVICE_ROLE_KEY",
   // Optional: absent until the operator adds them. /api/cal/webhook stays fail-closed (503) without the
   // webhook secret; the admin lock is simply off without the access token.
   "ADMIN_ACCESS_TOKEN",

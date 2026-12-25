@@ -48,7 +48,9 @@ export function isSchemaMismatchError(error: unknown): boolean {
 
 /**
  * Inspect the live Postgres columns (and their lowercase data types) for a
- * table or view. Returns an empty map if the relation does not exist.
+ * table or view, in the schemas an unqualified name resolves to (search_path), so a
+ * same-named relation elsewhere cannot contribute columns. Returns an empty map if
+ * the relation does not exist.
  */
 export async function readRelationColumns(
   db: IntelDatabase,
@@ -59,7 +61,7 @@ export async function readRelationColumns(
       `SELECT column_name, data_type
        FROM information_schema.columns
        WHERE table_name = ?
-         AND table_schema NOT IN ('pg_catalog', 'information_schema')`,
+         AND table_schema = ANY (current_schemas(false))`,
     )
     .bind(relationName)
     .all<{ column_name: string; data_type?: string | null }>();

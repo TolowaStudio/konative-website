@@ -1,12 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjYndvcnhtbG14b3l6Y3ZkamhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyODczMTksImV4cCI6MjA5MTg2MzMxOX0.bAU-JCOSEH5RuJZcpDR5WTSU7zTjOEQ4sn6kaY8UIYg'
-
-const supabase = createClient(supabaseUrl, supabaseKey)
+import { insertRows, requireDatabase, runScript } from './lib/intel-db'
 
 const deals = [
   {
@@ -62,13 +54,10 @@ const deals = [
 ]
 
 async function main() {
+  requireDatabase()
   console.log('Seeding investment deals...')
-  const { error } = await supabase.from('investment_deals').insert(deals)
-  if (error) {
-    console.error('Error seeding deals:', error)
-    process.exit(1)
-  }
+  await insertRows('investment_deals', deals)
   console.log('Seeded', deals.length, 'investment deals')
 }
 
-main()
+runScript(main)

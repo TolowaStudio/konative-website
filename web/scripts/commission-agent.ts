@@ -4,11 +4,11 @@
  * Konative Commission Intelligence Engine
  *
  * Scrapes Pathfinder (login.gopathfinder.net) commission statements,
- * compares to expected rate tables, detects variances, saves to Supabase,
+ * compares to expected rate tables, detects variances, saves to the intel database,
  * and sends Resend alerts for under-payment or contract expiry.
  *
  * Run: npx tsx scripts/commission-agent.ts
- * Dependencies: playwright, @supabase/supabase-js, resend
+ * Dependencies: playwright, resend
  * Install playwright: cd web && npx playwright install chromium
  */
 
@@ -17,17 +17,15 @@ import { config } from 'dotenv'
 import path from 'path'
 
 config({ path: path.join(__dirname, '../.env.local') })
-import { createClient } from '@supabase/supabase-js'
+import { requireDatabase, runScript, upsertRows } from './lib/intel-db'
 import { Resend } from 'resend'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+requireDatabase()
+
 const RESEND_KEY = process.env.RESEND_API_KEY || ''
 const PATHFINDER_USER = process.env.PATHFINDER_USER || ''
 const PATHFINDER_PASS = process.env.PATHFINDER_PASS || ''
 const ALERT_EMAIL = 'jjames@tolowa.net'
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 // Known expected commission rates by provider (decimal)
 // Update these as you negotiate new rate agreements
@@ -282,18 +280,16 @@ async function main() {
     }
   })
 
-  // Upsert to Supabase (dedup by month+provider+customer+service)
-  const { error } = await supabase
-    .from('commission_statements')
-    .upsert(records, {
-      onConflict: 'statement_month,provider,customer_name,service_description',
-      ignoreDuplicates: false,
+  // Dedup by month+provider+customer+service; the target matches comm_statements_dedup_idx.
+  // A failed save must not suppress the alerts below, so it is reported and fails the run at the end.
+  try {
+    await upsertRows('commission_statements', records, {
+      onConflict: "statement_month, provider, coalesce(customer_name, ''), coalesce(service_description, '')",
     })
-
-  if (error) {
-    console.error('Supabase upsert error:', error)
-  } else {
-    console.log(`✓ Saved ${records.length} commission records to Supabase`)
+    console.log(`✓ Saved ${records.length} commission records`)
+  } catch (error) {
+    console.error('Saving commission records failed:', error)
+    process.exitCode = 1
   }
 
   console.log(`\n⚠️  Alerts detected: ${alerts.length}`)
@@ -312,7 +308,4 @@ async function main() {
   console.log(`  Combined:         $${(totalCommission + totalSpiff).toFixed(2)}`)
 }
 
-main().catch(err => {
-  console.error('Fatal:', err)
-  process.exit(1)
-})
+runScript(main)

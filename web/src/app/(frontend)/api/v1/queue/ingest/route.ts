@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getQueueAdminClient, ingestAllAuthorities } from "../../../../../../../scripts/queue/ingest";
+import { ingestAllAuthorities } from "../../../../../../../scripts/queue/ingest";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const summary = await ingestAllAuthorities(getQueueAdminClient());
+    const summary = await ingestAllAuthorities();
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {
     return NextResponse.json({ ok: false, error: String(error) }, { status: 500 });
