@@ -8,7 +8,7 @@
  * updates the tbcp_awards table used by the Tribal Connectivity Index.
  *
  * Run: npx tsx scripts/signal-agent-ntia.ts
- * Schedule: daily via GitHub Actions (see .github/workflows/signal-agent.yml)
+ * Schedule: none. Disabled 2026-12-28 (KON-6); see .github/workflows/signal-agent.yml
  */
 
 import { requireDatabase, runScript, selectRows, upsertRows } from './lib/intel-db'
