@@ -68,7 +68,7 @@ Confirmed genuinely absent — no row in the Notion AI Router's Canonical Tool S
 no Railway/Cloudflare variable anywhere. Only ever provisioned ad-hoc for SpokaneWire, never a
 tracked org-wide tool. `web/scripts/ntia-outreach-send.ts` (dry-run by default) is built and
 unit-tested but has two real blockers regardless of the API key: no Konative Mailgun domain exists,
-and `tbcp_awards` (Supabase) has no `email` column — the script detects this and refuses to run
+and `tbcp_awards` has no `email` column — the script detects this and refuses to run
 rather than silently sending to nobody.
 
 **Next step (needs you):** provision a Konative Mailgun sending domain + DKIM/SPF, set

@@ -9,6 +9,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid variant" }, { status: 400 });
   }
 
-  const d1Row = await queryActiveSponsorshipPlacement(variant);
-  return NextResponse.json({ placement: d1Row ?? null });
+  try {
+    const d1Row = await queryActiveSponsorshipPlacement(variant);
+    return NextResponse.json({ placement: d1Row ?? null });
+  } catch (error) {
+    console.error("Sponsor placement error:", error);
+    return NextResponse.json(
+      { placement: null, error: "Sponsorship data unavailable" },
+      { status: 503 },
+    );
+  }
 }

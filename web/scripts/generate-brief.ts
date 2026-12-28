@@ -3,9 +3,9 @@
  *
  * Konative Weekly Connectivity Demand Brief — AI generation + distribution pipeline
  *
- * 1. Pulls new connectivity signals from Supabase (since last brief)
+ * 1. Pulls new connectivity signals from the intel database (since last brief)
  * 2. Calls Claude to write the brief content
- * 3. Saves to Supabase connectivity_briefs table
+ * 3. Saves to the connectivity_briefs table
  * 4. Sends email via Resend
  * 5. Outputs 5 LinkedIn post drafts to stdout
  *
@@ -13,7 +13,7 @@
  * Schedule: weekly via GitHub Actions or manual
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { insertRows, requireDatabase, runScript, selectRows, updateRows } from './lib/intel-db'
 import Anthropic from '@anthropic-ai/sdk'
 import { Resend } from 'resend'
 import { config } from 'dotenv'
@@ -21,14 +21,12 @@ import path from 'path'
 
 config({ path: path.join(__dirname, '../.env.local') })
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+requireDatabase()
+
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || ''
 const RESEND_KEY = process.env.RESEND_API_KEY || ''
 const RESEND_FROM = 'Konative Intelligence <intel@konative.com>'
 const RESEND_AUDIENCE_ID = process.env.RESEND_AUDIENCE_ID || ''
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 interface Signal {
   id: string
@@ -43,24 +41,17 @@ interface Signal {
 }
 
 async function getRecentSignals(limit = 20): Promise<Signal[]> {
-  const { data } = await supabase
-    .from('connectivity_signals')
-    .select('*')
-    .eq('status', 'new')
-    .order('discovered_at', { ascending: false })
-    .limit(limit)
-
-  return (data || []) as Signal[]
+  return selectRows<Signal>(
+    `SELECT * FROM connectivity_signals WHERE status = 'new' ORDER BY discovered_at DESC LIMIT $1`,
+    [limit],
+  )
 }
 
 async function getNextIssueNumber(): Promise<number> {
-  const { data } = await supabase
-    .from('connectivity_briefs')
-    .select('issue_number')
-    .order('issue_number', { ascending: false })
-    .limit(1)
-
-  return ((data?.[0]?.issue_number as number) || 0) + 1
+  const [row] = await selectRows<{ next: number }>(
+    'SELECT COALESCE(MAX(issue_number), 0) + 1 AS next FROM connectivity_briefs',
+  )
+  return row.next
 }
 
 async function generateBriefContent(signals: Signal[], issueNumber: number) {
@@ -247,10 +238,8 @@ async function main() {
   // Generate slug
   const slug = `issue-${String(issueNumber).padStart(3, '0')}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50)}`
 
-  // Save to Supabase
-  const { data: brief, error } = await supabase
-    .from('connectivity_briefs')
-    .insert({
+  const [brief] = await insertRows('connectivity_briefs', [
+    {
       issue_number: issueNumber,
       slug,
       title,
@@ -259,21 +248,15 @@ async function main() {
       funding_alert: fundingAlert,
       provider_insight: providerInsight,
       signals: signals.map(s => s.id),
-    })
-    .select()
-    .single()
-
-  if (error) {
-    console.error('Supabase insert error:', error)
-    return
-  }
-  console.log(`✓ Saved brief to Supabase: ${brief.id}`)
+    },
+  ])
+  console.log(`✓ Saved brief: ${brief.id}`)
 
   // Send email newsletter
   console.log('⏳ Sending newsletter via Resend...')
   const broadcastId = await sendResendNewsletter(title, introText, fundingAlert, providerInsight, issueNumber, signals)
   if (broadcastId) {
-    await supabase.from('connectivity_briefs').update({ resend_broadcast_id: broadcastId }).eq('id', brief.id)
+    await updateRows('connectivity_briefs', { resend_broadcast_id: broadcastId }, { column: 'id', matches: [brief.id] })
     console.log(`✓ Resend broadcast created: ${broadcastId}`)
   }
 
@@ -288,14 +271,8 @@ async function main() {
   })
 
   // Mark signals as reviewed
-  await supabase
-    .from('connectivity_signals')
-    .update({ status: 'reviewed' })
-    .in('id', signals.map(s => s.id))
+  await updateRows('connectivity_signals', { status: 'reviewed' }, { column: 'id', matches: signals.map(s => s.id) })
   console.log(`\n✓ Marked ${signals.length} signals as reviewed`)
 }
 
-main().catch(err => {
-  console.error('Fatal:', err)
-  process.exit(1)
-})
+runScript(main)

@@ -79,7 +79,6 @@ gcloud projects add-iam-policy-binding "${GCP_PROJECT}" \
 echo "== Secret Manager placeholders (create if missing; add values separately) =="
 SECRETS=(
   SANITY_API_TOKEN
-  SUPABASE_SERVICE_ROLE_KEY
   ANTHROPIC_API_KEY
   CRON_SECRET
   NEWS_INGEST_TOKEN
@@ -131,8 +130,6 @@ Repository secrets (already used by Cloudflare deploy; reuse for Cloud Run build
   NEXT_PUBLIC_SITE_URL
   NEXT_PUBLIC_SANITY_PROJECT_ID
   NEXT_PUBLIC_SANITY_DATASET
-  NEXT_PUBLIC_SUPABASE_URL
-  NEXT_PUBLIC_SUPABASE_ANON_KEY
   NEXT_PUBLIC_GHOST_URL
   NEXT_PUBLIC_GHOST_CONTENT_API_KEY
   NEXT_PUBLIC_GTM_ID

@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # Both scripts write to the site's own Postgres and exit 1 without the DATABASE_URI repository secret (KON-6).
+    # They already treat an unreachable FERC / MISO / NTIA source as "nothing new", so a red step means a database problem.
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -31,13 +33,10 @@ jobs:
         run: npx tsx scripts/signal-agent-ferc.ts
         working-directory: web
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          DATABASE_URI: ${{ secrets.DATABASE_URI }}
 
       - name: Run NTIA TBCP award monitor
         run: npx tsx scripts/signal-agent-ntia.ts
         working-directory: web
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        continue-on-error: true  # don't fail the job if NTIA is temporarily down
+          DATABASE_URI: ${{ secrets.DATABASE_URI }}

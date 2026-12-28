@@ -1,7 +1,7 @@
 /**
  * seed-tbcp-awards.ts
  *
- * Seeds the tbcp_awards table in Supabase from the NTIA National Broadband
+ * Seeds the tbcp_awards table (DATABASE_URI) from the NTIA National Broadband
  * Availability Map (NBAM) ArcGIS Feature Service — no auth required.
  *
  * NTIA TBCP dataset: af49f79f0f4b4d73b4e0de81aa5534eb
@@ -11,23 +11,14 @@
  * Or:  npx tsx scripts/seed-tbcp-awards.ts
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { requireDatabase, runScript, upsertRows } from './lib/intel-db'
 import { config } from 'dotenv'
 import path from 'path'
 
 // Load .env.local so the script works without manual env var export
 config({ path: path.join(__dirname, '../.env.local') })
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-// Prefer service role key (bypasses RLS) for seeding; fall back to anon
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-if (!SUPABASE_KEY) {
-  throw new Error('Set SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local')
-}
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+requireDatabase()
 
 // NTIA TBCP dataset via ArcGIS Hub GeoJSON export
 // Item ID: af49f79f0f4b4d73b4e0de81aa5534eb
@@ -107,49 +98,10 @@ function normalizeFeature(feature: GeoJSONFeature): TBCPAward {
   }
 }
 
-async function ensureTable() {
-  // Create table if it doesn't exist via the Supabase REST API
-  // Note: Supabase anon key can't run DDL — table must be created in Supabase dashboard
-  // This script will fail gracefully if the table doesn't exist yet
-  console.log('📋 Checking tbcp_awards table...')
-  const { error } = await supabase.from('tbcp_awards').select('count').limit(1)
-  if (error?.code === '42P01') {
-    console.error('⚠️  Table tbcp_awards does not exist. Create it in Supabase dashboard:')
-    console.error(`
-    create table tbcp_awards (
-      id uuid primary key default gen_random_uuid(),
-      ntia_award_id text,
-      grantee_name text not null,
-      tribe_name text,
-      state text,
-      award_amount_usd numeric,
-      award_date text,
-      nofo_round text,
-      project_type text,
-      project_description text,
-      lat numeric,
-      lng numeric,
-      households_served integer,
-      slug text unique not null,
-      raw_properties jsonb,
-      created_at timestamptz default now(),
-      updated_at timestamptz default now()
-    );
-    create index tbcp_awards_state_idx on tbcp_awards(state);
-    create index tbcp_awards_slug_idx on tbcp_awards(slug);
-    `)
-    process.exit(1)
-  }
-  console.log('✓ Table exists')
-}
-
 async function main() {
   console.log('🏛️  Konative — NTIA TBCP Award Seed Script')
   console.log('============================================')
-  console.log(`Target: Supabase ${SUPABASE_URL}`)
   console.log('')
-
-  await ensureTable()
 
   console.log(`🔍 Fetching from ArcGIS Hub: ${ARCGIS_HUB_GEOJSON_URL}`)
   const features = await fetchWithRedirects(ARCGIS_HUB_GEOJSON_URL)
@@ -179,31 +131,10 @@ async function main() {
     console.log(`  - ${a.grantee_name} | ${a.state} | $${(a.award_amount_usd ?? 0).toLocaleString()} | lat:${a.lat?.toFixed(2)}, lng:${a.lng?.toFixed(2)}`)
   })
 
-  // Upsert in batches
-  const BATCH_SIZE = 50
-  let inserted = 0
-  let errors = 0
+  const { length: written } = await upsertRows('tbcp_awards', awards, { onConflict: 'slug' })
 
-  for (let i = 0; i < awards.length; i += BATCH_SIZE) {
-    const batch = awards.slice(i, i + BATCH_SIZE)
-    const { error } = await supabase
-      .from('tbcp_awards')
-      .upsert(batch, { onConflict: 'slug' })
-
-    if (error) {
-      console.error(`  ✗ Batch ${i}–${i + BATCH_SIZE} error:`, error.message)
-      errors += batch.length
-    } else {
-      inserted += batch.length
-      process.stdout.write(`\r  ✓ Upserted ${inserted}/${awards.length} records...`)
-    }
-  }
-
-  console.log(`\n\n✅ Done: ${inserted} records upserted, ${errors} errors`)
+  console.log(`\n✅ Done: ${written} records upserted`)
   console.log(`\nNext step: Run \`npx tsx scripts/generate-tbcp-pages.ts\` to build the 275 SEO pages`)
 }
 
-main().catch(err => {
-  console.error('Fatal error:', err)
-  process.exit(1)
-})
+runScript(main)

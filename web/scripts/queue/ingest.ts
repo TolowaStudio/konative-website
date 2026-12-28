@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { upsertRows } from "../lib/intel-db";
 
 type QueueAuthority = "IESO" | "AESO" | "HQ" | "BCH";
 type QueueStudyPhase =
@@ -231,7 +231,7 @@ async function fetchMarketRows(
   return parseFyiProjects(html, authority, sourceUrl);
 }
 
-export async function ingestAllAuthorities(client: SupabaseClient): Promise<QueueIngestSummary> {
+export async function ingestAllAuthorities(): Promise<QueueIngestSummary> {
   const [iesoRows, aesoRows, hqRows, bchRows] = await Promise.all([
     fetchIesoRows(),
     fetchMarketRows("AESO", AESO_LIST_URL),
@@ -246,34 +246,17 @@ export async function ingestAllAuthorities(client: SupabaseClient): Promise<Queu
     seen.add(key);
     return true;
   });
-  const { data, error } = await client
-    .from("interconnection_queue")
-    .upsert(allRows, { onConflict: "authority,source_id" })
-    .select("authority");
-  if (error) {
-    throw new Error(`queue upsert failed: ${error.message}`);
-  }
+  const written = await upsertRows("interconnection_queue", allRows, { onConflict: "authority, source_id" });
 
   const authorities: Partial<Record<QueueAuthority, number>> = {};
-  for (const row of data ?? []) {
+  for (const row of written) {
     const authority = row.authority as QueueAuthority;
     authorities[authority] = (authorities[authority] ?? 0) + 1;
   }
 
   return {
     attempted: allRows.length,
-    insertedOrUpdated: data?.length ?? 0,
+    insertedOrUpdated: written.length,
     authorities,
   };
-}
-
-export function getQueueAdminClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRole) {
-    throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
-  }
-  return createClient(url, serviceRole, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
 }

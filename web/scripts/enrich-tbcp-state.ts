@@ -15,37 +15,29 @@
  * Dry run:  DRY_RUN=1 npx tsx scripts/enrich-tbcp-state.ts
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { requireDatabase, runScript, selectRows, updateRows } from './lib/intel-db'
 import { zip3ToState, latLngToState, nearestState, loadStatePolys } from './lib/derive-state.js'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY
-
-if (!SUPABASE_URL || !SERVICE_KEY) {
-  console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Source web/.env.local first.')
-  process.exit(1)
-}
+requireDatabase()
 
 const DRY_RUN = process.env.DRY_RUN === '1'
-const supabase = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } })
 
+interface AwardRow {
+  id: string
+  grantee_name: string
+  state: string | null
+  lat: number | null
+  lng: number | null
+  raw_properties: Record<string, unknown> | null
+}
 
 async function main() {
   console.log('Konative — tbcp_awards state enrichment (ZIP3 -> USPS state, lat/lng fallback)')
-  console.log(`Target: ${SUPABASE_URL}  |  DRY_RUN=${DRY_RUN}`)
+  console.log(`DRY_RUN=${DRY_RUN}`)
 
-  const { data: rows, error } = await supabase
-    .from('tbcp_awards')
-    .select('id, slug, grantee_name, state, lat, lng, raw_properties')
-
-  if (error) {
-    console.error('Read failed:', error.message)
-    process.exit(1)
-  }
-  if (!rows) {
-    console.error('No rows returned.')
-    process.exit(1)
-  }
+  const rows = await selectRows<AwardRow>(
+    'SELECT id, grantee_name, state, lat, lng, raw_properties FROM tbcp_awards',
+  )
 
   console.log(`Fetched ${rows.length} rows`)
 
@@ -61,7 +53,7 @@ async function main() {
   const failedSamples: string[] = []
 
   for (const row of rows) {
-    const rp = (row.raw_properties || {}) as Record<string, unknown>
+    const rp = row.raw_properties || {}
     // Upstream ArcGIS stores ZIP as a value that can lose its leading zero
     // (e.g. Massachusetts "02649" arrives as "2649"). Zero-pad to 5 digits so
     // Northeast/NJ/PR ZIPs map to the correct state.
@@ -91,16 +83,7 @@ async function main() {
     toUpdate++
     if (DRY_RUN) continue
 
-    const { error: upErr } = await supabase
-      .from('tbcp_awards')
-      .update({ state: derived })
-      .eq('id', row.id)
-
-    if (upErr) {
-      console.error(`  ✗ ${row.grantee_name}: ${upErr.message}`)
-    } else {
-      updated++
-    }
+    updated += await updateRows('tbcp_awards', { state: derived }, { column: 'id', matches: [row.id] })
   }
 
   console.log('')
@@ -113,7 +96,4 @@ async function main() {
   console.log(DRY_RUN ? '\nDRY RUN — no writes performed.' : '\nDone.')
 }
 
-main().catch(err => {
-  console.error('Fatal:', err)
-  process.exit(1)
-})
+runScript(main)

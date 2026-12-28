@@ -4,21 +4,17 @@
  * Konative Signal Machine — NTIA TBCP New Award Monitor
  *
  * Polls the NTIA NBAM ArcGIS Feature Service for new TBCP awards since last run.
- * When new awards appear, creates ConnectivitySignal records in Supabase and
+ * When new awards appear, creates ConnectivitySignal records (DATABASE_URI) and
  * updates the tbcp_awards table used by the Tribal Connectivity Index.
  *
  * Run: npx tsx scripts/signal-agent-ntia.ts
  * Schedule: daily via GitHub Actions (see .github/workflows/signal-agent.yml)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { requireDatabase, runScript, selectRows, upsertRows } from './lib/intel-db'
 import { deriveState } from './lib/derive-state.js'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjYndvcnhtbG14b3l6Y3ZkamhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyODczMTksImV4cCI6MjA5MTg2MzMxOX0.bAU-JCOSEH5RuJZcpDR5WTSU7zTjOEQ4sn6kaY8UIYg'
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+requireDatabase()
 
 // NTIA ArcGIS Feature Service endpoints (try in order)
 const NTIA_ENDPOINTS = [
@@ -31,12 +27,12 @@ const NTIA_ENDPOINTS = [
 const BROADBAND_USA_URL = 'https://broadbandusa.ntia.gov/funding-programs/tribal-broadband-connectivity/award-recipients'
 
 async function getExistingAwardIds(): Promise<Set<string>> {
-  const { data } = await supabase
-    .from('tbcp_awards')
-    .select('ntia_award_id, slug')
+  const rows = await selectRows<{ ntia_award_id: string | null; slug: string | null }>(
+    'SELECT ntia_award_id, slug FROM tbcp_awards',
+  )
 
   const ids = new Set<string>()
-  for (const row of (data || [])) {
+  for (const row of rows) {
     if (row.ntia_award_id) ids.add(row.ntia_award_id)
     if (row.slug) ids.add(row.slug)
   }
@@ -75,7 +71,7 @@ async function fetchCurrentAwards(): Promise<Record<string, unknown>[]> {
 
 function extractSlug(properties: Record<string, unknown>): string {
   const name = (
-    properties['Grantee_Name'] || properties['grantee_name'] ||
+    properties['APPLICANT_NAME'] || properties['Grantee_Name'] || properties['grantee_name'] ||
     properties['Awardee'] || properties['Name'] || 'unknown'
   ) as string
 
@@ -113,8 +109,9 @@ async function main() {
     return
   }
 
-  // Upsert new awards to tbcp_awards
-  const awards = newFeatures.map((f: Record<string, unknown>) => {
+  // Upsert new awards to tbcp_awards. A grantee can appear once per NOFO round with the same slug;
+  // one statement cannot upsert the same slug twice, so keep the larger award (as seed-tbcp-awards does).
+  const candidates = newFeatures.map((f: Record<string, unknown>) => {
     const feature = f as { geometry?: { coordinates?: [number, number] }; properties: Record<string, unknown> }
     const p = feature.properties
     const slug = extractSlug(p)
@@ -140,8 +137,14 @@ async function main() {
       raw_properties: p,
     }
   })
+  const bySlug = new Map<string, (typeof candidates)[number]>()
+  for (const award of candidates) {
+    const kept = bySlug.get(award.slug)
+    if (!kept || (award.award_amount_usd ?? 0) > (kept.award_amount_usd ?? 0)) bySlug.set(award.slug, award)
+  }
+  const awards = [...bySlug.values()]
 
-  await supabase.from('tbcp_awards').upsert(awards, { onConflict: 'slug' })
+  await upsertRows('tbcp_awards', awards, { onConflict: 'slug' })
 
   // Create signal records for new awards
   const signals = awards.map(a => ({
@@ -163,16 +166,13 @@ async function main() {
     status: 'new',
   }))
 
-  await supabase.from('connectivity_signals').upsert(signals, { onConflict: 'signal_id', ignoreDuplicates: true })
+  await upsertRows('connectivity_signals', signals, { onConflict: 'signal_id', ignoreDuplicates: true })
 
-  console.log(`\n✅ Processed ${newFeatures.length} new TBCP awards`)
+  console.log(`\n✅ Processed ${awards.length} new TBCP awards`)
   console.log('\n🆕 New awards:')
   awards.forEach(a => {
     console.log(`  - ${a.grantee_name} | ${a.state} | $${(a.award_amount_usd || 0).toLocaleString()}`)
   })
 }
 
-main().catch(err => {
-  console.error('Fatal:', err)
-  process.exit(1)
-})
+runScript(main)

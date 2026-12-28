@@ -29,8 +29,7 @@ describe("deploy-cloud-run.yml uses Phase, not Secret Manager (KON-58)", () => {
 
   it("strips every runtime secret name from the revision's plain env", () => {
     const removed = removedEnvNames();
-    expect(RUNTIME_SECRETS.length).toBeGreaterThanOrEqual(16);
-    expect(RUNTIME_SECRETS).toContain(SB_KEY);
+    expect(RUNTIME_SECRETS.length).toBeGreaterThanOrEqual(15);
     for (const name of RUNTIME_SECRETS as string[]) {
       expect(removed, `missing ${name} in --remove-env-vars`).toContain(name);
     }
@@ -41,8 +40,9 @@ describe("deploy-cloud-run.yml uses Phase, not Secret Manager (KON-58)", () => {
     expect(WORKFLOW).not.toMatch(/PHASE_SERVICE_TOKEN=/);
   });
 
-  it("removes the plain retired-database service key now that Phase supplies it, but keeps the Phase bootstrap token", () => {
+  it("clears the retired-database service key and never loads it at boot, but keeps the Phase bootstrap token", () => {
     expect(removedEnvNames()).toContain(SB_KEY);
+    expect(RUNTIME_SECRETS).not.toContain(SB_KEY);
     expect(removedEnvNames()).not.toContain("PHASE_SERVICE_TOKEN");
     expect(WORKFLOW).toMatch(/PHASE_SERVICE_TOKEN is the one credential that stays a plain env var/);
   });

@@ -13,19 +13,15 @@
  *   - CAISO: https://www.caiso.com (generator interconnection queue)
  *   - ERCOT: https://mis.ercot.com (GIS queue)
  *
- * Output: writes structured Signal records to Supabase `connectivity_signals` table
+ * Output: writes structured Signal records to the `connectivity_signals` table (DATABASE_URI)
  *
  * Run: npx tsx scripts/signal-agent-ferc.ts
  * Schedule: daily via GitHub Actions cron (see .github/workflows/signal-agent.yml)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { requireDatabase, runScript, selectRows, upsertRows } from './lib/intel-db'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjYndvcnhtbG14b3l6Y3ZkamhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyODczMTksImV4cCI6MjA5MTg2MzMxOX0.bAU-JCOSEH5RuJZcpDR5WTSU7zTjOEQ4sn6kaY8UIYg'
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+requireDatabase()
 
 // Large-load threshold for datacenter/AI compute signal qualification (MW)
 const LARGE_LOAD_MW_THRESHOLD = 50
@@ -258,57 +254,6 @@ async function fetchMISOQueue(): Promise<ConnectivitySignal[]> {
   }
 }
 
-// ── Write signals to Supabase ───────────────────────────────────────────────
-
-async function ensureSignalsTable() {
-  const { error } = await supabase.from('connectivity_signals').select('count').limit(1)
-  if (error?.code === '42P01') {
-    console.error('⚠️  Table connectivity_signals does not exist. Create it in Supabase dashboard:')
-    console.error(`
-    create table connectivity_signals (
-      id uuid primary key default gen_random_uuid(),
-      signal_id text unique not null,
-      source text not null,
-      lane text not null default 'general',
-      entity_name text not null,
-      location_state text,
-      location_lat numeric,
-      location_lng numeric,
-      signal_type text not null,
-      estimated_mrc_band text,
-      capacity_mw numeric,
-      description text,
-      source_url text,
-      raw_data jsonb,
-      discovered_at timestamptz not null default now(),
-      map_permalink text,
-      status text not null default 'new',
-      created_at timestamptz default now(),
-      updated_at timestamptz default now()
-    );
-    create index connectivity_signals_lane_idx on connectivity_signals(lane);
-    create index connectivity_signals_status_idx on connectivity_signals(status);
-    create index connectivity_signals_source_idx on connectivity_signals(source);
-    `)
-    process.exit(1)
-  }
-}
-
-async function writeSignals(signals: ConnectivitySignal[]): Promise<number> {
-  if (signals.length === 0) return 0
-
-  const { data, error } = await supabase
-    .from('connectivity_signals')
-    .upsert(signals, { onConflict: 'signal_id', ignoreDuplicates: true })
-
-  if (error) {
-    console.error('  Upsert error:', error.message)
-    return 0
-  }
-
-  return signals.length
-}
-
 // ── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -317,7 +262,8 @@ async function main() {
   console.log(`Run time: ${new Date().toISOString()}`)
   console.log('')
 
-  await ensureSignalsTable()
+  // Fail before scraping when the table cannot be read, even on a day with nothing to write.
+  await selectRows('SELECT signal_id FROM connectivity_signals LIMIT 1')
 
   const allSignals: ConnectivitySignal[] = []
 
@@ -333,8 +279,11 @@ async function main() {
   console.log(`\n📊 Total new signals collected: ${allSignals.length}`)
 
   if (allSignals.length > 0) {
-    const written = await writeSignals(allSignals)
-    console.log(`✓ Wrote ${written} signals to Supabase`)
+    const { length: written } = await upsertRows('connectivity_signals', allSignals, {
+      onConflict: 'signal_id',
+      ignoreDuplicates: true,
+    })
+    console.log(`✓ Wrote ${written} new signals (${allSignals.length - written} already known)`)
   }
 
   // Summary report
@@ -365,7 +314,4 @@ async function main() {
   console.log('Next: Review new signals at https://konative.com/admin/signals or in TwentyCRM')
 }
 
-main().catch(err => {
-  console.error('Fatal error:', err)
-  process.exit(1)
-})
+runScript(main)

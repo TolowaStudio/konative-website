@@ -9,7 +9,7 @@
 - [ ] Verify `/tribal/index` loads from the target database
 - [ ] Verify `/api/v1/map-data`, `/projects`, sponsors work on D1
 - [ ] Wire Analytics Engine for `/api/v1/analytics/*` (replace `analytics_events` table)
-- [ ] Update ingest scripts to write D1 instead of Supabase
+- [x] Update ingest scripts to write `DATABASE_URI` (KON-6)
 - [ ] D1 backup workflow → R2 (`motion-backups/konative-intel/`)
 
 ## Remove from Cloudflare Worker secrets
@@ -21,7 +21,7 @@
 
 ## Code cleanup (after 1 week stable)
 
-- [ ] Remove `@supabase/supabase-js` from `package.json`
+- [x] Remove `@supabase/supabase-js` from `package.json` (KON-6)
 - [x] Delete `web/src/lib/supabase.ts` (KON-6)
 - [x] Remove Supabase fallbacks from read paths (KON-6)
 - [ ] Archive `web/supabase/` and `web/scripts/migrations/` (Postgres era)
@@ -74,5 +74,6 @@ Still open (operator / human-gated, not done by this change):
 
 - [ ] Table inventory with row counts and `dc_facilities` count + checksum reconciliation across Supabase, D1 and Cloud SQL (needs live credentials).
 - [ ] Load `market_intel_articles` into the target (the table now exists in both schemas, migration `0002`; the dashboard reads it). `water_sites` and `analytics_events` still have no D1/Cloud SQL table: the water health count reads `data_sources`; analytics events go to structured logs (`persistEvent.ts`) until a destination table is chosen.
-- [ ] Retarget `web/scripts/*` seed/ingest scripts (still `@supabase/supabase-js`, devDependency only), then remove the dependency, `web/supabase/`, `d1-migrate.yml` and `d1:migrate-from-supabase`.
-- [ ] Delete `konative-SUPABASE_SERVICE_ROLE_KEY` and the `NEXT_PUBLIC_SUPABASE_*` GitHub secrets; record the Supabase project retirement date here. (`signal-agent.yml` still references Supabase secrets.)
+- [x] Retarget `web/scripts/*` seed/ingest scripts to `DATABASE_URI` (`web/scripts/lib/intel-db.ts`) and remove `@supabase/supabase-js`. `web/supabase/` and `web/scripts/{postgis-migration.sql,migrations/}` stay as the only record of the live table definitions until the data moves to the `web/db/migrations` schema.
+- [ ] Add the GitHub Actions secret `DATABASE_URI`. `signal-agent.yml` needs it and fails until it exists. GitHub runners have no IPv6, so use a connection string with an IPv4 host.
+- [ ] Delete `konative-SUPABASE_SERVICE_ROLE_KEY` and the `NEXT_PUBLIC_SUPABASE_*` GitHub secrets; record the Supabase project retirement date here. Nothing in the repo reads them any more; `SUPABASE_SERVICE_KEY` and the Phase key `SUPABASE_SERVICE_ROLE_KEY` can go too.
