@@ -16,7 +16,7 @@
  * Output: writes structured Signal records to the `connectivity_signals` table (DATABASE_URI)
  *
  * Run: npx tsx scripts/signal-agent-ferc.ts
- * Schedule: daily via GitHub Actions cron (see .github/workflows/signal-agent.yml)
+ * Schedule: none. Disabled 2026-12-28 (KON-6); see .github/workflows/signal-agent.yml
  */
 
 import { requireDatabase, runScript, selectRows, upsertRows } from './lib/intel-db'
