@@ -2,6 +2,7 @@ import { ZodSchema } from "zod";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
 import { getSanityWriteClient } from "@/sanity/writeClient";
 import { scoreInquiry, type TriageResult } from "@/lib/forms/triage";
+import { privateDocumentId } from "@/lib/forms/privateId";
 
 export type SubmitFailureStage = "persist" | "notify" | "crm";
 
@@ -135,8 +136,9 @@ export async function submitForm<T extends Record<string, unknown>>(
   try {
     const client = getSanityWriteClient();
     const doc = await client.create({
-      _type: schemaType,
       ...(parsed.data as Record<string, unknown>),
+      _type: schemaType,
+      _id: privateDocumentId(schemaType),
       submittedAt: new Date().toISOString(),
     });
     docId = doc._id;

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   countNetworkFacilities: vi.fn(),
   countIndexedWaterSites: vi.fn(),
   sanityFetch: vi.fn(),
+  sanityConfig: vi.fn(),
 }))
 
 vi.mock('@/lib/db', async (importOriginal) => {
@@ -20,7 +21,10 @@ vi.mock('@/lib/db', async (importOriginal) => {
 })
 
 vi.mock('@sanity/client', () => ({
-  createClient: () => ({ fetch: mocks.sanityFetch }),
+  createClient: (config: unknown) => {
+    mocks.sanityConfig(config)
+    return { fetch: mocks.sanityFetch }
+  },
 }))
 
 async function loadGet() {
@@ -40,6 +44,18 @@ describe('GET /api/v1/health', () => {
       feedCount: 2,
       dealCount: 1,
     })
+  })
+
+  // landSubmission ids are private, so a tokenless count silently returns 0.
+  it('reads Sanity with the API token', async () => {
+    vi.stubEnv('SANITY_API_TOKEN', 'test-read-token')
+
+    await loadGet()
+
+    expect(mocks.sanityConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ token: 'test-read-token' }),
+    )
+    vi.unstubAllEnvs()
   })
 
   it('returns 503 when intel database counts fail', async () => {

@@ -58,6 +58,24 @@ describe("submitForm", () => {
     );
   });
 
+  it.each(["contactInquiry", "auditInquiry", "landSubmission", "capacityRequest", "investorProfile"])(
+    "creates %s with a dotted id, which the public dataset does not serve anonymously",
+    async (schemaType) => {
+      await submitForm({
+        schemaType,
+        zodSchema: testSchema,
+        payload: { name: "Jane Doe", email: "jane@example.com" },
+        emailSubject: "Test",
+      });
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _type: schemaType,
+          _id: expect.stringMatching(new RegExp(`^private\\.${schemaType}\\.[0-9a-f-]{36}$`)),
+        }),
+      );
+    },
+  );
+
   it("returns ok:false with errors when validation fails", async () => {
     const result = await submitForm({
       schemaType: "contactInquiry",
