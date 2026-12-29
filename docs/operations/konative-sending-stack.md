@@ -43,6 +43,11 @@ SES account suppression list on an hourly timer on contabo-ventures:
 - Unit: `konative-ses-suppression-sync.timer` / `.service` (systemd, hourly,
   `Persistent=true`), running
   `/usr/local/lib/tolowa/konative-ses-suppression-sync.py` as `jerameyjames`.
+  It runs at minute 17 (plus up to 2 minutes of jitter), and a failed Phase read
+  is retried twice.
+- Source: `ops/contabo-ventures/`. Install: copy the `.py` to
+  `/usr/local/lib/tolowa/`, the two units to `/etc/systemd/system/`, then
+  `sudo systemctl daemon-reload && sudo systemctl restart konative-ses-suppression-sync.timer`.
 - Job: `ListSuppressedDestinations` (SES v2, us-east-2); for each suppressed
   address, find the Listmonk subscriber with that email and blocklist it
   (`PUT /api/subscribers/blocklist` against `http://127.0.0.1:9000`).

@@ -46,6 +46,9 @@ jobs:
           node --test scripts/test-gokonative-email-auth-check.mjs
           node --test scripts/test-gokonative-ses-sending-config.mjs
 
+      - name: KON-53 SES suppression sync
+        run: python3 -B scripts/test_konative_ses_suppression_sync.py
+
       - name: KON-64 n8n send cadence and morning pulse
         run: node --test scripts/test-konative-cadence-workflows.mjs
 
