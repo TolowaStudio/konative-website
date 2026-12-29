@@ -22,11 +22,36 @@ export function optOutReason(subscriber, listId) {
 }
 
 /**
- * Index opt-outs by address and by Twenty person, so an opt-out still counts after the
- * person's primary address changes in Twenty.
+ * Every address that belongs to the same Twenty person as this address or person id, so an
+ * opt-out under one of them counts against all of them.
+ *
+ * @typedef {(who: { email: string, personId?: string }) => string[]} AddressesFor
+ * @param {{ personId: string, emails: string[] }[]} people
+ * @returns {AddressesFor}
+ */
+export function createAddressBook(people) {
+  const byEmail = new Map();
+  const byPerson = new Map();
+  const add = (map, key, emails) => map.set(key, new Set([...(map.get(key) ?? []), ...emails]));
+  for (const { personId, emails } of people) {
+    add(byPerson, personId, emails);
+    for (const email of emails) add(byEmail, email, emails);
+  }
+  return ({ email, personId }) => [
+    ...new Set([email, ...(byEmail.get(email) ?? []), ...(byPerson.get(personId) ?? [])]),
+  ];
+}
+
+/** For a caller with no Twenty data: a person is known only by the address in hand. */
+export const onlyThisAddress = ({ email }) => [email];
+
+/**
+ * Index opt-outs by address and by Twenty person. An opt-out under any address in
+ * `addressesFor` counts, and one tagged with the person id still counts after Twenty has
+ * dropped the old address.
  * @returns {(who: { email: string, personId?: string }) => string | null} reason, or null
  */
-export function indexOptOuts(subscribers, listId) {
+export function indexOptOuts(subscribers, listId, addressesFor = onlyThisAddress) {
   const byEmail = new Map();
   const byPerson = new Map();
   for (const s of subscribers) {
@@ -35,5 +60,8 @@ export function indexOptOuts(subscribers, listId) {
     byEmail.set(s.email, reason);
     if (s.attribs?.twenty_person_id) byPerson.set(s.attribs.twenty_person_id, reason);
   }
-  return ({ email, personId }) => byEmail.get(email) ?? byPerson.get(personId) ?? null;
+  return (who) => {
+    const address = addressesFor(who).find((email) => byEmail.has(email));
+    return byEmail.get(address) ?? byPerson.get(who.personId) ?? null;
+  };
 }

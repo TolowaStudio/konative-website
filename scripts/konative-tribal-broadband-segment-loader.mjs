@@ -29,7 +29,8 @@ import {
   validateRow,
 } from './listmonk-segment-sync.mjs';
 import { resolveListmonkEnv } from './listmonk-phase-env.mjs';
-import { fetchSuppression, isSuppressedPerson } from './twenty-suppression.mjs';
+import { addressesOf, fetchSuppression, isSuppressedPerson } from './twenty-suppression.mjs';
+import { createAddressBook } from './konative-opt-out-rule.mjs';
 import { DEFAULT_TWENTY_BASE_URL, resolveTwentyToken } from './twenty-phase-token.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -59,7 +60,7 @@ const PEOPLE_QUERY = `query KonativeTribalBroadbandPeople($after: String) {
         mailable
         doNotContact
         outreachStatus
-        emails { primaryEmail }
+        emails { primaryEmail additionalEmails }
         name { firstName lastName }
         company { id name }
       }
@@ -145,6 +146,7 @@ export function buildExportRows(people, companyIdsWithPeople) {
     if (!companyId || !companyIdsWithPeople.has(companyId)) continue;
     rows.push({
       email,
+      addresses: addressesOf(person.emails),
       name: personDisplayName(person) || email,
       jobTitle: norm(person.jobTitle) || norm(person.position),
       companyId,
@@ -160,7 +162,8 @@ export function filterSuppressedRows(rows, suppression) {
   const rejected = [];
   const kept = [];
   for (const row of rows) {
-    if (suppression.emails.has(row.email) || suppression.personIds.has(row.twentyPersonId)) {
+    const addresses = [row.email, ...(row.addresses ?? [])];
+    if (addresses.some((a) => suppression.emails.has(a)) || suppression.personIds.has(row.twentyPersonId)) {
       rejected.push({ ...row, rejectReason: 'twenty_suppression' });
     } else kept.push(row);
   }
@@ -355,12 +358,13 @@ export async function runExportOrLoad(args, deps = {}) {
   writePrivateJson(outputDir, 'segment-summary.json', summary);
 
   const allRows = buildExportRows(people, companyStats.idsWithPeople);
+  const addressesFor = createAddressBook(people.map((p) => ({ personId: p.id, emails: addressesOf(p.emails) })));
   const readSuppression = async () => {
     const suppression = await fetchSuppression({ baseUrl, token, fetchImpl });
     // The segment rows carry the same fields, so judge them here too: this also covers a
     // status (DNC, BOUNCED) that the Twenty filter cannot name.
     for (const person of people.filter(isSuppressedPerson)) {
-      suppression.emails.add(lower(person.emails?.primaryEmail));
+      for (const email of addressesOf(person.emails)) suppression.emails.add(email);
       suppression.personIds.add(person.id);
     }
     return suppression;
@@ -432,7 +436,7 @@ export async function runExportOrLoad(args, deps = {}) {
     // list. After it, to catch whoever opted out while it ran.
     const removed = [];
     const removeOptOuts = async () => {
-      const found = await unsubscribeOptOuts({ ...connection, listId, suppression, apply: args.apply });
+      const found = await unsubscribeOptOuts({ ...connection, listId, suppression, addressesFor, apply: args.apply });
       removed.push(...found);
       // Kept across runs: Listmonk does not record who was unsubscribed by a load.
       const at = new Date().toISOString();
@@ -448,6 +452,7 @@ export async function runExportOrLoad(args, deps = {}) {
       env: target.env,
       fetchImpl,
       listIds: new Map([[listSlug, listId]]),
+      addressesFor,
     });
     receipt.listmonk = sync;
     receipt.listmonkOptOutsExcluded = optedOut.length;

@@ -394,9 +394,10 @@ const ON_LIST = { [LIST.id]: 'confirmed' };
  * private files. onVerify runs before each NeverBounce answer; pass outputDir to share one
  * folder between runs.
  */
-async function load({ people, listmonk, apply = true, verdicts = null, onVerify = () => {}, outputDir: sharedDir, env: envOver }) {
+async function load({ people, otherPeople = [], listmonk, apply = true, verdicts = null, onVerify = () => {}, outputDir: sharedDir, env: envOver }) {
   const twenty = createFakeTwenty({
     segmentPeople: people,
+    otherPeople,
     companies: people.map((p) => ({ id: p.company.id, people: { edges: [{ node: { id: p.id } }] } })),
   });
   const verified = [];
@@ -650,6 +651,52 @@ test('an opt-out follows the person to a new address', async () => {
   const { receipt, optOuts } = await load({ people: [person], listmonk });
   assert.equal(listmonk.subscribers.has('new@tribe.test'), false);
   assert.deepEqual(optOuts.map((o) => o.email), ['new@tribe.test']);
+  assert.equal(receipt.readBack.ok, true);
+});
+
+/** A person whose primary address is new@ and who still has old@ on their Twenty record. */
+const movedPerson = () =>
+  contact('new@tribe.test', {
+    emails: { primaryEmail: 'new@tribe.test', additionalEmails: ['Old@Tribe.test'] },
+  });
+const OTHER_LIST = { id: 4, name: 'Konative — Newsletter' };
+
+for (const [label, attribs] of [
+  ['with no person id', {}],
+  ['under a deleted (merged) record id', { twenty_person_id: 'merged-away' }],
+]) {
+  test(`an unsubscribe under a second address keeps the person off List 3, ${label}`, async () => {
+    const listmonk = createFakeListmonk({ lists: [LIST, OTHER_LIST] });
+    listmonk.seed('old@tribe.test', { on: { 4: 'unsubscribed' }, attribs });
+    const { receipt, optOuts } = await load({ people: [movedPerson()], listmonk });
+    assert.equal(listmonk.subscribers.has('new@tribe.test'), false);
+    assert.equal(receipt.listmonkOptOutsExcluded, 1);
+    assert.deepEqual(optOuts.map((o) => o.email), ['new@tribe.test']);
+    assert.equal(receipt.readBack.ok, true);
+  });
+}
+
+test('an unsubscribe under a second address takes an already loaded person off List 3', async () => {
+  const listmonk = createFakeListmonk({ lists: [LIST, OTHER_LIST] });
+  const person = movedPerson();
+  listmonk.seed('new@tribe.test', { on: ON_LIST, attribs: { twenty_person_id: person.id } });
+  listmonk.seed('old@tribe.test', { on: { 4: 'unsubscribed' } });
+  const { receipt } = await load({ people: [person], listmonk });
+  assert.equal(listmonk.subscribers.get('new@tribe.test').on[3], 'unsubscribed');
+  assert.equal(receipt.optOutsOnList.total, 1);
+  assert.equal(receipt.readBack.ok, true);
+});
+
+test('a Twenty do-not-contact record sharing a second address keeps the person off List 3', async () => {
+  const listmonk = createFakeListmonk({ lists: [LIST] });
+  const duplicate = contact('old@tribe.test', { doNotContact: true });
+  const { receipt, suppressionRejects } = await load({
+    people: [movedPerson()],
+    otherPeople: [duplicate],
+    listmonk,
+  });
+  assert.equal(listmonk.subscribers.has('new@tribe.test'), false);
+  assert.deepEqual(suppressionRejects.map((r) => r.email), ['new@tribe.test']);
   assert.equal(receipt.readBack.ok, true);
 });
 

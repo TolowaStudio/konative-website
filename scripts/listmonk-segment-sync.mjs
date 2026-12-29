@@ -25,7 +25,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { indexOptOuts, optOutReason } from './konative-opt-out-rule.mjs';
+import { indexOptOuts, optOutReason, onlyThisAddress } from './konative-opt-out-rule.mjs';
 
 const EMAIL_RE = /^[^\s@,;:<>()[\]\\"]+@[^\s@,;:<>()[\]\\"]+\.[^\s@,;:<>()[\]\\"]+$/;
 
@@ -292,17 +292,19 @@ export function resolveConfiguredList(listsPayload, { listId, listName }) {
  * out: in Twenty (`suppression`) or in Listmonk under the opt-out rule. It only ever
  * unsubscribes. With apply false it reports who it would unsubscribe.
  *
- * @param {{ baseUrl: string, authHeader: string, listId: number, suppression: { emails: Set<string>, personIds: Set<string> }, apply: boolean, fetchImpl?: typeof fetch }} opts
+ * @param {{ baseUrl: string, authHeader: string, listId: number, suppression: { emails: Set<string>, personIds: Set<string> }, addressesFor?: import('./konative-opt-out-rule.mjs').AddressesFor, apply: boolean, fetchImpl?: typeof fetch }} opts
  * @returns {Promise<{ email: string, reason: string }[]>}
  */
-export async function unsubscribeOptOuts({ baseUrl, authHeader, listId, suppression, apply, fetchImpl = fetch }) {
+export async function unsubscribeOptOuts({ baseUrl, authHeader, listId, suppression, addressesFor = onlyThisAddress, apply, fetchImpl = fetch }) {
   const subscribers = await fetchSubscribers({ baseUrl, authHeader, fetchImpl });
-  const listmonkOptOut = indexOptOuts(subscribers, listId);
+  const listmonkOptOut = indexOptOuts(subscribers, listId, addressesFor);
   const found = [];
   for (const s of subscribers) {
     if (!isMailableOnList(s, listId)) continue;
     const personId = s.attribs.twenty_person_id;
-    const inTwenty = suppression.emails.has(s.email) || suppression.personIds.has(personId);
+    const inTwenty =
+      suppression.personIds.has(personId) ||
+      addressesFor({ email: s.email, personId }).some((email) => suppression.emails.has(email));
     const reason = inTwenty ? 'twenty_suppression' : listmonkOptOut({ email: s.email, personId });
     if (reason) found.push({ id: s.id, email: s.email, reason });
   }
@@ -475,8 +477,9 @@ export async function importNewSubscribers(opts) {
 }
 
 /**
- * @param {{ manifestPath: string, apply: boolean, batchSize?: number, env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch, listIds?: Map<string, number> }} opts
+ * @param {{ manifestPath: string, apply: boolean, batchSize?: number, env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch, listIds?: Map<string, number>, addressesFor?: import('./konative-opt-out-rule.mjs').AddressesFor }} opts
  *   listIds: list ids the caller has already resolved and checked, by listSlug
+ *   addressesFor: every address of a row's Twenty person (see createAddressBook)
  */
 export async function runSync(opts) {
   const env = opts.env ?? process.env;
@@ -509,7 +512,7 @@ export async function runSync(opts) {
   const optedOut = [];
   const receipts = [];
   for (const { listId, subs } of resolvedLists) {
-    const listmonkOptOut = indexOptOuts(existing, listId);
+    const listmonkOptOut = indexOptOuts(existing, listId, opts.addressesFor);
     const known = [];
     const toImport = [];
     for (const row of subs) {

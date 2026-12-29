@@ -32,7 +32,8 @@ export function isSuppressedPerson(node) {
   return SUPPRESSED_OUTREACH_STATUSES.includes(status);
 }
 
-function addressesOf(emails) {
+/** Primary and additional addresses of a Twenty `emails` field, normalized. */
+export function addressesOf(emails) {
   if (!emails) return [];
   return [emails.primaryEmail, ...(emails.additionalEmails ?? [])]
     .map((v) => (v ? normalizeEmail(v) : ''))
