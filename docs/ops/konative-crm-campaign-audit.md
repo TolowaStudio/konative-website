@@ -24,9 +24,9 @@ Write outputs outside the Git repository. The tool refuses to place private CRM
 artifacts under the repo root.
 
 ```bash
-export TWENTY_API_TOKEN="$(gcloud secrets versions access latest \
-  --secret=motion-twenty-crm-api-token \
-  --project=tolowa-studio)"
+# Prefer motion-secret (Phase / GSM via motion-secret run); do not call gcloud directly.
+export TWENTY_API_TOKEN="$(motion-secret run MOTION-TWENTY-CRM-API-TOKEN TWENTY_API_TOKEN -- \
+  node -e 'process.stdout.write(process.env.TWENTY_API_TOKEN||"")')"
 
 node scripts/konative-crm-campaign-audit.mjs \
   --output-dir /absolute/private/output/path \
