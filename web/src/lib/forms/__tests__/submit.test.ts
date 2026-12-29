@@ -128,6 +128,70 @@ describe("submitForm", () => {
     );
   });
 
+  it("still forwards to the CRM and returns ok:true when Brevo rejects the send", async () => {
+    process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://crm.example.com/webhook";
+    mockFetch
+      .mockResolvedValueOnce({ ok: false, status: 401, text: async () => "Key not found" }) // Brevo
+      .mockResolvedValueOnce({ ok: true, text: async () => "" }); // CRM
+
+    const result = await submitForm({
+      schemaType: "contactInquiry",
+      zodSchema: testSchema,
+      payload: { name: "Jane Doe", email: "jane@example.com" },
+      emailSubject: "Test Contact",
+    });
+
+    expect(result).toEqual({ ok: true, id: "mock-id-123" });
+    expect(mockFetch).toHaveBeenCalledWith("https://crm.example.com/webhook", expect.objectContaining({ method: "POST" }));
+  });
+
+  it.each(["optional", "required"])("returns stage notify when Brevo and the %s CRM webhook both fail", async mode => {
+    if (mode === "required") process.env.CRM_WEBHOOK_REQUIRED = "true";
+    process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://crm.example.com/webhook";
+    mockFetch.mockResolvedValue({ ok: false, status: 500, text: async () => "down" });
+
+    const result = await submitForm({
+      schemaType: "contactInquiry",
+      zodSchema: testSchema,
+      payload: { name: "Jane Doe", email: "jane@example.com" },
+      emailSubject: "Test Contact",
+    });
+
+    expect(result).toMatchObject({ ok: false, stage: "notify", id: "mock-id-123" });
+  });
+
+  it("returns ok:true when the optional CRM request throws after a good email", async () => {
+    process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://crm.example.com/webhook";
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // Brevo
+      .mockRejectedValueOnce(new Error("ETIMEDOUT")); // CRM
+
+    const result = await submitForm({
+      schemaType: "contactInquiry",
+      zodSchema: testSchema,
+      payload: { name: "Jane Doe", email: "jane@example.com" },
+      emailSubject: "Test Contact",
+    });
+
+    expect(result).toEqual({ ok: true, id: "mock-id-123" });
+  });
+
+  it("returns ok:true when only the visitor's receipt email fails", async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // internal notification
+      .mockResolvedValueOnce({ ok: false, status: 400, text: async () => "bad recipient" }); // receipt
+
+    const result = await submitForm({
+      schemaType: "contactInquiry",
+      zodSchema: testSchema,
+      payload: { name: "Jane Doe", email: "jane@example.com" },
+      emailSubject: "Test Contact",
+      confirmationEmail: { to: "jane@example.com", subject: "Received", html: "<p>Received</p>" },
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
   it("trimmed trailing newline in BREVO_TO does not break send", async () => {
     process.env.BREVO_TO = "owner@example.com\n";
     const result = await submitForm({
