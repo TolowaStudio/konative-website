@@ -26,7 +26,7 @@ const sub = (id, extra = {}) => ({
 const page = (field, nodes, hasNextPage = false) => ({ data: { [field]: { pageInfo: { hasNextPage }, edges: nodes.map((node) => ({ node })) } } });
 const rows = (results) => ({ data: { results, total: results.length } });
 const master = { subject: 'S', body: 'Hi {{ UnsubscribeURL }} East Wenatchee', from_email: 'a@b.test', content_type: 'plain', template_id: 1 };
-const campaign = (id, day, extra = {}) => ({ id, name: `KON-CADENCE T1 ${day} s0`, status: 'finished', sent: 100, to_send: 100, tags: [], lists: [{ id: 9 }], ...extra });
+const campaign = (id, day, extra = {}) => ({ id, name: `KON-CADENCE T1 ${day} s0`, status: 'finished', sent: 100, to_send: 100, tags: [], lists: [{ id: 9 }], started_at: null, ...extra });
 const seeds = ['2027-01-05', '2027-01-06', '2027-01-07'].map((day, i) => campaign(i + 1, day, { name: `KON-CADENCE T1 ${day} s0 SEED`, sent: 4 }));
 
 // Tuesday 2027-01-12, 08:00 Pacific: day 8 of the ramp.
@@ -199,16 +199,34 @@ test('a seed is not mailed again while an earlier seed campaign can still reach 
   assert.deepEqual(run('finished', 2).batchIds, [91, 92]);
 });
 
-test('a listmonk row without the fields a decision rests on stops the send', () => {
-  const broken = {
-    lists: [null, { id: 3 }],
-    subscribers: [null, { id: 1, email: 'a@b.test', status: 'enabled' }, sub(1, { lists: [{ id: 3 }] }), sub(1, { email: null })],
-    campaigns: [null, { id: 1, name: 'x', status: 'finished' }, { id: 1, name: 'x', sent: 1 }, campaign(1, '2027-01-05', { started_at: 'soon' })],
-    bounces: [null, { type: 'hard' }, { type: 'hard', created_at: 'yesterday' }],
+test('a listmonk row missing any field a decision rests on stops the send', () => {
+  const entry = { id: 3, name: LIST3.name, subscription_status: 'confirmed' };
+  const good = {
+    lists: LIST3,
+    subscribers: sub(1),
+    campaigns: campaign(1, '2027-01-05', { started_at: null }),
+    bounces: { type: 'hard', created_at: NOW, campaign: null, email: 'a@b.test' },
   };
-  for (const [key, list] of Object.entries(broken)) {
-    for (const row of list) assert.equal(decideSend(input({ [key]: rows([row]) })).reason, 'source-unreadable', `${key} ${JSON.stringify(row)}`);
+  const without = (row, key) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== key));
+  const unreadable = (key, row) => decideSend(input({ [key]: rows([row]) })).reason === 'source-unreadable';
+  const required = {
+    lists: ['id', 'name'],
+    subscribers: ['id', 'email', 'status', 'lists'],
+    campaigns: ['id', 'name', 'status', 'sent', 'to_send', 'lists', 'started_at'],
+    bounces: ['type', 'created_at', 'campaign', 'email'],
+  };
+  for (const [key, fields] of Object.entries(required)) {
+    assert.equal(unreadable(key, good[key]), false, `${key}: the good row`);
+    assert.ok(unreadable(key, null), `${key}: null row`);
+    for (const field of fields) assert.ok(unreadable(key, without(good[key], field)), `${key} without ${field}`);
   }
+  for (const field of Object.keys(entry)) {
+    assert.ok(unreadable('subscribers', sub(1, { lists: [without(entry, field)] })), `list entry without ${field}`);
+    assert.ok(unreadable('subscribers', sub(1, { lists: [{ ...entry, [field]: null }] })), `list entry with null ${field}`);
+  }
+  assert.ok(unreadable('campaigns', campaign(1, '2027-01-05', { started_at: 'soon' })));
+  assert.ok(unreadable('bounces', { ...good.bounces, created_at: 'yesterday' }));
+  assert.ok(unreadable('bounces', { ...good.bounces, campaign: {} }));
 });
 
 test('guardrail limits, late events, repeats and expiry', () => {
@@ -268,7 +286,7 @@ const pulseInput = () => ({
   now: NOW,
   campaigns: rows([
     campaign(1, '2027-01-12', { sent: 8, started_at: '2027-01-12T10:00:00Z' }),
-    { id: 2, name: 'test', status: 'finished', sent: 1, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' },
+    { id: 2, name: 'test', status: 'finished', sent: 1, to_send: 1, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' },
   ]),
   bounces: rows([]),
   subscribers: rows([sub(1)]),
@@ -287,7 +305,7 @@ test('pulse counts non-test sends, replies and bounces', () => {
   const busy = buildPulse({
     ...pulseInput(), kitConnected: false,
     replyNotes: { data: { notes: { totalCount: 2 } } }, captureNotes: { data: { notes: { totalCount: 5 } } },
-    bounces: rows([{ type: 'hard', created_at: NOW }, { type: 'complaint', created_at: NOW }, { type: 'hard', created_at: '2027-01-01T00:00:00Z' }]),
+    bounces: rows([['hard', NOW], ['complaint', NOW], ['hard', '2027-01-01T00:00:00Z']].map(([type, created_at]) => ({ type, created_at, campaign: null, email: 'a@b.test' }))),
   });
   assert.deepEqual([busy.responded24h, busy.bounced24h, busy.complaints24h, busy.replyCaptureConnected], [2, 1, 1, true]);
 });
@@ -296,7 +314,7 @@ test('the pulse stays quiet on old history and speaks up for recent events', () 
   const old = { ...pulseInput(), kitConnected: false, campaigns: rows(seeds.map((c) => ({ ...c, started_at: `${c.name.slice(-18, -8)}T16:00:00Z` }))) };
   const still = buildPulse(old);
   assert.deepEqual([still.cadenceSentTotal, still.sent24h, still.notify], [12, 0, false]);
-  const complained = buildPulse({ ...old, campaigns: rows([]), bounces: rows([{ type: 'complaint', created_at: NOW }]) });
+  const complained = buildPulse({ ...old, campaigns: rows([]), bounces: rows([{ type: 'complaint', created_at: NOW, campaign: null, email: 'a@b.test' }]) });
   assert.deepEqual([complained.complaints24h, complained.notify], [1, true]);
   // A seed send goes to the TEST list, so it is not in sent24h, but it is still cadence activity.
   const seed = buildPulse({ ...old, campaigns: rows([campaign(1, '2027-01-12', { sent: 4, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' })]) });
@@ -557,6 +575,10 @@ function fakeLive(fault = {}) {
   };
   const fetchImpl = async (url, init = {}) => {
     const method = init.method ?? 'GET';
+    if (url === 'https://api.kit.com/v4/account') {
+      return answer({ account: { primary_email_address: fault.kitAccount ?? 'konative@tolowa.net' } });
+    }
+    if (url === TWENTY && fault.twenty) return answer(fault.twenty);
     if (url.includes('/webhook/')) return webhook(url.split('/webhook/')[1], init);
     if (url === TWENTY) return answer({ data: { notes: { totalCount: 0 } } });
     if (url.startsWith('https://api.kit.com/')) {
@@ -601,6 +623,8 @@ test('verify passes a good build and fails each broken one, cleaning up only its
     { pulse: { sentTotal: 3 } }, { pulse: { sent24h: 1 } }, { pulse: { cadenceSentTotal: 1 } }, { pulse: { bounced24h: 1 } },
     { pulse: { complaints24h: 1 } }, { pulse: { responded24h: null } }, { pulse: { since: '2026-01-01T00:00:00Z' } },
     { pulse: { kitSignups24h: 0 } }, { kit: true, pulse: { kitStatus: 'unreadable: x', kitSignups24h: null } }, { kit: true, pulse: { kitSignups24h: 5 } },
+    { kit: true, kitAccount: 'other@tolowa.net' }, { twenty: { errors: [{ message: 'no' }], data: { notes: { totalCount: 0 } } } },
+    { twenty: { data: {} }, pulse: { responded24h: undefined } },
   ];
   for (const fault of faults) {
     const live = fakeLive(fault);

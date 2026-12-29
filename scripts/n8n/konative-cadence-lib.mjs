@@ -234,11 +234,17 @@ export function selectBatch({ subscribers, sourceListId, suppression, size, tier
 /** The fields each decision rests on. A row without them is a broken read, not an empty value. */
 const READABLE_ROW = {
   lists: (r) => Number.isInteger(r.id) && typeof r.name === 'string',
+  // Batch lists are matched by name, so a nameless entry would hide that someone was already picked.
   subscribers: (r) => Number.isInteger(r.id) && typeof r.email === 'string' && typeof r.status === 'string' &&
-    Array.isArray(r.lists) && r.lists.every((l) => Number.isInteger(l?.id) && typeof l.subscription_status === 'string'),
+    Array.isArray(r.lists) &&
+    r.lists.every((l) => Number.isInteger(l?.id) && typeof l.name === 'string' && typeof l.subscription_status === 'string'),
   campaigns: (r) => Number.isInteger(r.id) && typeof r.name === 'string' && typeof r.status === 'string' &&
-    Number.isInteger(r.sent) && (r.started_at === undefined || r.started_at === null || isDate(r.started_at)),
-  bounces: (r) => typeof r.type === 'string' && isDate(r.created_at),
+    Number.isInteger(r.sent) && Number.isInteger(r.to_send) && Array.isArray(r.lists) &&
+    (r.started_at === null || isDate(r.started_at)),
+  // A bounce need not belong to a campaign, but it must say whose it is or two would count as one.
+  bounces: (r) => typeof r.type === 'string' && isDate(r.created_at) &&
+    (r.campaign === null || Number.isInteger(r.campaign?.id)) &&
+    [r.subscriber_uuid, r.email].some((v) => typeof v === 'string' && v !== ''),
 };
 
 /** Every row of a listmonk collection. A short or unreadable answer throws: a hidden row could hide a breach. */

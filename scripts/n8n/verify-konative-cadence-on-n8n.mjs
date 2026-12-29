@@ -22,7 +22,7 @@ import {
   KIT, LISTMONK, PULSE_NAME, SEND_NAME, TEST_DRAFT_NAME, TWENTY, buildPulseWorkflow, buildSendWorkflow,
 } from './build-konative-cadence-workflows.mjs';
 import { alertTopicFrom, api, listWorkflows } from './deploy-konative-cadence-workflows.mjs';
-import { CAMPAIGN_PREFIX, TEST_LIST_ID } from './konative-cadence-lib.mjs';
+import { CAMPAIGN_PREFIX, KIT_ACCOUNT_EMAIL, TEST_LIST_ID } from './konative-cadence-lib.mjs';
 
 const WEBHOOK_BASE = 'https://n8n.tolowastudio.com/webhook';
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,11 +107,16 @@ export async function verify({ env = process.env, fetchImpl = fetch, sleep = pau
       complaints24h: events.filter((b) => b.type === 'complaint').length,
       responded24h: replies.data?.notes?.totalCount,
     };
+    check(!replies.errors?.length && Number.isInteger(expected.responded24h), 'the direct Twenty read failed');
     if (kitConnected) {
       check(env.KONATIVE_KIT_API_KEY, 'Kit is connected: set KONATIVE_KIT_API_KEY so its count can be compared');
       check(p.kitStatus === 'ok', `the Kit read failed: ${p.kitStatus}`);
+      const kitHeaders = { headers: { 'X-Kit-Api-Key': env.KONATIVE_KIT_API_KEY } };
+      const account = await json(`${KIT}/account`, kitHeaders, 'Kit');
+      check(account.account?.primary_email_address === KIT_ACCOUNT_EMAIL, 'the key given to verify is not for the Konative Kit account');
       const after = new Date(since - 86400000).toISOString().slice(0, 10);
-      const page = await json(`${KIT}/subscribers?status=all&per_page=1000&sort_field=created_at&sort_order=desc&created_after=${after}`, { headers: { 'X-Kit-Api-Key': env.KONATIVE_KIT_API_KEY } }, 'Kit');
+      const page = await json(`${KIT}/subscribers?status=all&per_page=1000&sort_field=created_at&sort_order=desc&created_after=${after}`, kitHeaders, 'Kit');
+      check(Array.isArray(page.subscribers) && page.subscribers.every((s) => !Number.isNaN(Date.parse(s?.created_at))), 'the direct Kit read is unreadable');
       expected.kitSignups24h = page.subscribers.filter((s) => recent(s.created_at)).length;
       check(expected.kitSignups24h < page.subscribers.length || page.pagination?.has_next_page === false, 'Kit has more signups than one page');
     } else {
