@@ -48,3 +48,6 @@ jobs:
 
       - name: KON-10 n8n intake workflow contract
         run: node --test scripts/test-konative-intake-workflow-contract.mjs
+
+      - name: KON-76 PostHog token source (no Secret Manager read)
+        run: node --test scripts/test-konative-posthog-token-source.mjs

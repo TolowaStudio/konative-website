@@ -104,14 +104,8 @@ for NAME in "${SECRETS[@]}"; do
   echo "  - ${SECRET_ID} (add value: printf 'VALUE' | gcloud secrets versions add ${SECRET_ID} --data-file=- --project=${GCP_PROJECT})"
 done
 
-# PostHog konative-web public ingest (build-time NEXT_PUBLIC_*); not the legacy tolowa-web roll-up token.
-BUILD_POSTHOG_SECRET="posthog-konative-web-project-token"
-gcloud secrets describe "${BUILD_POSTHOG_SECRET}" --project="${GCP_PROJECT}" 2>/dev/null \
-  || gcloud secrets create "${BUILD_POSTHOG_SECRET}" \
-    --project="${GCP_PROJECT}" \
-    --replication-policy="automatic" \
-    --labels="app=konative,env=prod,service=analytics"
-echo "  - ${BUILD_POSTHOG_SECRET} (konative-web phc_ ingest; add value after KON-42 — not the legacy tolowa-web roll-up token)"
+# KON-76: the PostHog public ingest token is a GitHub repository variable, not a Secret Manager secret,
+# so this script neither reads nor creates one.
 
 WIF_PROVIDER="projects/${WIF_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${WIF_POOL_ID}/providers/${WIF_PROVIDER_ID}"
 
@@ -122,9 +116,7 @@ cat <<EOF
 Repository variables:
   GCP_WORKLOAD_IDENTITY_PROVIDER=${WIF_PROVIDER}
   GCP_SERVICE_ACCOUNT=${DEPLOYER_SA}
-
-GCP Secret Manager (build-time PostHog ingest — konative-web project, not posthog-public-project-token):
-  posthog-konative-web-project-token
+  NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=<konative-web public phc_ ingest token; empty leaves analytics off>
 
 Repository secrets (already used by Cloudflare deploy; reuse for Cloud Run build args):
   NEXT_PUBLIC_SITE_URL
