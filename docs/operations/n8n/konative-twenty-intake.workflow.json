@@ -2,74 +2,745 @@
   "name": "Konative website intake → Twenty CRM",
   "nodes": [
     {
+      "id": "6439e3d0-2016-40ab-b593-47ff4156700c",
+      "name": "Konative Intake",
+      "webhookId": "konative-intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "konative-intake",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
-      "id": "konative-webhook",
-      "name": "Konative Intake",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [0, 0],
-      "webhookId": "konative-intake"
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "71qSDEarF6gzxKT4",
+          "name": "Konative Intake Webhook Token (GSM KONATIVE_INTAKE_TOKEN)"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const req = $input.first().json;\nconst headers = req.headers || {};\nconst expected = $env.KONATIVE_INTAKE_TOKEN;\nconst supplied = String(headers.authorization || headers.Authorization || '').replace(/^Bearer\\s+/i, '');\nif (!expected || supplied !== expected) throw new Error('Unauthorized Konative intake');\nconst payload = req.body || req;\nif (payload.source !== 'konative.com' || !payload.sanityDocumentId || !payload.schemaType) throw new Error('Invalid intake envelope');\nconst d = payload.data || {};\nconst email = String(d.email || d.workEmail || '').trim().toLowerCase();\nif (!email) throw new Error('Email is required');\nconst fullName = String(d.name || d.fullName || d.contactName || '').trim();\nconst parts = fullName.split(/\\s+/).filter(Boolean);\nconst firstName = String(d.firstName || parts.shift() || 'Website').trim();\nconst lastName = String(d.lastName || parts.join(' ') || 'Inquiry').trim();\nconst organization = String(d.organization || d.company || d.companyName || d.tribe || d.nation || email.split('@')[1] || 'Website inquiry').trim();\nconst requirement = String(d.requirement || d.message || d.projectDescription || d.notes || d.serviceNeeded || '').trim();\nconst audience = String(d.audience || d.lane || d.projectType || '').toLowerCase();\nconst lane = audience.includes('trib') ? 'TRIBAL' : (audience.includes('data') || audience.includes('colo') || audience.includes('datacenter')) ? 'DATACENTER' : 'GENERAL';\nconst attribution = payload.attribution && typeof payload.attribution === 'object' ? payload.attribution : {};\nreturn [{ json: { source: payload.source, schemaType: payload.schemaType, sanityDocumentId: payload.sanityDocumentId, submittedAt: payload.submittedAt || new Date().toISOString(), email, firstName, lastName, organization, phone: String(d.phone || '').trim(), requirement, lane, attribution, raw: d } }];"
-      },
-      "id": "validate-normalize",
+      "id": "770a3848-7a9b-4033-9257-2727b6a7bc39",
       "name": "Validate + Normalize",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0]
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const req = $input.first().json;\nconst payload = req.body || req;\nif (payload.source !== 'konative.com' || !payload.sanityDocumentId || !payload.schemaType) throw new Error('Invalid intake envelope');\nconst d = payload.data || {};\nconst email = String(d.email || d.workEmail || '').trim().toLowerCase();\nif (!email) throw new Error('Email is required');\nconst fullName = String(d.name || d.fullName || d.contactName || '').trim();\nconst parts = fullName.split(/\\s+/).filter(Boolean);\nconst firstName = String(d.firstName || parts.shift() || 'Website').trim();\nconst lastName = String(d.lastName || parts.join(' ') || 'Inquiry').trim();\nconst organization = String(d.organization || d.company || d.companyName || d.tribe || d.nation || email.split('@')[1] || 'Website inquiry').trim();\nconst requirement = String(d.requirement || d.message || d.projectDescription || d.notes || d.serviceNeeded || '').trim();\nconst audience = String(d.audience || d.lane || d.projectType || '').toLowerCase();\nconst lane = audience.includes('trib') ? 'TRIBAL' : audience.includes('gaming') || audience.includes('casino') ? 'GAMING' : audience.includes('data') || audience.includes('colo') ? 'DATA_CENTER' : audience.includes('travel') ? 'TRAVEL' : 'ENTERPRISE';\nconst taskTitle = (payload.schemaType === 'calBooking' ? 'Konative call booked: ' : 'Review Konative inquiry: ') + organization + ' [' + payload.sanityDocumentId + ']';\nreturn [{json:{taskTitle,source:payload.source,schemaType:payload.schemaType,sanityDocumentId:payload.sanityDocumentId,submittedAt:payload.submittedAt || new Date().toISOString(),email,firstName,lastName,organization,phone:String(d.phone || '').trim(),requirement,lane,raw:d}}];"
+      }
     },
     {
+      "id": "fd0ea00a-1bc7-48dd-af8d-2eeb1355d445",
+      "name": "Find Company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
-        "jsCode": "const i = $input.first().json;\nconst api = String($env.TWENTY_API_URL || 'https://api.twenty.com').replace(/\\/$/, '');\nconst token = $env.TWENTY_API_TOKEN || $env.TWENTY_API_KEY;\nif (!token) throw new Error('TWENTY_API_TOKEN is not configured');\nconst stage = i.schemaType === 'calBooking' ? 'MEETING' : 'NEW';\nconst attr = i.attribution && typeof i.attribution === 'object'\n  ? Object.entries(i.attribution).filter(([, v]) => String(v || '').trim()).map(([k, v]) => k + '=' + v).join('; ')\n  : '';\nasync function gql(query, variables = {}) {\n  const res = await fetch(api + '/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ query, variables }) });\n  const body = await res.json();\n  if (!res.ok || body.errors?.length) throw new Error((body.errors || []).map((e) => e.message).join('; ') || 'Twenty HTTP ' + res.status);\n  return body.data;\n}\nlet company = (await gql('query($filter: CompanyFilterInput){companies(filter:$filter,first:1){edges{node{id name}}}}', { filter: { name: { eq: i.organization } } })).companies?.edges?.[0]?.node;\nif (!company) company = (await gql('mutation($input: CompanyCreateInput!){createCompany(data:$input){id name}}', { input: { name: i.organization } })).createCompany;\nlet person = (await gql('query($filter: PersonFilterInput){people(filter:$filter,first:1){edges{node{id name{firstName lastName}}}}}', { filter: { emails: { primaryEmail: { eq: i.email } } } })).people?.edges?.[0]?.node;\nif (!person) person = (await gql('mutation($input: PersonCreateInput!){createPerson(data:$input){id name{firstName lastName}}}', { input: { name: { firstName: i.firstName, lastName: i.lastName }, emails: { primaryEmail: i.email, additionalEmails: [] }, phones: i.phone ? { primaryPhoneNumber: i.phone, primaryPhoneCallingCode: '', primaryPhoneCountryCode: 'US', additionalPhones: [] } : undefined, companyId: company.id } })).createPerson;\nconst oppName = i.organization + ' — ' + i.schemaType + ' — ' + i.sanityDocumentId;\nlet opportunity = (await gql('query($filter: OpportunityFilterInput){opportunities(filter:$filter,first:1){edges{node{id name stage}}}}', { filter: { name: { eq: oppName } } })).opportunities?.edges?.[0]?.node;\nif (!opportunity) {\n  const detail = ['Sanity: ' + i.sanityDocumentId, 'Submitted: ' + i.submittedAt, i.requirement ? 'Requirement: ' + i.requirement : ''].filter(Boolean).join('\\n');\n  opportunity = (await gql('mutation($input: OpportunityCreateInput!){createOpportunity(data:$input){id name stage}}', { input: { name: oppName, stage, lane: i.lane, signalSource: 'konative.com', companyId: company.id, notes: [detail, attr ? 'Attribution: ' + attr : ''].filter(Boolean).join('\\n') } })).createOpportunity;\n}\nconst taskTitle = i.schemaType === 'calBooking' ? 'Konative call booked: ' + i.organization : 'Review Konative inquiry: ' + i.organization;\nlet task = null;\ntry {\n  task = (await gql('mutation($input: TaskCreateInput!){createTask(data:$input){id title}}', { input: { title: taskTitle, dueAt: new Date(Date.now() + 86400000).toISOString(), status: 'TODO' } })).createTask;\n} catch (error) {\n  task = { id: null, warning: error.message };\n}\nreturn [{ json: { ok: true, stage, companyId: company.id, personId: person.id, opportunityId: opportunity.id, taskId: task?.id || null, taskWarning: task?.warning || null, sanityDocumentId: i.sanityDocumentId } }];"
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query($filter: CompanyFilterInput){ companies(filter:$filter,first:1){ edges { node { id name } } } }', variables: { filter: { name: { eq: $('Validate + Normalize').item.json.organization } } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
-      "id": "upsert-twenty",
-      "name": "Upsert Twenty Records",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "e2e9361c-a542-4f50-bdf1-1dc78fd00bc3",
+      "name": "IF Company Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3738e736-b4c8-4e2c-9649-c23c170cde07",
+              "leftValue": "={{ ($json.data?.companies?.edges || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "a8f3c2d1-9e4b-4a7c-8f6d-1b2e3d4c5a6b",
+              "leftValue": "={{ ($json.errors || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      }
+    },
+    {
+      "id": "0d511c2f-1915-4643-a834-ee732fb6d932",
+      "name": "Create Company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation($input: CompanyCreateInput!){ createCompany(data:$input){ id name } }', variables: { input: { name: $('Validate + Normalize').item.json.organization } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "4fdc7019-8545-4abe-94f7-dd42e7ec3867",
+      "name": "Resolve Company Id",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [500, 0]
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nif (data.errors?.length) throw new Error(data.errors.map(e => e.message).join('; '));\nconst node = data.data?.companies?.edges?.[0]?.node || data.data?.createCompany;\nif (!node?.id) throw new Error('Company id missing');\nreturn [{ json: { companyId: node.id } }];"
+      }
     },
     {
+      "id": "1cd78bf1-b32b-4d2b-9888-8ee767dc1da6",
+      "name": "Find Person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query($filter: PersonFilterInput){ people(filter:$filter,first:1){ edges { node { id name { firstName lastName } } } } }', variables: { filter: { emails: { primaryEmail: { eq: $('Validate + Normalize').item.json.email } } } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "363ac4b4-c3df-4d85-a25b-9b7fafe513b2",
+      "name": "IF Person Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6b4b9e0f-3b8c-4d64-9087-79bd46bf818c",
+              "leftValue": "={{ ($json.data?.people?.edges || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "b9e0f6a1-2c3d-4e5f-6a7b-8c9d0e1f2a3b",
+              "leftValue": "={{ ($json.errors || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      }
+    },
+    {
+      "id": "44bfdfa9-d081-4e3f-a18e-c68f22a21ae7",
+      "name": "Create Person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation($input: PersonCreateInput!){ createPerson(data:$input){ id name { firstName lastName } } }', variables: { input: (() => { const i = $('Validate + Normalize').item.json; const companyId = $('Resolve Company Id').item.json.companyId; const input = { name: { firstName: i.firstName, lastName: i.lastName }, emails: { primaryEmail: i.email, additionalEmails: [] }, companyId }; if (i.phone) { input.phones = { primaryPhoneNumber: i.phone, primaryPhoneCallingCode: '', primaryPhoneCountryCode: 'US', additionalPhones: [] }; } return input; })() } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "c1ae3fe3-c480-453b-97f6-3bf99d67ff2b",
+      "name": "Resolve Person Id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nif (data.errors?.length) throw new Error(data.errors.map(e => e.message).join('; '));\nconst node = data.data?.people?.edges?.[0]?.node || data.data?.createPerson;\nif (!node?.id) throw new Error('Person id missing');\nreturn [{ json: { personId: node.id } }];"
+      }
+    },
+    {
+      "id": "5644d1d9-76fb-45e7-8d18-b314416dff51",
+      "name": "Find Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query($filter: OpportunityFilterInput){ opportunities(filter:$filter,first:1){ edges { node { id name } } } }', variables: { filter: { name: { eq: (() => { const i = $('Validate + Normalize').item.json; return i.organization + ' \\u2014 ' + i.schemaType + ' \\u2014 ' + i.sanityDocumentId; })() } } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "ebe59093-3d83-4f47-9b87-e28fd6b0564f",
+      "name": "IF Opportunity Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "02b72d9b-8b5c-4111-b8fe-67d282b4d683",
+              "leftValue": "={{ ($json.data?.opportunities?.edges || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "c4d5e6f7-8a9b-0c1d-2e3f-4a5b6c7d8e9f",
+              "leftValue": "={{ ($json.errors || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      }
+    },
+    {
+      "id": "fe9c3b46-1dc5-4210-9d64-663cb726e304",
+      "name": "Create Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation($input: OpportunityCreateInput!){ createOpportunity(data:$input){ id name } }', variables: { input: (() => { const i = $('Validate + Normalize').item.json; const companyId = $('Resolve Company Id').item.json.companyId; const oppName = i.organization + ' \\u2014 ' + i.schemaType + ' \\u2014 ' + i.sanityDocumentId; const lane = i.lane === 'DATA_CENTER' ? 'DATACENTER' : (i.lane === 'GAMING' || i.lane === 'TRAVEL' || i.lane === 'ENTERPRISE' ? 'GENERAL' : i.lane); return { name: oppName, stage: i.schemaType === 'calBooking' ? 'MEETING' : 'NEW', lane, signalSource: 'konative.com', companyId }; })() } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "f70ab0bb-48ac-4adc-8110-dd38e0132841",
+      "name": "Resolve Opportunity Id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nif (data.errors?.length) throw new Error(data.errors.map(e => e.message).join('; '));\nconst node = data.data?.opportunities?.edges?.[0]?.node || data.data?.createOpportunity;\nif (!node?.id) throw new Error('Opportunity id missing');\nreturn [{ json: { opportunityId: node.id } }];"
+      }
+    },
+    {
+      "id": "f96270b3-a1ef-4df5-b5c7-fdf3134e5407",
+      "name": "Create Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2880,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation($input: TaskCreateInput!){ createTask(data:$input){ id title } }', variables: { input: (() => { const i = $('Validate + Normalize').item.json; return { title: i.taskTitle, dueAt: new Date(Date.now() + 86400000).toISOString(), status: 'TODO' }; })() } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "3775e2d9-0dd5-46aa-b426-4f58600caa7b",
+      "name": "Assemble CRM Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const i = $('Validate + Normalize').item.json;\nconst companyId = $('Resolve Company Id').item.json.companyId;\nconst personId = $('Resolve Person Id').item.json.personId;\nconst opportunityId = $('Resolve Opportunity Id').item.json.opportunityId;\nlet taskId = null;\nlet taskWarning = null;\nif (!$('Create Task').isExecuted) {\n  const found = $('Find Task').item.json;\n  if (found.errors?.length) taskWarning = found.errors.map(e => e.message).join('; ');\n  else taskId = found.data?.tasks?.edges?.[0]?.node?.id ?? null;\n} else {\n  const tr = $('Create Task').item.json;\n  if (tr.errors?.length) {\n    taskWarning = tr.errors.map(e => e.message).join('; ');\n  } else if (tr.error) {\n    taskWarning = typeof tr.error === 'string' ? tr.error : (tr.error.message || String(tr.error));\n  } else {\n    taskId = tr.data?.createTask?.id ?? null;\n    if (!taskId && !tr.data?.createTask) taskWarning = 'Task create did not return an id';\n  }\n}\nreturn [{ json: { ok: true, companyId, personId, opportunityId, taskId, taskWarning, sanityDocumentId: i.sanityDocumentId } }];"
+      }
+    },
+    {
+      "id": "10aaf557-3a79-45f1-ae23-fc0e48791e66",
+      "name": "Return CRM IDs",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3360,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
         "options": {
           "responseCode": 200
         }
+      }
+    },
+    {
+      "id": "kon87-find-task",
+      "name": "Find Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query($filter: TaskFilterInput){ tasks(filter:$filter,first:1){ edges { node { id title } } } }', variables: { filter: { title: { eq: $('Validate + Normalize').item.json.taskTitle } } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
-      "id": "respond",
-      "name": "Return CRM IDs",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "position": [760, 0]
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "kon87-if-task-found",
+      "name": "IF Task Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "kon87-task-edges",
+              "leftValue": "={{ ($json.data?.tasks?.edges || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "kon87-task-errors",
+              "leftValue": "={{ ($json.errors || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      }
     }
   ],
   "connections": {
     "Konative Intake": {
-      "main": [[{"node": "Validate + Normalize", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Validate + Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate + Normalize": {
-      "main": [[{"node": "Upsert Twenty Records", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Find Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Upsert Twenty Records": {
-      "main": [[{"node": "Return CRM IDs", "type": "main", "index": 0}]]
+    "Find Company": {
+      "main": [
+        [
+          {
+            "node": "IF Company Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Company Found": {
+      "main": [
+        [
+          {
+            "node": "Resolve Company Id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Company": {
+      "main": [
+        [
+          {
+            "node": "Resolve Company Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Company Id": {
+      "main": [
+        [
+          {
+            "node": "Find Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Person": {
+      "main": [
+        [
+          {
+            "node": "IF Person Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Person Found": {
+      "main": [
+        [
+          {
+            "node": "Resolve Person Id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Person": {
+      "main": [
+        [
+          {
+            "node": "Resolve Person Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Person Id": {
+      "main": [
+        [
+          {
+            "node": "Find Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Opportunity": {
+      "main": [
+        [
+          {
+            "node": "IF Opportunity Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Opportunity Found": {
+      "main": [
+        [
+          {
+            "node": "Resolve Opportunity Id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Resolve Opportunity Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Opportunity Id": {
+      "main": [
+        [
+          {
+            "node": "Find Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Task": {
+      "main": [
+        [
+          {
+            "node": "Assemble CRM Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble CRM Response": {
+      "main": [
+        [
+          {
+            "node": "Return CRM IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Task": {
+      "main": [
+        [
+          {
+            "node": "IF Task Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Task Found": {
+      "main": [
+        [
+          {
+            "node": "Assemble CRM Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "errorWorkflow": "vxDBLCUeCKUx9P21",
+    "saveManualExecutions": false,
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "active": false,
-  "versionId": "konative-twenty-intake-v2-kon10",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
-  "tags": []
+  "active": false
 }
