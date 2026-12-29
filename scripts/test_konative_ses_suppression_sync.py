@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import pathlib
 import re
@@ -33,8 +34,43 @@ class PhaseRead(unittest.TestCase):
         self.assertEqual(self.read(["Error: busy", '{"value": "v"}']), ("v", 2))
 
     def test_gives_up_after_three_tries(self):
-        with self.assertRaises(subprocess.CalledProcessError):
-            self.read([RATE_LIMITED] * 3)
+        with mock.patch.object(sync.subprocess, "check_output",
+                               side_effect=[RATE_LIMITED] * 3) as run, \
+             mock.patch("time.sleep") as sleep, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(subprocess.CalledProcessError):
+                sync.phase_secret("NAME")
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(sleep.call_args_list, [mock.call(20), mock.call(60)])
+
+
+class SuppressionList(unittest.TestCase):
+    def test_reads_every_page(self):
+        pages = [{"SuppressedDestinationSummaries": [{"EmailAddress": "a@example.test"}],
+                  "NextToken": "t+/="},
+                 {"SuppressedDestinationSummaries": [{"EmailAddress": "b@example.test"}]}]
+        replies = [io.BytesIO(json.dumps(page).encode()) for page in pages]
+        with mock.patch.object(sync.urllib.request, "urlopen", side_effect=replies) as urlopen:
+            found = sync.ses_get_suppressed("KEYID", "not-a-real-secret")
+        self.assertEqual(found, ["a@example.test", "b@example.test"])
+        first, second = [call.args[0] for call in urlopen.call_args_list]
+        base = "https://email.us-east-2.amazonaws.com/v2/email/suppression/addresses?"
+        self.assertEqual(first.full_url, base + "PageSize=100")
+        self.assertEqual(second.full_url, base + "NextToken=t%2B%2F%3D&PageSize=100")
+        self.assertIn("Credential=KEYID/", second.get_header("Authorization"))
+        self.assertNotIn("not-a-real-secret", second.full_url + str(second.headers))
+
+
+class Secrets(unittest.TestCase):
+    def test_reads_the_three_phase_names(self):
+        values = {"AWS-MUSE-SES-ACCESS-KEY-ID": "id",
+                  "AWS-MUSE-SES-SECRET-ACCESS-KEY": "key",
+                  "LISTMONK-API-USER": '{"username": "u", "password": "p"}'}
+        with mock.patch.object(sync, "phase_secret", side_effect=values.__getitem__) as read, \
+             mock.patch.object(sync, "ses_get_suppressed", return_value=[]) as ses, \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sync.main(), 0)
+        self.assertEqual([call.args[0] for call in read.call_args_list], list(values))
+        ses.assert_called_once_with("id", "key")
 
 
 class Match(unittest.TestCase):
