@@ -8,6 +8,7 @@ import {
   SITE_URL,
 } from "@/components/seo/JsonLd";
 import { parseAwardAmountUsd } from "@/lib/data/tbcpAwardAmount";
+import { toNullableNumber } from "@/lib/db/legacy-schema";
 
 export const revalidate = 3600;
 export const dynamic = "force-dynamic";
@@ -62,8 +63,8 @@ function mapAward(row: {
         : parseAwardAmountUsd(row.award_amount_usd),
     nofo_round: row.nofo_round,
     project_type: row.project_type ?? null,
-    lat: row.lat,
-    lng: row.lng,
+    lat: toNullableNumber(row.lat),
+    lng: toNullableNumber(row.lng),
     raw_properties: parseRawProperties(row.raw_properties),
   };
 }
@@ -183,7 +184,7 @@ export default async function AwardDetailPage({ params }: { params: Promise<{ sl
             "NOFO Round": award.nofo_round || "—",
             "Project Type": award.project_type ? (PROJECT_TYPE_LABELS[award.project_type] ?? award.project_type) : "—",
             "BIA Region": region || "—",
-            "Coordinates": award.lat && award.lng ? `${award.lat.toFixed(4)}, ${award.lng.toFixed(4)}` : "—",
+            "Coordinates": award.lat != null && award.lng != null ? `${award.lat.toFixed(4)}, ${award.lng.toFixed(4)}` : "—",
           }).map(([k, v]) => (
             <div key={k} style={{ background: "#fff", padding: "20px 24px" }}>
               <div style={{ fontFamily: BODY, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#9CA3AF", marginBottom: 6 }}>{k}</div>

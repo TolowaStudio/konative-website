@@ -155,7 +155,7 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
                 <div>
                   <span style={{ color: '#64748b' }}>Coordinates: </span>
                   <span style={{ color: '#f6f7fb', fontVariantNumeric: 'tabular-nums' }}>
-                    {s && s.lat && s.lng ? `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}` : '—'}
+                    {s && s.lat != null && s.lng != null ? `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}` : '—'}
                   </span>
                 </div>
                 <div>

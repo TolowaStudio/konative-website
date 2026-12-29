@@ -34,19 +34,40 @@ Machine-readable contract: `config/gokonative-ses-sending.json`, enforced by
 6. Keep `listmonk.tolowastudio.com` resolving by redirect or proxy to ventures for
    the campaign's life **+ 30 days**, so no unsubscribe/root_url link breaks.
 
-## SES event publishing (before send 1)
+## Bounce/complaint handling: SES suppression sync (KON-53, live 2026-12-29)
 
-Bounce, complaint and delivery events must reach Listmonk:
+No SNS. SES already suppresses hard bounces and complaints account-wide
+(BOUNCE and COMPLAINT both on), so Listmonk learns about them by reading the
+SES account suppression list on an hourly timer on contabo-ventures:
 
-1. SES configuration set `konative-listmonk` with an SNS event destination for
-   BOUNCE, COMPLAINT and DELIVERY → SNS topic `konative-ses-events` (us-east-2).
-2. Subscribe `https://<ventures public URL>/webhooks/service/ses` to the topic and
-   confirm the subscription; enable SES bounce handling in Listmonk settings.
-3. Attach the configuration set to the SES SMTP sends (header
-   `X-SES-CONFIGURATION-SET: konative-listmonk`).
-4. Demonstrate with a test event: `buildSesTestEvent()` in
-   `scripts/gokonative-ses-sending-config.mjs` produces payloads for each type;
-   confirm the bounce/complaint lands in Listmonk's bounce list.
+- Unit: `konative-ses-suppression-sync.timer` / `.service` (systemd, hourly,
+  `Persistent=true`), running
+  `/usr/local/lib/tolowa/konative-ses-suppression-sync.py` as `jerameyjames`.
+- Job: `ListSuppressedDestinations` (SES v2, us-east-2); for each suppressed
+  address, find the Listmonk subscriber with that email and blocklist it
+  (`PUT /api/subscribers/blocklist` against `http://127.0.0.1:9000`).
+  The journal logs counts only
+  (`suppressed=N matched=M blocklisted=K already_blocklisted=A errors=E`),
+  never addresses.
+- Credentials are fetched from Phase at run time (app `shop`, Production):
+  `AWS-MUSE-SES-ACCESS-KEY-ID`, `AWS-MUSE-SES-SECRET-ACCESS-KEY`,
+  `LISTMONK-API-USER`. Nothing secret is in this repo or in the unit files.
+  The SES credential can list and add suppressed destinations but cannot
+  delete them (`DeleteSuppressedDestination` returns 403) — removing a
+  suppression entry needs a credential with that permission.
+- Check it: `systemctl list-timers konative-ses-suppression-sync.timer` and
+  `journalctl -u konative-ses-suppression-sync.service` on contabo-ventures.
+- Rollback: `sudo systemctl disable --now konative-ses-suppression-sync.timer`;
+  re-enable a wrongly blocklisted subscriber in Listmonk.
+- Proven 2026-12-29: a throwaway test address placed on TEST list 5 and in
+  the SES suppression list was blocklisted by a service run
+  (`suppressed=2 matched=1 blocklisted=1 errors=0`, exit 0); the test
+  subscriber was then deleted and list counts returned to 4 / 363 / 1 / 1.
+  SES rejects `bounce@simulator.amazonses.com` for the suppression list
+  (400 invalid), so the simulator address cannot be used for this proof.
+- The old estate container `apps-listmonk-1` was stopped (not removed) on
+  2026-12-29; `listmonk.tolowastudio.com` still answers 200 via the estate
+  Caddy forward to ventures. Undo: `docker start apps-listmonk-1` on estate.
 
 ## Proof before decommission
 

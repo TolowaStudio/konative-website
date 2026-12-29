@@ -1,5 +1,5 @@
 /**
- * Public production probe for Supabase interconnection_queue freshness (KON-7).
+ * Public production probe for interconnection_queue freshness (KON-7).
  * No secrets. Hits https://konative.com/api/v1/queue at authority centroid points.
  */
 const SITE = "https://konative.com";

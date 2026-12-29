@@ -46,5 +46,11 @@ jobs:
           node --test scripts/test-gokonative-email-auth-check.mjs
           node --test scripts/test-gokonative-ses-sending-config.mjs
 
+      - name: KON-64 n8n send cadence and morning pulse
+        run: node --test scripts/test-konative-cadence-workflows.mjs
+
       - name: KON-10 n8n intake workflow contract
         run: node --test scripts/test-konative-intake-workflow-contract.mjs
+
+      - name: KON-76 PostHog token source (no Secret Manager read)
+        run: node --test scripts/test-konative-posthog-token-source.mjs

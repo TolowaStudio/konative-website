@@ -21,7 +21,7 @@ Dev server: **http://localhost:3005** (see root `CLAUDE.md`).
 
 - Production build: `npm run build` then `npm run start`
 - **Deploy:** push to `main` → [`.github/workflows/deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml) builds `web/Dockerfile` and deploys Cloud Run service `konative-website-staging` (GCP project `tolowa-studio`, region `us-west1`). Runtime secrets come from **GCP Secret Manager** (`konative-*` secrets). See root **`CLAUDE.md`** for status and health checks.
-- **Local env:** copy `web/.env.local.example` to `web/.env.local` and set Sanity, Supabase, and site URL vars (see `web/docs/database-setup.md`).
+- **Local env:** copy `web/.env.local.example` to `web/.env.local` and set Sanity, `DATABASE_URI`, and site URL vars (see `web/docs/database-setup.md`).
 
 - [`docs/founder-os-konative.md`](docs/founder-os-konative.md) — operating model (vision → workstreams → rhythm)
 - [`docs/requirements-prd.md`](docs/requirements-prd.md) — konative.com requirements and backlog epics

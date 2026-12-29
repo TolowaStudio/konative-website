@@ -30,4 +30,16 @@ describe("GET /api/v1/sponsors/placement", () => {
   it("returns null when there is no active sponsor", async () => {
     expect((await (await get()).json()).placement).toBeNull();
   });
+
+  it("returns 503 when the sponsorship query fails", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.queryActiveSponsorshipPlacement.mockRejectedValue(new Error("db down"));
+    const res = await get();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      placement: null,
+      error: "Sponsorship data unavailable",
+    });
+    errSpy.mockRestore();
+  });
 });
