@@ -1,0 +1,358 @@
+// KON-64: decision logic for the Konative send cadence and morning pulse.
+// The builder inlines this file into n8n Code nodes, so it must stay self-contained:
+// no imports, and `export` only at the start of a line.
+
+export const TIME_ZONE = 'America/Los_Angeles';
+export const SEND_WEEKDAYS = [2, 3, 4]; // Tue, Wed, Thu
+export const SLOT_HOURS = [8, 9, 10, 11]; // one batch per hour
+export const CAMPAIGN_PREFIX = 'KON-CADENCE';
+export const CADENCE_TAG = 'kon-cadence';
+export const MASTER_TAG = 'cadence-master';
+export const SEED_TAG = 'cadence-seed';
+export const SOURCE_LIST_ID = 3;
+export const SOURCE_LIST_NAME_PREFIX = 'Konative — Tribal Broadband';
+export const TEST_LIST_ID = 5;
+export const BOUNCE_LIMIT = 0.02; // a rate at or above this breaches
+export const COMPLAINT_LIMIT = 0.001;
+export const SEED_CAP = 15;
+export const KIT_ACCOUNT_EMAIL = 'konative@tolowa.net';
+
+const DAY_MS = 86400000;
+
+export function localParts(date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+    }).formatToParts(date).map((p) => [p.type, p.value]),
+  );
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
+
+export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+export const weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+export const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+export function nextSendDay(day) {
+  let next = addDays(day, 1);
+  while (!SEND_WEEKDAYS.includes(weekdayOf(next))) next = addDays(next, 1);
+  return next;
+}
+
+export function normalizeEmail(value) {
+  const raw = String(value ?? '').trim();
+  const bracketed = raw.match(/<([^>]+)>/);
+  return (bracketed ? bracketed[1] : raw).trim().toLowerCase();
+}
+
+/** Twenty GraphQL pages for one connection. Anything short of a complete read throws. */
+function connectionEdges(pages, field) {
+  if (!pages?.length) throw new Error(`twenty ${field}: no response`);
+  const edges = [];
+  for (const page of pages) {
+    if (page?.errors?.length || !page?.data?.[field]) throw new Error(`twenty ${field}: query failed`);
+    edges.push(...(page.data[field].edges ?? []));
+  }
+  if (pages[pages.length - 1].data[field].pageInfo?.hasNextPage !== false) {
+    throw new Error(`twenty ${field}: not every page was read`);
+  }
+  return edges;
+}
+
+/** Everyone Twenty says not to email: every address on the person, and the person id. */
+export function suppressionFromTwenty(peoplePages, notePages) {
+  const emails = new Set();
+  const personIds = new Set();
+  const add = (person) => {
+    const all = [person?.emails?.primaryEmail, ...(person?.emails?.additionalEmails ?? [])];
+    const found = all.map(normalizeEmail).filter(Boolean);
+    found.forEach((e) => emails.add(e));
+    if (person?.id) personIds.add(person.id);
+    return found.length;
+  };
+  for (const edge of connectionEdges(peoplePages, 'people')) add(edge.node);
+  for (const edge of connectionEdges(notePages, 'notes')) {
+    const targets = edge.node?.noteTargets;
+    if (targets?.pageInfo?.hasNextPage) throw new Error('twenty notes: not every note target was read');
+    for (const target of targets?.edges ?? []) {
+      if (!add(target.node?.targetPerson)) throw new Error('twenty notes: suppression note without an address');
+    }
+  }
+  return { emails, personIds };
+}
+
+/** Opt-outs Listmonk already knows: unsubscribed from ANY list, blocklisted or disabled. */
+export function addListmonkOptOuts(suppression, subscribers) {
+  const emails = new Set(suppression.emails);
+  const personIds = new Set(suppression.personIds);
+  for (const s of subscribers) {
+    const out = s.status !== 'enabled' || (s.lists ?? []).some((l) => l.subscription_status === 'unsubscribed');
+    if (!out) continue;
+    emails.add(normalizeEmail(s.email));
+    if (s.attribs?.twenty_person_id) personIds.add(s.attribs.twenty_person_id);
+  }
+  return { emails, personIds };
+}
+
+export const isSuppressed = (subscriber, suppression) =>
+  suppression.emails.has(normalizeEmail(subscriber.email)) ||
+  suppression.personIds.has(subscriber.attribs?.twenty_person_id);
+
+const onList = (subscriber, listId) => (subscriber.lists ?? []).find((l) => l.id === listId);
+const inCadenceBatch = (subscriber) => (subscriber.lists ?? []).some((l) => String(l.name ?? '').startsWith(CAMPAIGN_PREFIX));
+
+export function cadenceCampaigns(campaigns) {
+  const pattern = new RegExp(`^${CAMPAIGN_PREFIX} T\\d+ (\\d{4}-\\d{2}-\\d{2}) s(\\d)( SEED)?$`);
+  return campaigns.flatMap((c) => {
+    const m = pattern.exec(c.name ?? '');
+    // A draft never went out, so it counts for nothing.
+    if (!m || c.status === 'draft') return [];
+    return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0 }];
+  });
+}
+
+/** Breaches per send day. `knownDay` is when the latest bounce or complaint for it arrived. */
+export function findBreaches(cadence, bounces) {
+  const days = new Map();
+  const dayOfCampaign = new Map();
+  for (const c of cadence) {
+    const d = days.get(c.day) ?? { day: c.day, sent: 0, bounced: new Set(), complained: new Set(), knownDay: c.day };
+    d.sent += c.sent;
+    days.set(c.day, d);
+    dayOfCampaign.set(c.id, c.day);
+  }
+  for (const b of bounces) {
+    const d = days.get(dayOfCampaign.get(b.campaign?.id));
+    if (!d) continue;
+    (b.type === 'complaint' ? d.complained : d.bounced).add(b.subscriber_uuid ?? b.subscriber_id ?? b.email);
+    const seen = localParts(new Date(b.created_at)).day;
+    if (seen > d.knownDay) d.knownDay = seen;
+  }
+  return [...days.values()].flatMap((d) => {
+    if (!d.sent) return [];
+    const bounceRate = d.bounced.size / d.sent;
+    const complaintRate = d.complained.size / d.sent;
+    if (bounceRate < BOUNCE_LIMIT && complaintRate < COMPLAINT_LIMIT) return [];
+    return [{ day: d.day, sent: d.sent, bounced: d.bounced.size, complained: d.complained.size, bounceRate, complaintRate, knownDay: d.knownDay }];
+  });
+}
+
+/** A breach skips the rest of its day and the next send day, then holds one phase lower for a week. */
+export function guardrail(cadence, bounces, today) {
+  const breaches = findBreaches(cadence, bounces);
+  const active = breaches.filter((b) => today >= b.knownDay && today <= addDays(nextSendDay(b.knownDay), 7));
+  const paused = active.some((b) => today <= nextSendDay(b.knownDay));
+  return { paused, dropPhases: active.length ? 1 : 0, breaches: active };
+}
+
+/**
+ * KON-62 ramp: seed (first 3 seed send days), Tier A 20→40/day to day 14, 60/day to day 21,
+ * then 100/day. Days are calendar days since the first cadence send.
+ */
+export function rampPhase(cadence, today, dropPhases = 0) {
+  const before = cadence.filter((c) => c.day < today);
+  const seedDays = new Set(before.filter((c) => c.seed).map((c) => c.day)).size;
+  const first = cadence.map((c) => c.day).sort()[0] ?? today;
+  const dayNumber = daysBetween(first, today) + 1;
+  let phase = 0;
+  if (seedDays >= 3) phase = dayNumber <= 14 ? 1 : dayNumber <= 21 ? 2 : 3;
+  phase = Math.max(0, phase - dropPhases);
+  const cap = [SEED_CAP, dayNumber <= 6 ? 20 : dayNumber <= 9 ? 30 : 40, 60, 100][phase];
+  return { phase, cap, seedOnly: phase === 0, tiers: phase === 1 ? ['A'] : ['A', 'B'], dayNumber, seedDays };
+}
+
+/** Seed goes out once a day; other days split the cap over the four slots. */
+export function slotQuota(cap, slot, seedOnly) {
+  if (seedOnly) return slot === 0 ? cap : 0;
+  return Math.floor(cap / SLOT_HOURS.length) + (slot < cap % SLOT_HOURS.length ? 1 : 0);
+}
+
+export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly }) {
+  if (size <= 0) return [];
+  const eligible = subscribers
+    .filter((s) => {
+      const membership = onList(s, sourceListId);
+      if (!membership || membership.subscription_status === 'unsubscribed' || s.status !== 'enabled') return false;
+      if (isSuppressed(s, suppression)) return false;
+      return seedOnly || (membership.subscription_status === 'confirmed' && !inCadenceBatch(s) && tiers.includes(s.attribs?.tier));
+    })
+    .sort((a, b) => a.id - b.id);
+  if (seedOnly) return eligible.slice(0, size);
+
+  // At most two contacts per company for this touch, counting those already mailed.
+  const perCompany = new Map();
+  const companyOf = (s) => s.attribs?.company_id || `sub-${s.id}`;
+  for (const s of subscribers.filter(inCadenceBatch)) perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);
+  const take = (tier, limit) => {
+    const picked = [];
+    for (const s of eligible) {
+      if (picked.length >= limit) break;
+      if (s.attribs.tier !== tier || (perCompany.get(companyOf(s)) ?? 0) >= 2) continue;
+      perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);
+      picked.push(s);
+    }
+    return picked;
+  };
+  // Tier B is never more than 20% of a batch, so never more than 20% of a day.
+  const reserveB = tiers.includes('B') ? Math.floor(size * 0.2) : 0;
+  const bAvailable = Math.min(reserveB, eligible.filter((s) => s.attribs.tier === 'B').length);
+  const a = take('A', size - bAvailable);
+  const b = tiers.includes('B') ? take('B', Math.min(reserveB, Math.floor(a.length / 4))) : [];
+  return [...a, ...b];
+}
+
+const results = (response, what) => {
+  const rows = response?.data?.results;
+  if (rows === null) return [];
+  if (!Array.isArray(rows)) throw new Error(`listmonk ${what}: unreadable`);
+  return rows;
+};
+
+/**
+ * One slot of the cadence. Returns what to do; it writes nothing.
+ * Any source it cannot read in full means no send and an alert.
+ */
+export function decideSend({ now, lists, subscribers, campaigns, bounces, master, twentyPeople, twentyNotes, inject = {} }) {
+  const at = new Date(inject.now ?? now);
+  const { day: today, hour } = localParts(at);
+  const slot = SLOT_HOURS.indexOf(hour);
+  const out = { action: 'skip', reason: '', today, slot, alerts: [], batchIds: [], optOutIds: [] };
+  const skip = (reason, alert) => {
+    out.reason = reason;
+    if (alert) out.alerts.push({ code: reason, title: `Konative send skipped: ${reason}`, message: alert });
+    return out;
+  };
+
+  let allLists, subs, allCampaigns, allBounces, suppression;
+  try {
+    allLists = results(lists, 'lists');
+    subs = results(subscribers, 'subscribers');
+    if (subscribers.data.total > subs.length) throw new Error('listmonk subscribers: not every subscriber was read');
+    allCampaigns = [...results(campaigns, 'campaigns'), ...(inject.campaigns ?? [])];
+    allBounces = [...results(bounces, 'bounces'), ...(inject.bounces ?? [])];
+    suppression = addListmonkOptOuts(suppressionFromTwenty(twentyPeople, twentyNotes), subs);
+  } catch (error) {
+    return skip('source-unreadable', `${error.message}. Nothing was sent.`);
+  }
+
+  // Keep List 3 honest: an opt-out from a batch list only unsubscribes that list.
+  out.optOutIds = subs
+    .filter((s) => onList(s, SOURCE_LIST_ID) && onList(s, SOURCE_LIST_ID).subscription_status !== 'unsubscribed' && isSuppressed(s, suppression))
+    .map((s) => s.id);
+  out.suppressedOnSource = subs.filter((s) => onList(s, SOURCE_LIST_ID) && isSuppressed(s, suppression)).length;
+
+  const cadence = cadenceCampaigns(allCampaigns);
+  const rail = guardrail(cadence, allBounces, today);
+  out.guardrail = rail;
+  if (rail.paused) {
+    const b = rail.breaches[rail.breaches.length - 1];
+    return skip('guardrail-breach', `${b.day}: ${b.bounced} bounced and ${b.complained} complaints of ${b.sent} sent. Batch skipped; the ramp drops one phase for a week.`);
+  }
+  const ramp = rampPhase(cadence, today, rail.dropPhases);
+  Object.assign(out, ramp);
+
+  if (slot < 0 || !SEND_WEEKDAYS.includes(weekdayOf(today))) return skip('outside-send-window');
+  if (cadence.some((c) => c.day === today && c.slot === slot)) return skip('slot-already-sent');
+  const sentToday = cadence.filter((c) => c.day === today).reduce((n, c) => n + Math.max(c.sent, c.toSend), 0);
+  const size = Math.min(slotQuota(ramp.cap, slot, ramp.seedOnly), Math.max(0, ramp.cap - sentToday));
+  if (size === 0) return skip('nothing-due-this-slot');
+
+  const masters = allCampaigns.filter((c) => c.status === 'draft' && (c.tags ?? []).includes(MASTER_TAG));
+  const draft = inject.master ?? (masters.length === 1 ? master?.data : null);
+  if (!draft?.subject || !draft?.body) {
+    return skip('no-master-campaign', `Need exactly one draft campaign tagged ${MASTER_TAG}; found ${masters.length}.`);
+  }
+  if (!draft.body.includes('UnsubscribeURL') || !draft.body.includes('East Wenatchee')) {
+    return skip('master-missing-footer', 'The master campaign needs the unsubscribe link and the East Wenatchee address.');
+  }
+
+  let sourceList;
+  if (ramp.seedOnly) {
+    sourceList = allLists.find((l) => (l.tags ?? []).includes(SEED_TAG));
+    if (!sourceList) return skip('no-seed-list', `No list is tagged ${SEED_TAG}.`);
+  } else {
+    sourceList = allLists.find((l) => l.id === SOURCE_LIST_ID);
+    if (!sourceList?.name?.startsWith(SOURCE_LIST_NAME_PREFIX)) {
+      return skip('source-list-mismatch', `List ${SOURCE_LIST_ID} is not the tribal broadband segment.`);
+    }
+  }
+
+  const batch = selectBatch({ subscribers: subs, sourceListId: sourceList.id, suppression, size, tiers: ramp.tiers, seedOnly: ramp.seedOnly });
+  if (!batch.length) return skip('no-eligible-contacts', `Nobody on list ${sourceList.id} is eligible for phase ${ramp.phase}.`);
+
+  out.action = 'send';
+  out.reason = 'due';
+  out.batchIds = batch.map((s) => s.id);
+  out.name = `${CAMPAIGN_PREFIX} T1 ${today} s${slot}${ramp.seedOnly ? ' SEED' : ''}`;
+  out.campaign = {
+    name: out.name,
+    subject: draft.subject,
+    from_email: draft.from_email,
+    content_type: draft.content_type,
+    body: draft.body,
+    template_id: draft.template_id,
+    messenger: draft.messenger ?? 'email',
+    headers: draft.headers ?? [],
+    type: 'regular',
+    tags: [CADENCE_TAG],
+  };
+  return out;
+}
+
+export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, captureNotes, kitAccount, kitSignups, kitConnected }) {
+  const at = new Date(now);
+  const since = new Date(at.getTime() - DAY_MS);
+  const all = results(campaigns, 'campaigns');
+  const subs = results(subscribers, 'subscribers');
+  const real = all.filter((c) => !(c.lists ?? []).every((l) => l.id === TEST_LIST_ID));
+  const recent = real.filter((c) => c.started_at && new Date(c.started_at) >= since);
+  const sum = (rows) => rows.reduce((n, c) => n + (c.sent ?? 0), 0);
+  const events = results(bounces, 'bounces').filter((b) => new Date(b.created_at) >= since);
+
+  const count = (response, field) => (response?.errors?.length ? null : response?.data?.[field]?.totalCount ?? null);
+  const replies = count(replyNotes, 'notes');
+  const captured = count(captureNotes, 'notes');
+
+  let kit = { signups: null, status: 'not connected: no Konative Kit API key' };
+  if (kitConnected) {
+    const email = kitAccount?.account?.primary_email_address;
+    const total = kitSignups?.pagination?.total_count;
+    if (email !== KIT_ACCOUNT_EMAIL) kit = { signups: null, status: 'refused: the key is not for the Konative Kit account' };
+    else if (typeof total !== 'number') kit = { signups: null, status: 'unreadable' };
+    else kit = { signups: total, status: 'ok' };
+  }
+
+  const today = localParts(at).day;
+  const cadence = cadenceCampaigns(all);
+  const rail = guardrail(cadence, results(bounces, 'bounces'), today);
+  const nextDay = SEND_WEEKDAYS.includes(weekdayOf(today)) ? today : nextSendDay(today);
+  const ramp = rampPhase(cadence, nextDay, rail.dropPhases);
+  const untouched = subs.filter((s) => {
+    const m = onList(s, SOURCE_LIST_ID);
+    return m && m.subscription_status === 'confirmed' && s.status === 'enabled' && !inCadenceBatch(s);
+  }).length;
+
+  const pulse = {
+    since: since.toISOString(),
+    sent24h: sum(recent),
+    sentTotal: sum(real),
+    cadenceSentTotal: cadence.reduce((n, c) => n + c.sent, 0),
+    bounced24h: events.filter((b) => b.type !== 'complaint').length,
+    complaints24h: events.filter((b) => b.type === 'complaint').length,
+    responded24h: replies,
+    replyCaptureConnected: captured === null ? null : captured > 0,
+    kitSignups24h: kit.signups,
+    kitStatus: kit.status,
+    upcoming: { nextSendDay: nextDay, phase: ramp.phase, dayCap: ramp.cap, untouched, paused: rail.paused },
+  };
+  const responded = replies === null ? 'unreadable' : `${replies}${pulse.replyCaptureConnected ? '' : ' (reply capture not connected yet)'}`;
+  pulse.message = [
+    `Sent (24h): ${pulse.sent24h}; all time: ${pulse.sentTotal}; cadence: ${pulse.cadenceSentTotal}`,
+    `Responded (24h): ${responded}`,
+    `New Kit signups (24h): ${kit.signups ?? kit.status}`,
+    `Bounces: ${pulse.bounced24h}; complaints: ${pulse.complaints24h}`,
+    `Next: ${nextDay}, phase ${ramp.phase}, up to ${ramp.cap}; ${untouched} not yet mailed${rail.paused ? '; PAUSED by guardrail' : ''}`,
+  ].join('\n');
+  // Quiet until there is something to report.
+  pulse.notify = pulse.cadenceSentTotal > 0 || Boolean(replies) || Boolean(kit.signups);
+  return pulse;
+}

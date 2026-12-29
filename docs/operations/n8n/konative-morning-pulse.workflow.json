@@ -1,0 +1,328 @@
+{
+  "name": "Konative morning pulse (KON-64)",
+  "nodes": [
+    {
+      "id": "kon64-1",
+      "name": "Every morning 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "kon64-2",
+      "name": "Campaigns",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://lists.gokonative.com/api/campaigns?per_page=all&no_body=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "executeOnce": true,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_LISTMONK_CREDENTIAL_ID",
+          "name": "Konative listmonk API (lists.gokonative.com)"
+        }
+      }
+    },
+    {
+      "id": "kon64-3",
+      "name": "Bounces",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://lists.gokonative.com/api/bounces?per_page=all",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "executeOnce": true,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_LISTMONK_CREDENTIAL_ID",
+          "name": "Konative listmonk API (lists.gokonative.com)"
+        }
+      }
+    },
+    {
+      "id": "kon64-4",
+      "name": "Subscribers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://lists.gokonative.com/api/subscribers?per_page=all",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "executeOnce": true,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_LISTMONK_CREDENTIAL_ID",
+          "name": "Konative listmonk API (lists.gokonative.com)"
+        }
+      }
+    },
+    {
+      "id": "kon64-5",
+      "name": "Replies in Twenty",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query($since: DateTime) { notes(first: 1, filter: { and: [ { title: { ilike: \"%Konative Reply%\" } }, { createdAt: { gte: $since } } ] }) { totalCount } }', variables: { since: new Date(Date.now() - 86400000).toISOString() } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "kon64-6",
+      "name": "Reply capture ever",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.tolowastudio.com/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: '{ notes(first: 1, filter: { title: { ilike: \"[lm:%] Konative %\" } }) { totalCount } }' }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fEIO5rp9LHoCfnMy",
+          "name": "Twenty CRM API Token (refreshed 2026-07-01)"
+        }
+      }
+    },
+    {
+      "id": "kon64-7",
+      "name": "Build pulse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// KON-64: decision logic for the Konative send cadence and morning pulse.\n// The builder inlines this file into n8n Code nodes, so it must stay self-contained:\n// no imports, and `export` only at the start of a line.\n\nconst TIME_ZONE = 'America/Los_Angeles';\nconst SEND_WEEKDAYS = [2, 3, 4]; // Tue, Wed, Thu\nconst SLOT_HOURS = [8, 9, 10, 11]; // one batch per hour\nconst CAMPAIGN_PREFIX = 'KON-CADENCE';\nconst CADENCE_TAG = 'kon-cadence';\nconst MASTER_TAG = 'cadence-master';\nconst SEED_TAG = 'cadence-seed';\nconst SOURCE_LIST_ID = 3;\nconst SOURCE_LIST_NAME_PREFIX = 'Konative — Tribal Broadband';\nconst TEST_LIST_ID = 5;\nconst BOUNCE_LIMIT = 0.02; // a rate at or above this breaches\nconst COMPLAINT_LIMIT = 0.001;\nconst SEED_CAP = 15;\nconst KIT_ACCOUNT_EMAIL = 'konative@tolowa.net';\n\nconst DAY_MS = 86400000;\n\nfunction localParts(date) {\n  const parts = Object.fromEntries(\n    new Intl.DateTimeFormat('en-US', {\n      timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',\n    }).formatToParts(date).map((p) => [p.type, p.value]),\n  );\n  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };\n}\n\nconst addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);\nconst weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();\nconst daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);\n\nfunction nextSendDay(day) {\n  let next = addDays(day, 1);\n  while (!SEND_WEEKDAYS.includes(weekdayOf(next))) next = addDays(next, 1);\n  return next;\n}\n\nfunction normalizeEmail(value) {\n  const raw = String(value ?? '').trim();\n  const bracketed = raw.match(/<([^>]+)>/);\n  return (bracketed ? bracketed[1] : raw).trim().toLowerCase();\n}\n\n/** Twenty GraphQL pages for one connection. Anything short of a complete read throws. */\nfunction connectionEdges(pages, field) {\n  if (!pages?.length) throw new Error(`twenty ${field}: no response`);\n  const edges = [];\n  for (const page of pages) {\n    if (page?.errors?.length || !page?.data?.[field]) throw new Error(`twenty ${field}: query failed`);\n    edges.push(...(page.data[field].edges ?? []));\n  }\n  if (pages[pages.length - 1].data[field].pageInfo?.hasNextPage !== false) {\n    throw new Error(`twenty ${field}: not every page was read`);\n  }\n  return edges;\n}\n\n/** Everyone Twenty says not to email: every address on the person, and the person id. */\nfunction suppressionFromTwenty(peoplePages, notePages) {\n  const emails = new Set();\n  const personIds = new Set();\n  const add = (person) => {\n    const all = [person?.emails?.primaryEmail, ...(person?.emails?.additionalEmails ?? [])];\n    const found = all.map(normalizeEmail).filter(Boolean);\n    found.forEach((e) => emails.add(e));\n    if (person?.id) personIds.add(person.id);\n    return found.length;\n  };\n  for (const edge of connectionEdges(peoplePages, 'people')) add(edge.node);\n  for (const edge of connectionEdges(notePages, 'notes')) {\n    const targets = edge.node?.noteTargets;\n    if (targets?.pageInfo?.hasNextPage) throw new Error('twenty notes: not every note target was read');\n    for (const target of targets?.edges ?? []) {\n      if (!add(target.node?.targetPerson)) throw new Error('twenty notes: suppression note without an address');\n    }\n  }\n  return { emails, personIds };\n}\n\n/** Opt-outs Listmonk already knows: unsubscribed from ANY list, blocklisted or disabled. */\nfunction addListmonkOptOuts(suppression, subscribers) {\n  const emails = new Set(suppression.emails);\n  const personIds = new Set(suppression.personIds);\n  for (const s of subscribers) {\n    const out = s.status !== 'enabled' || (s.lists ?? []).some((l) => l.subscription_status === 'unsubscribed');\n    if (!out) continue;\n    emails.add(normalizeEmail(s.email));\n    if (s.attribs?.twenty_person_id) personIds.add(s.attribs.twenty_person_id);\n  }\n  return { emails, personIds };\n}\n\nconst isSuppressed = (subscriber, suppression) =>\n  suppression.emails.has(normalizeEmail(subscriber.email)) ||\n  suppression.personIds.has(subscriber.attribs?.twenty_person_id);\n\nconst onList = (subscriber, listId) => (subscriber.lists ?? []).find((l) => l.id === listId);\nconst inCadenceBatch = (subscriber) => (subscriber.lists ?? []).some((l) => String(l.name ?? '').startsWith(CAMPAIGN_PREFIX));\n\nfunction cadenceCampaigns(campaigns) {\n  const pattern = new RegExp(`^${CAMPAIGN_PREFIX} T\\\\d+ (\\\\d{4}-\\\\d{2}-\\\\d{2}) s(\\\\d)( SEED)?$`);\n  return campaigns.flatMap((c) => {\n    const m = pattern.exec(c.name ?? '');\n    // A draft never went out, so it counts for nothing.\n    if (!m || c.status === 'draft') return [];\n    return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0 }];\n  });\n}\n\n/** Breaches per send day. `knownDay` is when the latest bounce or complaint for it arrived. */\nfunction findBreaches(cadence, bounces) {\n  const days = new Map();\n  const dayOfCampaign = new Map();\n  for (const c of cadence) {\n    const d = days.get(c.day) ?? { day: c.day, sent: 0, bounced: new Set(), complained: new Set(), knownDay: c.day };\n    d.sent += c.sent;\n    days.set(c.day, d);\n    dayOfCampaign.set(c.id, c.day);\n  }\n  for (const b of bounces) {\n    const d = days.get(dayOfCampaign.get(b.campaign?.id));\n    if (!d) continue;\n    (b.type === 'complaint' ? d.complained : d.bounced).add(b.subscriber_uuid ?? b.subscriber_id ?? b.email);\n    const seen = localParts(new Date(b.created_at)).day;\n    if (seen > d.knownDay) d.knownDay = seen;\n  }\n  return [...days.values()].flatMap((d) => {\n    if (!d.sent) return [];\n    const bounceRate = d.bounced.size / d.sent;\n    const complaintRate = d.complained.size / d.sent;\n    if (bounceRate < BOUNCE_LIMIT && complaintRate < COMPLAINT_LIMIT) return [];\n    return [{ day: d.day, sent: d.sent, bounced: d.bounced.size, complained: d.complained.size, bounceRate, complaintRate, knownDay: d.knownDay }];\n  });\n}\n\n/** A breach skips the rest of its day and the next send day, then holds one phase lower for a week. */\nfunction guardrail(cadence, bounces, today) {\n  const breaches = findBreaches(cadence, bounces);\n  const active = breaches.filter((b) => today >= b.knownDay && today <= addDays(nextSendDay(b.knownDay), 7));\n  const paused = active.some((b) => today <= nextSendDay(b.knownDay));\n  return { paused, dropPhases: active.length ? 1 : 0, breaches: active };\n}\n\n/**\n * KON-62 ramp: seed (first 3 seed send days), Tier A 20→40/day to day 14, 60/day to day 21,\n * then 100/day. Days are calendar days since the first cadence send.\n */\nfunction rampPhase(cadence, today, dropPhases = 0) {\n  const before = cadence.filter((c) => c.day < today);\n  const seedDays = new Set(before.filter((c) => c.seed).map((c) => c.day)).size;\n  const first = cadence.map((c) => c.day).sort()[0] ?? today;\n  const dayNumber = daysBetween(first, today) + 1;\n  let phase = 0;\n  if (seedDays >= 3) phase = dayNumber <= 14 ? 1 : dayNumber <= 21 ? 2 : 3;\n  phase = Math.max(0, phase - dropPhases);\n  const cap = [SEED_CAP, dayNumber <= 6 ? 20 : dayNumber <= 9 ? 30 : 40, 60, 100][phase];\n  return { phase, cap, seedOnly: phase === 0, tiers: phase === 1 ? ['A'] : ['A', 'B'], dayNumber, seedDays };\n}\n\n/** Seed goes out once a day; other days split the cap over the four slots. */\nfunction slotQuota(cap, slot, seedOnly) {\n  if (seedOnly) return slot === 0 ? cap : 0;\n  return Math.floor(cap / SLOT_HOURS.length) + (slot < cap % SLOT_HOURS.length ? 1 : 0);\n}\n\nfunction selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly }) {\n  if (size <= 0) return [];\n  const eligible = subscribers\n    .filter((s) => {\n      const membership = onList(s, sourceListId);\n      if (!membership || membership.subscription_status === 'unsubscribed' || s.status !== 'enabled') return false;\n      if (isSuppressed(s, suppression)) return false;\n      return seedOnly || (membership.subscription_status === 'confirmed' && !inCadenceBatch(s) && tiers.includes(s.attribs?.tier));\n    })\n    .sort((a, b) => a.id - b.id);\n  if (seedOnly) return eligible.slice(0, size);\n\n  // At most two contacts per company for this touch, counting those already mailed.\n  const perCompany = new Map();\n  const companyOf = (s) => s.attribs?.company_id || `sub-${s.id}`;\n  for (const s of subscribers.filter(inCadenceBatch)) perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);\n  const take = (tier, limit) => {\n    const picked = [];\n    for (const s of eligible) {\n      if (picked.length >= limit) break;\n      if (s.attribs.tier !== tier || (perCompany.get(companyOf(s)) ?? 0) >= 2) continue;\n      perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);\n      picked.push(s);\n    }\n    return picked;\n  };\n  // Tier B is never more than 20% of a batch, so never more than 20% of a day.\n  const reserveB = tiers.includes('B') ? Math.floor(size * 0.2) : 0;\n  const bAvailable = Math.min(reserveB, eligible.filter((s) => s.attribs.tier === 'B').length);\n  const a = take('A', size - bAvailable);\n  const b = tiers.includes('B') ? take('B', Math.min(reserveB, Math.floor(a.length / 4))) : [];\n  return [...a, ...b];\n}\n\nconst results = (response, what) => {\n  const rows = response?.data?.results;\n  if (rows === null) return [];\n  if (!Array.isArray(rows)) throw new Error(`listmonk ${what}: unreadable`);\n  return rows;\n};\n\n/**\n * One slot of the cadence. Returns what to do; it writes nothing.\n * Any source it cannot read in full means no send and an alert.\n */\nfunction decideSend({ now, lists, subscribers, campaigns, bounces, master, twentyPeople, twentyNotes, inject = {} }) {\n  const at = new Date(inject.now ?? now);\n  const { day: today, hour } = localParts(at);\n  const slot = SLOT_HOURS.indexOf(hour);\n  const out = { action: 'skip', reason: '', today, slot, alerts: [], batchIds: [], optOutIds: [] };\n  const skip = (reason, alert) => {\n    out.reason = reason;\n    if (alert) out.alerts.push({ code: reason, title: `Konative send skipped: ${reason}`, message: alert });\n    return out;\n  };\n\n  let allLists, subs, allCampaigns, allBounces, suppression;\n  try {\n    allLists = results(lists, 'lists');\n    subs = results(subscribers, 'subscribers');\n    if (subscribers.data.total > subs.length) throw new Error('listmonk subscribers: not every subscriber was read');\n    allCampaigns = [...results(campaigns, 'campaigns'), ...(inject.campaigns ?? [])];\n    allBounces = [...results(bounces, 'bounces'), ...(inject.bounces ?? [])];\n    suppression = addListmonkOptOuts(suppressionFromTwenty(twentyPeople, twentyNotes), subs);\n  } catch (error) {\n    return skip('source-unreadable', `${error.message}. Nothing was sent.`);\n  }\n\n  // Keep List 3 honest: an opt-out from a batch list only unsubscribes that list.\n  out.optOutIds = subs\n    .filter((s) => onList(s, SOURCE_LIST_ID) && onList(s, SOURCE_LIST_ID).subscription_status !== 'unsubscribed' && isSuppressed(s, suppression))\n    .map((s) => s.id);\n  out.suppressedOnSource = subs.filter((s) => onList(s, SOURCE_LIST_ID) && isSuppressed(s, suppression)).length;\n\n  const cadence = cadenceCampaigns(allCampaigns);\n  const rail = guardrail(cadence, allBounces, today);\n  out.guardrail = rail;\n  if (rail.paused) {\n    const b = rail.breaches[rail.breaches.length - 1];\n    return skip('guardrail-breach', `${b.day}: ${b.bounced} bounced and ${b.complained} complaints of ${b.sent} sent. Batch skipped; the ramp drops one phase for a week.`);\n  }\n  const ramp = rampPhase(cadence, today, rail.dropPhases);\n  Object.assign(out, ramp);\n\n  if (slot < 0 || !SEND_WEEKDAYS.includes(weekdayOf(today))) return skip('outside-send-window');\n  if (cadence.some((c) => c.day === today && c.slot === slot)) return skip('slot-already-sent');\n  const sentToday = cadence.filter((c) => c.day === today).reduce((n, c) => n + Math.max(c.sent, c.toSend), 0);\n  const size = Math.min(slotQuota(ramp.cap, slot, ramp.seedOnly), Math.max(0, ramp.cap - sentToday));\n  if (size === 0) return skip('nothing-due-this-slot');\n\n  const masters = allCampaigns.filter((c) => c.status === 'draft' && (c.tags ?? []).includes(MASTER_TAG));\n  const draft = inject.master ?? (masters.length === 1 ? master?.data : null);\n  if (!draft?.subject || !draft?.body) {\n    return skip('no-master-campaign', `Need exactly one draft campaign tagged ${MASTER_TAG}; found ${masters.length}.`);\n  }\n  if (!draft.body.includes('UnsubscribeURL') || !draft.body.includes('East Wenatchee')) {\n    return skip('master-missing-footer', 'The master campaign needs the unsubscribe link and the East Wenatchee address.');\n  }\n\n  let sourceList;\n  if (ramp.seedOnly) {\n    sourceList = allLists.find((l) => (l.tags ?? []).includes(SEED_TAG));\n    if (!sourceList) return skip('no-seed-list', `No list is tagged ${SEED_TAG}.`);\n  } else {\n    sourceList = allLists.find((l) => l.id === SOURCE_LIST_ID);\n    if (!sourceList?.name?.startsWith(SOURCE_LIST_NAME_PREFIX)) {\n      return skip('source-list-mismatch', `List ${SOURCE_LIST_ID} is not the tribal broadband segment.`);\n    }\n  }\n\n  const batch = selectBatch({ subscribers: subs, sourceListId: sourceList.id, suppression, size, tiers: ramp.tiers, seedOnly: ramp.seedOnly });\n  if (!batch.length) return skip('no-eligible-contacts', `Nobody on list ${sourceList.id} is eligible for phase ${ramp.phase}.`);\n\n  out.action = 'send';\n  out.reason = 'due';\n  out.batchIds = batch.map((s) => s.id);\n  out.name = `${CAMPAIGN_PREFIX} T1 ${today} s${slot}${ramp.seedOnly ? ' SEED' : ''}`;\n  out.campaign = {\n    name: out.name,\n    subject: draft.subject,\n    from_email: draft.from_email,\n    content_type: draft.content_type,\n    body: draft.body,\n    template_id: draft.template_id,\n    messenger: draft.messenger ?? 'email',\n    headers: draft.headers ?? [],\n    type: 'regular',\n    tags: [CADENCE_TAG],\n  };\n  return out;\n}\n\nfunction buildPulse({ now, campaigns, bounces, subscribers, replyNotes, captureNotes, kitAccount, kitSignups, kitConnected }) {\n  const at = new Date(now);\n  const since = new Date(at.getTime() - DAY_MS);\n  const all = results(campaigns, 'campaigns');\n  const subs = results(subscribers, 'subscribers');\n  const real = all.filter((c) => !(c.lists ?? []).every((l) => l.id === TEST_LIST_ID));\n  const recent = real.filter((c) => c.started_at && new Date(c.started_at) >= since);\n  const sum = (rows) => rows.reduce((n, c) => n + (c.sent ?? 0), 0);\n  const events = results(bounces, 'bounces').filter((b) => new Date(b.created_at) >= since);\n\n  const count = (response, field) => (response?.errors?.length ? null : response?.data?.[field]?.totalCount ?? null);\n  const replies = count(replyNotes, 'notes');\n  const captured = count(captureNotes, 'notes');\n\n  let kit = { signups: null, status: 'not connected: no Konative Kit API key' };\n  if (kitConnected) {\n    const email = kitAccount?.account?.primary_email_address;\n    const total = kitSignups?.pagination?.total_count;\n    if (email !== KIT_ACCOUNT_EMAIL) kit = { signups: null, status: 'refused: the key is not for the Konative Kit account' };\n    else if (typeof total !== 'number') kit = { signups: null, status: 'unreadable' };\n    else kit = { signups: total, status: 'ok' };\n  }\n\n  const today = localParts(at).day;\n  const cadence = cadenceCampaigns(all);\n  const rail = guardrail(cadence, results(bounces, 'bounces'), today);\n  const nextDay = SEND_WEEKDAYS.includes(weekdayOf(today)) ? today : nextSendDay(today);\n  const ramp = rampPhase(cadence, nextDay, rail.dropPhases);\n  const untouched = subs.filter((s) => {\n    const m = onList(s, SOURCE_LIST_ID);\n    return m && m.subscription_status === 'confirmed' && s.status === 'enabled' && !inCadenceBatch(s);\n  }).length;\n\n  const pulse = {\n    since: since.toISOString(),\n    sent24h: sum(recent),\n    sentTotal: sum(real),\n    cadenceSentTotal: cadence.reduce((n, c) => n + c.sent, 0),\n    bounced24h: events.filter((b) => b.type !== 'complaint').length,\n    complaints24h: events.filter((b) => b.type === 'complaint').length,\n    responded24h: replies,\n    replyCaptureConnected: captured === null ? null : captured > 0,\n    kitSignups24h: kit.signups,\n    kitStatus: kit.status,\n    upcoming: { nextSendDay: nextDay, phase: ramp.phase, dayCap: ramp.cap, untouched, paused: rail.paused },\n  };\n  const responded = replies === null ? 'unreadable' : `${replies}${pulse.replyCaptureConnected ? '' : ' (reply capture not connected yet)'}`;\n  pulse.message = [\n    `Sent (24h): ${pulse.sent24h}; all time: ${pulse.sentTotal}; cadence: ${pulse.cadenceSentTotal}`,\n    `Responded (24h): ${responded}`,\n    `New Kit signups (24h): ${kit.signups ?? kit.status}`,\n    `Bounces: ${pulse.bounced24h}; complaints: ${pulse.complaints24h}`,\n    `Next: ${nextDay}, phase ${ramp.phase}, up to ${ramp.cap}; ${untouched} not yet mailed${rail.paused ? '; PAUSED by guardrail' : ''}`,\n  ].join('\\n');\n  // Quiet until there is something to report.\n  pulse.notify = pulse.cadenceSentTotal > 0 || Boolean(replies) || Boolean(kit.signups);\n  return pulse;\n}\n\nconst first = (name) => $(name).first().json;\nreturn [{ json: buildPulse({\n  now: new Date().toISOString(), campaigns: first('Campaigns'), bounces: first('Bounces'), subscribers: first('Subscribers'),\n  replyNotes: first('Replies in Twenty'), captureNotes: first('Reply capture ever'), kitConnected: false,\n  \n}) }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "kon64-8",
+      "name": "Anything to report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "Anything to report?",
+              "leftValue": "={{ $json.notify }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "kon64-9",
+      "name": "Send pulse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: 'motion-fleet-a7c02a01e6169725eb0637b8cc6e28a9', title: 'Konative morning pulse', message: $json.message, priority: 2 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Every morning 07:00": {
+      "main": [
+        [
+          {
+            "node": "Campaigns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Campaigns": {
+      "main": [
+        [
+          {
+            "node": "Bounces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bounces": {
+      "main": [
+        [
+          {
+            "node": "Subscribers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subscribers": {
+      "main": [
+        [
+          {
+            "node": "Replies in Twenty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replies in Twenty": {
+      "main": [
+        [
+          {
+            "node": "Reply capture ever",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply capture ever": {
+      "main": [
+        [
+          {
+            "node": "Build pulse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build pulse": {
+      "main": [
+        [
+          {
+            "node": "Anything to report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to report?": {
+      "main": [
+        [
+          {
+            "node": "Send pulse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Los_Angeles",
+    "errorWorkflow": "vxDBLCUeCKUx9P21",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "active": false
+}
