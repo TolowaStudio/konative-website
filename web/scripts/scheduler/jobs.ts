@@ -1,5 +1,5 @@
 /**
- * Cloud Scheduler definitions for Konative's weekly ingest jobs (TOL-547).
+ * Cloud Scheduler definitions for Konative's ingest jobs (TOL-547, KON-79).
  *
  * Why this exists: the Canada-queue + IESO ingest was re-homed to a Cloudflare
  * Worker (`konative-cron`) and a GitHub Action, both since disabled (TOL-322),
@@ -15,7 +15,7 @@ export const GCP_LOCATION = "us-west1";
 export const SITE_URL = "https://konative.com";
 /** Secret Manager name of the bearer token the ingest routes check as CRON_SECRET. */
 export const CRON_SECRET_NAME = "konative-CRON_SECRET";
-/** Both routes declare `maxDuration = 300`; Scheduler's default 180s deadline would cut them off. */
+/** The routes declare `maxDuration = 300`; Scheduler's default 180s deadline would cut them off. */
 export const ATTEMPT_DEADLINE = "320s";
 export const REDACTED = "<redacted>";
 
@@ -39,6 +39,12 @@ export const INGEST_JOBS: readonly IngestJob[] = [
     schedule: "0 8 * * 1",
     path: "/api/ingest-ieso",
     description: "Weekly IESO load-queue ingest into Sanity (TOL-547)",
+  },
+  {
+    name: "konative-ingest-eia860m",
+    schedule: "0 9 8 * *",
+    path: "/api/ingest-eia860m",
+    description: "Monthly EIA-860M planned-generator load into generation_pipeline (KON-79)",
   },
 ];
 

@@ -58,3 +58,10 @@ Capture architecture decisions that affect the future WebOS starter.
 - Why: One database, one connection setting, one code path. Postgres coerces JSON to column types (`json_populate_recordset`), as the retired REST layer did, so row shapes did not change.
 - Tradeoffs: Writes are all-or-nothing and failures exit non-zero, where scripts used to log and continue. `signal-agent.yml` needs a `DATABASE_URI` repository secret. The scripts write the live tables' column names, not the `web/db/migrations` ones.
 - Affected files: `web/scripts/**`, `web/src/app/(frontend)/api/v1/queue/ingest/route.ts`, `web/docker/phase-secrets.mjs`, `.github/workflows/signal-agent.yml`
+
+### 2026-12-29 — KON-79 scheduled EIA-860M load
+- Context: `generation_pipeline` was reloaded by hand. eia.gov refuses some scripted clients with a 403.
+- Decision: `GET /api/ingest-eia860m` and the seed script share `web/scripts/lib/eia860m-load.ts`: eia.gov first, then the Zenodo archive "PUDL Raw EIA Form 860M" by HTTP range requests. `data_sources.notes` records `workbook_month` and source; an older month is never loaded. Rows and month are written in one transaction.
+- Why: No proxy or impersonation around the 403, and no stale mirror may replace newer data.
+- Tradeoffs: Zenodo publishes later than EIA. Loading an older workbook on purpose now means first lowering `workbook_month` in `data_sources.notes`.
+- Affected files: `web/scripts/lib/{eia860m,eia860m-load,zip-range,intel-db}.ts`, `web/src/app/(frontend)/api/ingest-eia860m/route.ts`, `web/scripts/scheduler/jobs.ts`

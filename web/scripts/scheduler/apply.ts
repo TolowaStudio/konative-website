@@ -1,5 +1,5 @@
 /**
- * Create or update the Konative weekly ingest jobs on Cloud Scheduler (TOL-547).
+ * Create or update the Konative ingest jobs on Cloud Scheduler (TOL-547).
  *
  *   npx tsx scripts/scheduler/apply.ts            # dry run: reads job state, prints redacted commands
  *   npx tsx scripts/scheduler/apply.ts --apply    # reads konative-CRON_SECRET, creates/updates jobs

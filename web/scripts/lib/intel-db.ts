@@ -16,7 +16,7 @@
 import { closePostgresPool, getPostgresPool } from "../../src/lib/db/postgres";
 
 type Row = Record<string, unknown>;
-type Queryable = { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount: number | null }> };
+export type Queryable = { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount: number | null }> };
 
 const BATCH_SIZE = 200;
 
@@ -47,7 +47,7 @@ function batches<T>(rows: readonly T[]): T[][] {
   return out;
 }
 
-async function inTransaction<T>(work: (db: Queryable) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(work: (db: Queryable) => Promise<T>): Promise<T> {
   const client = await getPostgresPool().connect();
   try {
     await client.query("BEGIN");
@@ -60,6 +60,11 @@ async function inTransaction<T>(work: (db: Queryable) => Promise<T>): Promise<T>
   } finally {
     client.release();
   }
+}
+
+/** Join the caller's transaction, or run in one of its own. */
+function within<T>(db: Queryable | undefined, work: (db: Queryable) => Promise<T>): Promise<T> {
+  return db ? work(db) : inTransaction(work);
 }
 
 /** Run a read. Each result row is the JSON form of the query's row. */
@@ -85,9 +90,9 @@ export async function insertRows(table: string, rows: readonly object[]): Promis
 export async function upsertRows(
   table: string,
   rows: readonly object[],
-  { onConflict, ignoreDuplicates = false }: { onConflict: string; ignoreDuplicates?: boolean },
+  { onConflict, ignoreDuplicates = false, db }: { onConflict: string; ignoreDuplicates?: boolean; db?: Queryable },
 ): Promise<Row[]> {
-  return inTransaction(async (db) => {
+  return within(db, async (db) => {
     const written: Row[] = [];
     for (const batch of batches(rows)) {
       const action = ignoreDuplicates
@@ -102,11 +107,11 @@ export async function upsertRows(
 /**
  * Full refresh: swap a table's contents for `rows` in one transaction. A failed load keeps
  * the old rows, so /api/v1/health never sees a half-loaded table. Refuses an empty
- * `rows`: an upstream outage must not wipe the table.
+ * `rows`: an upstream outage must not wipe the table. Pass `db` to join a transaction.
  */
-export async function replaceAllRows(table: string, rows: readonly object[]): Promise<number> {
+export async function replaceAllRows(table: string, rows: readonly object[], db?: Queryable): Promise<number> {
   if (rows.length === 0) throw new Error(`Refusing to replace ${table} with zero rows`);
-  return inTransaction(async (db) => {
+  return within(db, async (db) => {
     await db.query(`DELETE FROM ${ident(table)}`);
     let written = 0;
     for (const batch of batches(rows)) written += (await insertBatch(db, table, batch)).length;
@@ -131,11 +136,15 @@ export async function updateRows(
 }
 
 /** Record a finished ingest in the source registry (`key` / `record_count` columns). */
-export async function recordIngest(source: { key: string; name: string }, recordCount: number): Promise<void> {
+export async function recordIngest(
+  source: { key: string; name: string; url?: string; notes?: string },
+  recordCount: number,
+  db?: Queryable,
+): Promise<void> {
   await upsertRows(
     "data_sources",
     [{ ...source, last_ingested_at: new Date().toISOString(), record_count: recordCount }],
-    { onConflict: "key" },
+    { onConflict: "key", db },
   );
 }
 
