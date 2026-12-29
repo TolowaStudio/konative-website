@@ -1,5 +1,5 @@
-# Manual image build with PostHog ingest. Set substitution _POSTHOG_PROJECT_TOKEN from GSM
-# posthog-konative-web-project-token (konative-web / KON-43), not the legacy tolowa-web roll-up secret.
+# Manual image build with PostHog ingest. Set substitution _POSTHOG_PROJECT_TOKEN from the
+# NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN GitHub repository variable (konative-web / KON-43), not a Secret Manager read (KON-76).
 steps:
   - name: gcr.io/cloud-builders/docker
     args:

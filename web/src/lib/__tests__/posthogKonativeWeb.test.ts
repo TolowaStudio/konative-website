@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  KONATIVE_WEB_POSTHOG_GSM_SECRET,
+  KONATIVE_WEB_POSTHOG_TOKEN_VAR,
   LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET,
   LEGACY_TOLOWA_WEB_POSTHOG_PROJECT_ID,
 } from '@/lib/posthogKonativeWeb';
@@ -33,29 +33,32 @@ function walkSourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 describe('PostHog konative-web project (KON-43)', () => {
-  it('documents konative-web GSM secret in deploy readiness checklist', () => {
+  it('documents the konative-web repository variable in deploy readiness checklist', () => {
     const checklist = readFileSync(deployReadinessChecklist, 'utf8');
-    expect(checklist).toContain(`\`${KONATIVE_WEB_POSTHOG_GSM_SECRET}\``);
+    expect(checklist).toContain(`\`${KONATIVE_WEB_POSTHOG_TOKEN_VAR}\``);
     expect(checklist).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
   });
 
-  it('loads the konative-web public token from GSM at deploy build, not the shared tolowa-web secret', () => {
+  it('builds with the token from the repository variable, not a Secret Manager read', () => {
     const workflow = readFileSync(deployWorkflow, 'utf8');
-    expect(workflow).toContain(`tolowa-studio/${KONATIVE_WEB_POSTHOG_GSM_SECRET}`);
+    expect(workflow).toContain(
+      `${KONATIVE_WEB_POSTHOG_TOKEN_VAR}: \${{ vars.${KONATIVE_WEB_POSTHOG_TOKEN_VAR} }}`,
+    );
+    expect(workflow).not.toContain('get-secretmanager-secrets');
     expect(workflow).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
     expect(workflow).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_PROJECT_ID);
     expect(workflow).not.toMatch(/tolowa-web/i);
   });
 
-  it('provisions the konative-web GSM secret id in gcp-provision-konative.sh', () => {
+  it('points gcp-provision-konative.sh at the repository variable', () => {
     const script = readFileSync(gcpProvisionScript, 'utf8');
-    expect(script).toContain(KONATIVE_WEB_POSTHOG_GSM_SECRET);
+    expect(script).toContain(KONATIVE_WEB_POSTHOG_TOKEN_VAR);
     expect(script).not.toContain(`secrets create "${LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET}"`);
   });
 
-  it('documents konative-web ingest for manual cloud builds, not the legacy GSM secret', () => {
+  it('documents the repository variable for manual cloud builds, not the legacy GSM secret', () => {
     const cloudbuild = readFileSync(cloudbuildPosthog, 'utf8');
-    expect(cloudbuild).toContain(KONATIVE_WEB_POSTHOG_GSM_SECRET);
+    expect(cloudbuild).toContain(`${KONATIVE_WEB_POSTHOG_TOKEN_VAR} GitHub repository variable`);
     expect(cloudbuild).not.toContain(LEGACY_TOLOWA_WEB_POSTHOG_GSM_SECRET);
   });
 
