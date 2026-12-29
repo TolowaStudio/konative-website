@@ -87,7 +87,7 @@ test('suppression covers every Twenty address, the person id, and an opt-out on 
   ]);
   const twentyPeople = [page('people', [
     { id: 'zz', emails: { primaryEmail: 'first@example.test', additionalEmails: ['second@example.test'] } },
-    { id: 't2', emails: { primaryEmail: 'new@example.test' } },
+    { id: 't2', emails: { primaryEmail: 'new@example.test', additionalEmails: null } },
   ])];
   const d = decideSend(input({ subscribers, twentyPeople }));
   assert.deepEqual(d.batchIds, [5]);
@@ -106,7 +106,7 @@ test('an unreadable or half-read suppression source sends nothing and alerts', (
 const targets = (edges, hasNextPage = false) => ({ noteTargets: { pageInfo: { hasNextPage }, edges: edges.map((node) => ({ node })) } });
 
 test('a bulk suppression note suppresses its person, and a malformed one stops the send', () => {
-  const noted = [page('notes', [targets([{ targetPerson: { id: 't1', emails: { primaryEmail: 'p1@example.test' } } }])])];
+  const noted = [page('notes', [targets([{ targetPerson: { id: 't1', emails: { primaryEmail: 'p1@example.test', additionalEmails: [] } } }])])];
   assert.ok(!decideSend(input({ twentyNotes: noted })).batchIds.includes(1));
   const bad = [
     [page('notes', [targets([{ targetPerson: null }])])],
@@ -130,7 +130,13 @@ test('a listmonk read that is short or empty-handed sends nothing', () => {
 
 test('a person record that cannot be read stops the send', () => {
   const emails = { primaryEmail: 'x@example.test' };
-  for (const node of [null, {}, { id: 'x' }, { emails }, { id: 'x', emails: null }, { id: 'x', emails: { additionalEmails: 'a@b.test' } }]) {
+  const broken = [
+    null, {}, { id: 'x' }, { emails }, { id: 'x', emails: null }, { id: 'x', emails: { additionalEmails: 'a@b.test' } },
+    { id: 'x', emails: {} }, { id: 'x', emails: [] }, { id: 'x', emails: { primaryEmail: 'a@b.test' } },
+    { id: 'x', emails: { primaryEmail: 7, additionalEmails: null } }, { id: 'x', emails: { primaryEmail: null, additionalEmails: [{ address: 'a@b.test' }] } },
+    { id: 5, emails: { primaryEmail: '', additionalEmails: [] } },
+  ];
+  for (const node of broken) {
     const d = decideSend(input({ twentyPeople: [page('people', [node])] }));
     assert.deepEqual([d.reason, d.batchIds.length, d.alerts.length], ['source-unreadable', 0, 1], JSON.stringify(node));
   }
@@ -174,6 +180,35 @@ test('a campaign that has not sent yet holds its contacts but is not counted as 
   const d = decideSend(input({ campaigns: rows(unsent), lists: rows([LIST3, { id: 5, name: 'TEST', tags: ['cadence-seed'] }]) }));
   assert.deepEqual([d.phase, d.seedDays], [0, 0]);
   assert.equal(cadenceCampaigns(unsent).filter((c) => c.delivered).length, 0);
+});
+
+test('a seed is not mailed again while an earlier seed campaign can still reach it', () => {
+  const name = 'KON-CADENCE T1 2027-01-05 s0 SEED';
+  const seedList = { id: 5, name: 'TEST', tags: ['cadence-seed'] };
+  const seedSub = (id, extra = []) => sub(id, { lists: [{ id: 5, name: 'TEST', subscription_status: 'confirmed' }, ...extra] });
+  const waiting = [{ id: 20, name, subscription_status: 'confirmed' }];
+  const run = (status, sent) => decideSend(input({
+    now: '2027-01-06T16:00:00Z', lists: rows([LIST3, seedList, { id: 20, name, tags: [] }]),
+    subscribers: rows([seedSub(91, waiting), seedSub(92)]),
+    campaigns: rows([campaign(8, '2027-01-05', { name, status, sent })]),
+  }));
+  for (const [status, sent] of [['paused', 0], ['scheduled', 0], ['running', 0], ['paused', 1]]) {
+    assert.deepEqual(run(status, sent).batchIds, [92], `${status} ${sent}`);
+  }
+  // A seed campaign that has finished is history: the next day mails the same seeds again.
+  assert.deepEqual(run('finished', 2).batchIds, [91, 92]);
+});
+
+test('a listmonk row without the fields a decision rests on stops the send', () => {
+  const broken = {
+    lists: [null, { id: 3 }],
+    subscribers: [null, { id: 1, email: 'a@b.test', status: 'enabled' }, sub(1, { lists: [{ id: 3 }] }), sub(1, { email: null })],
+    campaigns: [null, { id: 1, name: 'x', status: 'finished' }, { id: 1, name: 'x', sent: 1 }, campaign(1, '2027-01-05', { started_at: 'soon' })],
+    bounces: [null, { type: 'hard' }, { type: 'hard', created_at: 'yesterday' }],
+  };
+  for (const [key, list] of Object.entries(broken)) {
+    for (const row of list) assert.equal(decideSend(input({ [key]: rows([row]) })).reason, 'source-unreadable', `${key} ${JSON.stringify(row)}`);
+  }
 });
 
 test('guardrail limits, late events, repeats and expiry', () => {
@@ -298,6 +333,9 @@ test('Kit signups are counted inside exactly 24 hours, for the Konative account 
     kit({ account: { primary_email_address: 'other@tolowa.net' } }, null),
     kit(ourAccount, { error: 'x' }),
     kit(ourAccount, signups(['2027-01-12T15:00:00Z'], true)),
+    kit(ourAccount, { subscribers: [{}], pagination: { has_next_page: false } }),
+    kit(ourAccount, signups(['2027-01-12T15:00:00Z', 'not a date'])),
+    kit(ourAccount, signups(['2027-01-12T15:00:00Z', undefined], true)),
   ]) {
     assert.deepEqual([failed.kitSignups24h, failed.notify, failed.priority], [null, true, 4], failed.kitStatus);
   }
@@ -467,17 +505,31 @@ test('a redeploy never touches another workflow\'s credential of the same name',
   assert.deepEqual(split.writes, []);
 });
 
-/** n8n, its test webhooks and listmonk, as the verify script sees them. `fault` breaks one thing. */
+test('a pulse-only deploy leaves an active sender and its listmonk login alone', async () => {
+  const active = fakeN8n({ connected: true, sendActive: true });
+  const result = await deploy({ pulseOnly: true, env: LISTMONK_ENV, fetchImpl: active.fetchImpl });
+  assert.equal(result.listmonkRefreshed, false);
+  assert.deepEqual(active.writes.map((w) => `${w.method} ${w.path}`), ['PUT /workflows/P']);
+});
+
+/** n8n, its test webhooks, listmonk, Twenty and Kit, as the verify script sees them. `fault` breaks one thing. */
 function fakeLive(fault = {}) {
   const answer = (body, status = 200) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
   const uses = (nodeName, type) => ({ name: nodeName, credentials: { [type]: { id: nodeName, name: nodeName } }, parameters: {} });
   const workflows = new Map([
     [ERROR_WORKFLOW_ID, { id: ERROR_WORKFLOW_ID, name: 'errors', nodes: [{ parameters: { url: 'https://ntfy.sh/topic-from-n8n' } }] }],
     ['S', { id: 'S', name: SEND_NAME, active: Boolean(fault.senderActive), nodes: [uses('Lists', 'httpBasicAuth'), uses('Twenty opt-outs', 'httpHeaderAuth')] }],
-    ['P', { id: 'P', name: PULSE_NAME, active: true, nodes: [] }],
+    ['P', { id: 'P', name: PULSE_NAME, active: true, nodes: fault.kit ? [uses('Kit account', 'httpHeaderAuth')] : [] }],
   ]);
-  // Left by some other run: cleanup must not delete these.
-  const listmonk = { campaigns: [{ id: 1, name: TEST_DRAFT_NAME, status: 'draft', sent: 0 }], lists: [{ id: 1, name: TEST_DRAFT_NAME }] };
+  // The first campaign and list are another run's: cleanup must not delete them.
+  const listmonk = {
+    campaigns: [
+      { id: 1, name: TEST_DRAFT_NAME, status: 'draft', sent: 0, lists: [{ id: 5 }] },
+      { id: 2, name: 'Earlier send', status: 'finished', sent: 2, lists: [{ id: 3 }], started_at: '2026-01-01T00:00:00Z' },
+    ],
+    lists: [{ id: 1, name: TEST_DRAFT_NAME }],
+    bounces: [],
+  };
   let next = 100;
   const webhook = (path, init) => {
     const w = [...workflows.values()].find((x) => x.nodes[0]?.parameters.path === path);
@@ -492,18 +544,28 @@ function fakeLive(fault = {}) {
       const name = /const name = "([^"]+)"/.exec(w.nodes.find((n) => n.name === 'Decide').parameters.jsCode)[1];
       next += 1;
       listmonk.lists.push({ id: next, name });
-      listmonk.campaigns.push({ id: next, name, status: 'draft', sent: fault.sent ?? 0 });
+      listmonk.campaigns.push({ id: next, name, status: 'draft', sent: fault.sent ?? 0, lists: [{ id: next }] });
       return answer({ status: 'draft', members: 4 });
     }
-    return answer({ sent24h: 0, sentTotal: 2, kitStatus: 'not connected' });
+    return answer({
+      since: new Date(Date.now() - 86400000).toISOString(),
+      sent24h: 0, sentTotal: 2, cadenceSentTotal: 0, bounced24h: 0, complaints24h: 0, responded24h: 0,
+      kitSignups24h: fault.kit ? 1 : null,
+      kitStatus: fault.kit ? 'ok' : 'not connected: no Konative Kit API key',
+      ...fault.pulse,
+    });
   };
   const fetchImpl = async (url, init = {}) => {
     const method = init.method ?? 'GET';
     if (url.includes('/webhook/')) return webhook(url.split('/webhook/')[1], init);
+    if (url === TWENTY) return answer({ data: { notes: { totalCount: 0 } } });
+    if (url.startsWith('https://api.kit.com/')) {
+      return answer({ subscribers: [{ created_at: new Date().toISOString() }], pagination: { has_next_page: false } });
+    }
     if (url.startsWith(LISTMONK)) {
-      const [, kind, id] = /\/api\/(campaigns|lists)(?:\/(\d+))?/.exec(url);
+      const [, kind, id] = /\/api\/(campaigns|lists|bounces)(?:\/(\d+))?/.exec(url);
       if (method === 'DELETE') listmonk[kind] = listmonk[kind].filter((x) => x.id !== Number(id));
-      return answer({ data: { results: listmonk[kind] } });
+      return answer({ data: { results: listmonk[kind], total: listmonk[kind].length } });
     }
     const path = url.split('/api/v1')[1];
     if (path.startsWith('/workflows?')) return answer({ data: [...workflows.values()] });
@@ -521,18 +583,30 @@ function fakeLive(fault = {}) {
 }
 
 test('verify passes a good build and fails each broken one, cleaning up only its own resources', async () => {
-  const run = (live) => verify({ env: LISTMONK_ENV, fetchImpl: live.fetchImpl, sleep: async () => {}, log: () => {} });
-  const good = fakeLive();
-  await run(good);
-  const faults = [{ anonymous: 200 }, { status: 500 }, { senderActive: true }, { breachIgnored: true }, { breachBatch: 8 }, { noException: true }, { sent: 1 }];
+  const env = { ...LISTMONK_ENV, TWENTY_API_TOKEN: randomUUID(), KONATIVE_KIT_API_KEY: randomUUID() };
+  const run = (live) => verify({ env, fetchImpl: live.fetchImpl, sleep: async () => {}, log: () => {} });
+  const untouched = (live, label) => {
+    assert.deepEqual([...live.workflows.keys()], [ERROR_WORKFLOW_ID, 'S', 'P'], label);
+    assert.deepEqual(live.listmonk.lists.map((l) => l.id), [1], label);
+    assert.deepEqual(live.listmonk.campaigns.map((c) => c.id).filter((id) => id <= 2), [1, 2], label);
+  };
+  for (const fault of [{}, { kit: true }]) {
+    const good = fakeLive(fault);
+    await run(good);
+    untouched(good, JSON.stringify(fault));
+    assert.equal(good.listmonk.campaigns.length, 2);
+  }
+  const faults = [
+    { anonymous: 200 }, { status: 500 }, { senderActive: true }, { breachIgnored: true }, { breachBatch: 8 }, { noException: true }, { sent: 1 },
+    { pulse: { sentTotal: 3 } }, { pulse: { sent24h: 1 } }, { pulse: { cadenceSentTotal: 1 } }, { pulse: { bounced24h: 1 } },
+    { pulse: { complaints24h: 1 } }, { pulse: { responded24h: null } }, { pulse: { since: '2026-01-01T00:00:00Z' } },
+    { pulse: { kitSignups24h: 0 } }, { kit: true, pulse: { kitStatus: 'unreadable: x', kitSignups24h: null } }, { kit: true, pulse: { kitSignups24h: 5 } },
+  ];
   for (const fault of faults) {
     const live = fakeLive(fault);
     await assert.rejects(run(live), /verify failed/, JSON.stringify(fault));
-    assert.deepEqual([...live.workflows.keys()], [ERROR_WORKFLOW_ID, 'S', 'P'], JSON.stringify(fault));
-    assert.equal(live.listmonk.lists.length, 1, JSON.stringify(fault));
-    assert.equal(live.listmonk.campaigns.filter((c) => c.name === TEST_DRAFT_NAME).length, 1);
+    untouched(live, JSON.stringify(fault));
   }
-  assert.deepEqual([good.listmonk.campaigns.length, good.listmonk.lists.length, good.workflows.size], [1, 1, 3]);
 });
 
 test('the committed JSON matches the builder, and every Code node parses', () => {

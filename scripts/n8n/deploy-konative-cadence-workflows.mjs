@@ -9,7 +9,8 @@
  *
  * LISTMONK_API_USER creates the n8n credential, or updates it after a password change.
  * To connect Kit, also set KONATIVE_KIT_API_KEY (a key for konative@tolowa.net).
- * --pulse-only leaves the send workflow alone, for changes after KON-62 has activated it.
+ * --pulse-only leaves the send workflow and its listmonk login alone, for changes after KON-62 has
+ * activated it.
  * The alert topic is copied from the fleet's error-alert workflow (or KONATIVE_ALERT_TOPIC).
  */
 import { pathToFileURL } from 'node:url';
@@ -104,7 +105,9 @@ export async function deploy({ activatePulse = false, pulseOnly = false, env = p
   const kitName = 'Konative Kit API key';
   const foundListmonk = ownCredential(own, 'httpBasicAuth', listmonkName);
   const foundKit = ownCredential(own, 'httpHeaderAuth', kitName);
-  const listmonk = await ensureCredential(foundListmonk, 'httpBasicAuth', listmonkName, listmonkData, opts);
+  // Both workflows share this credential, so a pulse-only run must not change the sender's login.
+  const listmonkRefresh = pulseOnly && foundListmonk ? null : listmonkData;
+  const listmonk = await ensureCredential(foundListmonk, 'httpBasicAuth', listmonkName, listmonkRefresh, opts);
   if (!listmonk) throw new Error('No listmonk credential on n8n yet: set LISTMONK_API_USER');
   const kit = await ensureCredential(
     foundKit,
@@ -129,7 +132,7 @@ export async function deploy({ activatePulse = false, pulseOnly = false, env = p
   };
   const sendState = send ? await readBack(send.id) : null;
   if (sendState?.active && !pulseOnly) throw new Error(`The send workflow ${sendState.id} reads back active. Deactivate it now.`);
-  return { send: sendState, pulse: await readBack(pulse.id), kitConnected: Boolean(kit) };
+  return { send: sendState, pulse: await readBack(pulse.id), kitConnected: Boolean(kit), listmonkRefreshed: Boolean(foundListmonk && listmonkRefresh) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

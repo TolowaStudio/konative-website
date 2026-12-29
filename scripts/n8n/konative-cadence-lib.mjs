@@ -44,6 +44,9 @@ export function normalizeEmail(value) {
   return (bracketed ? bracketed[1] : raw).trim().toLowerCase();
 }
 
+const isDate = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+const isAddress = (value) => value === null || typeof value === 'string';
+
 /** Twenty GraphQL pages for one connection. Anything short of a complete read throws. */
 function connectionEdges(pages, field) {
   if (!pages?.length) throw new Error(`twenty ${field}: no response`);
@@ -63,12 +66,12 @@ export function suppressionFromTwenty(peoplePages, notePages) {
   const emails = new Set();
   const personIds = new Set();
   const add = (person) => {
-    // Someone may have no address, but a record with no id or no email field is a broken read.
-    const additional = person?.emails?.additionalEmails ?? [];
-    if (!person?.id || !person.emails || typeof person.emails !== 'object' || !Array.isArray(additional)) {
-      throw new Error('twenty: unreadable person record');
-    }
-    const all = [person.emails.primaryEmail, ...additional];
+    // Someone may have no address (empty or null), but a missing or mistyped field is a broken read.
+    const additional = person?.emails?.additionalEmails;
+    const readable = typeof person?.id === 'string' && person.id !== '' && isAddress(person.emails?.primaryEmail) &&
+      (additional === null || (Array.isArray(additional) && additional.every((a) => typeof a === 'string')));
+    if (!readable) throw new Error('twenty: unreadable person record');
+    const all = [person.emails.primaryEmail, ...(additional ?? [])];
     const found = all.map(normalizeEmail).filter(Boolean);
     found.forEach((e) => emails.add(e));
     personIds.add(person.id);
@@ -120,16 +123,17 @@ export function abandonedBatches(lists, cadence) {
 const PENDING_STATUSES = ['scheduled', 'running', 'paused'];
 
 /**
- * Cadence campaigns that have mailed someone (`delivered`) or still may. A draft, or a cancelled or
- * finished campaign with nothing sent, never went out and is left off.
+ * Cadence campaigns that have mailed someone (`delivered`), still may (`pending`), or both. A draft,
+ * or a cancelled or finished campaign with nothing sent, never went out and is left off.
  */
 export function cadenceCampaigns(campaigns) {
   const pattern = new RegExp(`^${CAMPAIGN_PREFIX} T\\d+ (\\d{4}-\\d{2}-\\d{2}) s(\\d)( SEED)?$`);
   return campaigns.flatMap((c) => {
     const m = pattern.exec(c.name ?? '');
     const delivered = (c.sent ?? 0) > 0;
-    if (!m || (!delivered && !PENDING_STATUSES.includes(c.status))) return [];
-    return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0, delivered }];
+    const pending = PENDING_STATUSES.includes(c.status);
+    if (!m || (!delivered && !pending)) return [];
+    return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0, delivered, pending }];
   });
 }
 
@@ -189,14 +193,17 @@ export function slotQuota(cap, slot, seedOnly) {
   return Math.floor(cap / SLOT_HOURS.length) + (slot < cap % SLOT_HOURS.length ? 1 : 0);
 }
 
-/** `taken` names the batch lists already mailed or still waiting to send. */
-export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly, taken = new Set() }) {
+/**
+ * `taken` names the batch lists already mailed or waiting to send. `held` is the waiting ones:
+ * seeds are mailed again on later days, but never while an earlier campaign can still reach them.
+ */
+export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly, taken = new Set(), held = new Set() }) {
   if (size <= 0) return [];
   const eligible = subscribers
     .filter((s) => {
       const membership = onList(s, sourceListId);
       if (!membership || membership.subscription_status === 'unsubscribed' || s.status !== 'enabled') return false;
-      if (isSuppressed(s, suppression)) return false;
+      if (isSuppressed(s, suppression) || inBatch(s, held)) return false;
       return seedOnly || (membership.subscription_status === 'confirmed' && !inBatch(s, taken) && tiers.includes(s.attribs?.tier));
     })
     .sort((a, b) => a.id - b.id);
@@ -224,12 +231,23 @@ export function selectBatch({ subscribers, sourceListId, suppression, size, tier
   return [...a, ...b];
 }
 
+/** The fields each decision rests on. A row without them is a broken read, not an empty value. */
+const READABLE_ROW = {
+  lists: (r) => Number.isInteger(r.id) && typeof r.name === 'string',
+  subscribers: (r) => Number.isInteger(r.id) && typeof r.email === 'string' && typeof r.status === 'string' &&
+    Array.isArray(r.lists) && r.lists.every((l) => Number.isInteger(l?.id) && typeof l.subscription_status === 'string'),
+  campaigns: (r) => Number.isInteger(r.id) && typeof r.name === 'string' && typeof r.status === 'string' &&
+    Number.isInteger(r.sent) && (r.started_at === undefined || r.started_at === null || isDate(r.started_at)),
+  bounces: (r) => typeof r.type === 'string' && isDate(r.created_at),
+};
+
 /** Every row of a listmonk collection. A short or unreadable answer throws: a hidden row could hide a breach. */
 const results = (response, what) => {
   const rows = response?.data?.results;
   const total = response?.data?.total;
   if (!Array.isArray(rows) || typeof total !== 'number') throw new Error(`listmonk ${what}: unreadable`);
   if (total > rows.length) throw new Error(`listmonk ${what}: not every row was read`);
+  if (!rows.every((r) => r && READABLE_ROW[what](r))) throw new Error(`listmonk ${what}: a row is unreadable`);
   return rows;
 };
 
@@ -274,12 +292,12 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
       message: `No campaign went out for ${abandoned.join(', ')}. Those contacts stay eligible; delete any leftover draft, do not start it.`,
     });
   }
-  const stuck = cadence.filter((c) => !c.delivered && c.day < today).map((c) => c.name);
+  const stuck = cadence.filter((c) => c.pending && c.day < today).map((c) => c.name);
   if (stuck.length) {
     out.alerts.push({
       code: 'stuck-batch',
       title: 'Konative: a batch is stuck',
-      message: `${stuck.join(', ')} has sent nothing. Its contacts stay held until the campaign sends or is cancelled.`,
+      message: `${stuck.join(', ')} is still waiting to send. Its contacts stay held until the campaign finishes or is cancelled.`,
     });
   }
   const delivered = cadence.filter((c) => c.delivered);
@@ -321,6 +339,7 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
   const batch = selectBatch({
     subscribers: subs, sourceListId: sourceList.id, suppression, size, tiers: ramp.tiers, seedOnly: ramp.seedOnly,
     taken: batchNames(cadence),
+    held: batchNames(cadence.filter((c) => c.pending)),
   });
   if (!batch.length) return skip('no-eligible-contacts', `Nobody on list ${sourceList.id} is eligible for phase ${ramp.phase}.`);
 
@@ -352,6 +371,7 @@ function kitCount(account, signups, since) {
   }
   const rows = signups?.subscribers;
   if (!Array.isArray(rows)) return { signups: null, status: 'unreadable: the Kit subscriber read failed' };
+  if (!rows.every((r) => isDate(r?.created_at))) return { signups: null, status: 'unreadable: a Kit signup has no readable date' };
   const inWindow = rows.filter((r) => new Date(r.created_at) >= since).length;
   if (inWindow === rows.length && signups.pagination?.has_next_page !== false) {
     return { signups: null, status: 'unreadable: more signups than one page' };
@@ -369,7 +389,10 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
   const sum = (rows) => rows.reduce((n, c) => n + (c.sent ?? 0), 0);
   const events = results(bounces, 'bounces').filter((b) => new Date(b.created_at) >= since);
 
-  const count = (response, field) => (response?.errors?.length ? null : response?.data?.[field]?.totalCount ?? null);
+  const count = (response, field) => {
+    const total = response?.data?.[field]?.totalCount;
+    return !response?.errors?.length && Number.isInteger(total) ? total : null;
+  };
   const replies = count(replyNotes, 'notes');
   const captured = count(captureNotes, 'notes');
 

@@ -12,7 +12,8 @@ Edit the library, run the builder, then the deploy script (its header has the co
 The JSON in `n8n/` is generated; CI fails when it is stale. Do not edit it in n8n. It holds a
 placeholder for the alert topic: the deploy script fills it from n8n, and the topic must never be
 committed to this public repository. The deploy refuses to change an active send workflow; after
-KON-62 use `--pulse-only`, or deactivate it first.
+KON-62 use `--pulse-only`, or deactivate it first. `--pulse-only` never changes the shared listmonk
+login: to change that password, deactivate the sender, run the full deploy, and activate it again.
 
 To prove the live build without sending, run `scripts/n8n/verify-konative-cadence-on-n8n.mjs`.
 
@@ -32,8 +33,8 @@ Tue, Wed, Thu at 08, 09, 10 and 11 Pacific:
    is the record of who was mailed: never delete one. A list whose campaign never started raises
    an `abandoned-batch` alert and its contacts stay eligible; delete the leftover draft rather
    than starting it. A campaign that is scheduled, running or paused with nothing sent holds its
-   contacts without counting as mailed; left like that past its day it raises a `stuck-batch` alert.
-   Cancel it to release them.
+   contacts (seeds too) without counting as mailed; left like that past its day it raises a
+   `stuck-batch` alert. Cancel it to release them.
 
 Alerts and the pulse go to the fleet ntfy topic. The pulse notifies only when the last 24 hours had
 a send, bounce, complaint, reply or Kit signup, when the guardrail is paused, or when the reply or
