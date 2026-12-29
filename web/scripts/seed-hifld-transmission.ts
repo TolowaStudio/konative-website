@@ -5,21 +5,17 @@
  * Free, no auth. ~230k transmission line segments across the US.
  * We import lines with voltage >= 115 kV to keep storage reasonable (~8k records).
  *
- * Usage (from web/):
- *   SUPABASE_SERVICE_ROLE_KEY=<key> npx tsx scripts/seed-hifld-transmission.ts
+ * Usage (from web/, with DATABASE_URI in .env.local):
+ *   npx tsx --env-file=.env.local scripts/seed-hifld-transmission.ts
  *
  * Optional:
  *   MIN_KV=230    — minimum voltage to import (default 115)
  *   MAX_RECORDS=5000 — max records to import (default 3000)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { recordIngest, replaceAllRows, requireDatabase, runScript } from './lib/intel-db'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
-if (!SERVICE_ROLE_KEY) { console.error('ERROR: SUPABASE_SERVICE_ROLE_KEY required.'); process.exit(1) }
-
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+requireDatabase()
 
 const MIN_KV = parseInt(process.env.MIN_KV || '115')
 const MAX_RECORDS = parseInt(process.env.MAX_RECORDS || '3000')
@@ -130,29 +126,14 @@ async function main() {
 
   console.log(`  ${records.length} records with valid geometry`)
 
-  // Truncate and re-insert (full refresh)
-  console.log('  Truncating existing transmission_lines…')
-  await supabase.from('transmission_lines').delete().neq('id', 0)
+  console.log(`  Replacing transmission_lines with ${records.length} records…`)
+  const inserted = await replaceAllRows('transmission_lines', records)
+  console.log('  ✓ Done.')
 
-  const BATCH = 100
-  let inserted = 0
-  for (let i = 0; i < records.length; i += BATCH) {
-    const batch = records.slice(i, i + BATCH)
-    const { error } = await supabase.from('transmission_lines').insert(batch)
-    if (error) {
-      console.error(`  ✗ batch ${i}:`, error.message)
-    } else {
-      inserted += batch.length
-      process.stdout.write(`\r  inserted ${inserted}/${records.length}`)
-    }
-  }
-  console.log('\n  ✓ Done.')
-
-  await supabase.from('data_sources')
-    .upsert({ key: 'hifld_transmission', name: 'HIFLD Electric Transmission Lines', last_ingested_at: new Date().toISOString(), record_count: inserted }, { onConflict: 'key' })
+  await recordIngest({ key: 'hifld_transmission', name: 'HIFLD Electric Transmission Lines' }, inserted)
 
   console.log(`\nHIFLD seed complete. ${inserted} transmission lines inserted.`)
   console.log(`Source: https://hifld-geoplatform.opendata.arcgis.com/datasets/electric-power-transmission-lines`)
 }
 
-main().catch(e => { console.error(e); process.exit(1) })
+runScript(main)

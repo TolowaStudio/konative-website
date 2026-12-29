@@ -2,13 +2,10 @@
 /**
  * CLI wrapper for promoteCanadaQueue — run queue ingest + Sanity promotion.
  */
+import { requireDatabase, runScript } from './lib/intel-db'
 import { promoteCanadaQueueToSanity } from './promoteCanadaQueue'
 
-promoteCanadaQueueToSanity()
-  .then((summary) => {
-    console.log(JSON.stringify(summary, null, 2))
-  })
-  .catch((err) => {
-    console.error(err)
-    process.exit(1)
-  })
+runScript(async () => {
+  requireDatabase()
+  console.log(JSON.stringify(await promoteCanadaQueueToSanity(), null, 2))
+})

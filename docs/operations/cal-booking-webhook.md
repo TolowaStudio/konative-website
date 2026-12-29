@@ -10,9 +10,9 @@ verifies `X-Cal-Signature-256` (HMAC-SHA256 of the raw body), and:
    name embeds the booking uid, so a Cal.com retry does not duplicate it;
 2. emails `BREVO_TO` (Brevo) with who, what and when.
 
-After KON-10, re-import `konative-twenty-intake.workflow.json` (v2) so
-`calBooking` opportunities land in Twenty stage **MEETING** with attribution.
-The webhook route itself is unchanged. The route is fail-closed: no
+A retry does not duplicate the follow-up task either (KON-87): see
+[n8n intake](n8n/README.md). `calBooking` opportunities land in Twenty stage
+**MEETING**. The route is fail-closed: no
 `CAL_WEBHOOK_SECRET` → 503, bad signature → 401, CRM or email failure → 502
 (Cal.com retries). Unlike the contact form it treats a missing or failing CRM
 webhook as an error regardless of `CRM_WEBHOOK_REQUIRED`, because a webhook
@@ -46,10 +46,3 @@ CAL_WEBHOOK_EVENT_SLUGS"}` with no CRM write and no email. Unset = no filter. Th
 `/contact` page links the bare account URL, where a visitor can pick any event type,
 so decide the list deliberately (and prefer also scoping the Cal.com webhook to those
 event types in Cal.com). Which slugs are Konative's is Jeramey's call.
-
-## Also noticed (not changed here)
-
-`docs/operations/n8n/runtime-notes.md` records that the live workflow's
-Opportunity `lane` enum is `TRIBAL | DATACENTER | GENERAL`, while the checked-in
-`konative-twenty-intake.workflow.json` still emits `DATA_CENTER`, `GAMING`,
-`TRAVEL`, `ENTERPRISE`. The JSON export is stale against the live workflow.

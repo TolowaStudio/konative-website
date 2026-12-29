@@ -2,6 +2,7 @@ import { ZodSchema } from "zod";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
 import { getSanityWriteClient } from "@/sanity/writeClient";
 import { scoreInquiry, type TriageResult } from "@/lib/forms/triage";
+import { privateDocumentId } from "@/lib/forms/privateId";
 
 export type SubmitFailureStage = "persist" | "notify" | "crm";
 
@@ -58,6 +59,7 @@ export function extractAttribution(data: Record<string, unknown>): Record<string
   return out;
 }
 
+/** Resolves true only when the CRM webhook accepted the lead. */
 export async function forwardToCrm(args: {
   schemaType: string;
   docId: string;
@@ -65,7 +67,7 @@ export async function forwardToCrm(args: {
   triage: TriageResult | null;
   /** Override CRM_WEBHOOK_REQUIRED. Webhook-driven callers pass true so a lost lead returns an error, not a silent 200. */
   required?: boolean;
-}): Promise<void> {
+}): Promise<boolean> {
   const crmWebhookUrl = trimEnv(process.env.TWENTY_INTAKE_WEBHOOK_URL) || trimEnv(process.env.INQUIRY_WEBHOOK_URL);
   const crmRequired = args.required ?? isCrmWebhookRequired();
 
@@ -79,7 +81,7 @@ export async function forwardToCrm(args: {
     console.warn(
       `[submitForm] CRM intake webhook not set — ${args.schemaType} remains in Sanity (doc ${args.docId})`,
     );
-    return;
+    return false;
   }
 
   const token = trimEnv(process.env.TWENTY_INTAKE_WEBHOOK_TOKEN);
@@ -109,10 +111,16 @@ export async function forwardToCrm(args: {
     if (crmRequired) {
       throw new Error(`CRM webhook failed (${res.status})`);
     }
+    return false;
   }
+  return true;
 }
 
-/** Validate → persist to Sanity → notify via Brevo and CRM automation (fail-closed). */
+/**
+ * Validate → persist to Sanity → notify via Brevo → forward to the CRM.
+ * Email and CRM are independent: a Brevo failure never stops the CRM forward,
+ * and the visitor sees an error only when neither one took the lead.
+ */
 export async function submitForm<T extends Record<string, unknown>>(
   options: SubmitOptions<T>,
 ): Promise<SubmitResult> {
@@ -135,8 +143,9 @@ export async function submitForm<T extends Record<string, unknown>>(
   try {
     const client = getSanityWriteClient();
     const doc = await client.create({
-      _type: schemaType,
       ...(parsed.data as Record<string, unknown>),
+      _type: schemaType,
+      _id: privateDocumentId(schemaType),
       submittedAt: new Date().toISOString(),
     });
     docId = doc._id;
@@ -170,7 +179,7 @@ export async function submitForm<T extends Record<string, unknown>>(
     console.error(`[submitForm] Triage scoring/patch failed for ${schemaType} (doc ${docId}):`, err);
   }
 
-  // 4. Notify via Brevo — awaited, fail-closed. Persist already succeeded.
+  // 4. Notify via Brevo — awaited. A failure is held until the CRM forward has run.
   // .trim() guards against secrets set with a trailing newline (e.g. `echo`
   // instead of `printf` into Secret Manager).
   const notifyTo = trimEnv(process.env.BREVO_TO);
@@ -188,6 +197,7 @@ export async function submitForm<T extends Record<string, unknown>>(
     emailHtml ||
     `<h2>${emailSubject}</h2><pre>${JSON.stringify(parsed.data, null, 2)}</pre><p>Sanity doc: ${docId}</p>`;
 
+  let notified = false;
   try {
     await sendTransactionalEmail({
       to: notifyTo,
@@ -196,8 +206,14 @@ export async function submitForm<T extends Record<string, unknown>>(
       html: `${triageHtml}${baseHtml}`,
       logLabel: `internal notification for ${schemaType} (doc ${docId})`,
     });
+    notified = true;
+  } catch (err) {
+    console.error(`[submitForm] Brevo error for ${schemaType} (doc ${docId}):`, err);
+  }
 
-    if (confirmationEmail) {
+  // The receipt is a courtesy: losing it must not tell the visitor the form failed.
+  if (confirmationEmail) {
+    try {
       await sendTransactionalEmail({
         to: confirmationEmail.to,
         from,
@@ -205,21 +221,16 @@ export async function submitForm<T extends Record<string, unknown>>(
         html: confirmationEmail.html,
         logLabel: `confirmation email for ${schemaType} (doc ${docId})`,
       });
+    } catch (err) {
+      console.error(`[submitForm] Confirmation email failed for ${schemaType} (doc ${docId}):`, err);
     }
-  } catch (err) {
-    console.error(`[submitForm] Brevo error for ${schemaType} (doc ${docId}):`, err);
-    return {
-      ok: false,
-      stage: "notify",
-      id: docId,
-      message: "Failed to send notification. Please try again.",
-    };
   }
 
   // 5. Forward to Twenty/n8n when configured. Optional by default; fail-closed when
-  // CRM_WEBHOOK_REQUIRED=true. Lead and email are already durable at this point.
+  // CRM_WEBHOOK_REQUIRED=true. The lead is already durable in Sanity at this point.
+  let forwarded = false;
   try {
-    await forwardToCrm({
+    forwarded = await forwardToCrm({
       schemaType,
       docId,
       data: parsed.data as Record<string, unknown>,
@@ -227,11 +238,23 @@ export async function submitForm<T extends Record<string, unknown>>(
     });
   } catch (err) {
     console.error(`[submitForm] CRM webhook error for ${schemaType} (doc ${docId}):`, err);
+    // Optional CRM: a thrown error (network, timeout) is no more fatal than a non-OK response.
+    if (notified && isCrmWebhookRequired()) {
+      return {
+        ok: false,
+        stage: "crm",
+        id: docId,
+        message: "Failed to route inquiry. Please try again.",
+      };
+    }
+  }
+
+  if (!notified && !forwarded) {
     return {
       ok: false,
-      stage: "crm",
+      stage: "notify",
       id: docId,
-      message: "Failed to route inquiry. Please try again.",
+      message: "Failed to send notification. Please try again.",
     };
   }
 

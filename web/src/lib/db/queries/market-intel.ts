@@ -1,4 +1,5 @@
 import { getD1, rethrowD1OperationFailure } from "@/lib/db/client";
+import { toNullableNumber } from "@/lib/db/legacy-schema";
 import { stateMatchValues } from "@/lib/db/queries/state-match";
 
 export async function queryNetworkFacilitiesByState(
@@ -80,7 +81,11 @@ export async function queryGenerationPipelineByState(
         capacity_mw: number | null;
         planned_year: number | null;
       }>();
-    return results ?? [];
+    return (results ?? []).map((row) => ({
+      ...row,
+      capacity_mw: toNullableNumber(row.capacity_mw),
+      planned_year: toNullableNumber(row.planned_year),
+    }));
   } catch (error) {
     return rethrowD1OperationFailure("queryGenerationPipelineByState", error);
   }

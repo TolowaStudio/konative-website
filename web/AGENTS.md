@@ -10,9 +10,9 @@ Next.js site for connectivity intelligence, carrier-neutral brokerage, datacente
 - **Data:** Supabase `tcbworxmlmxoyzcvdjhh` for intelligence tables and `/api/v1/*`
 - **CMS:** Sanity
 - **Newsletter (Briefing):** Kit — form `10232167` via `KitBriefingSignup` (Ghost remains for blog/dispatch archive content only)
-- **Intake automation:** Twenty + n8n on Railway
+- **Intake automation:** Twenty + n8n (contabo-estate; Railway is retired)
 - **DNS:** Bunny (`kiki` / `coco`); Porkbun registrar only — never flip NS to Porkbun
-- **Secrets:** GCP Secret Manager → Cloud Run
+- **Secrets:** Phase (`konative` app); Cloud Run loads them at boot (`web/docker/boot.mjs`)
 
 Do **not** recommend Cloudflare Workers/OpenNext, D1, R2, KV, or Workers AI as the Konative platform. Cloudflare is leftover-only in this stack.
 
@@ -33,9 +33,9 @@ Do **not** recommend Cloudflare Workers/OpenNext, D1, R2, KV, or Workers AI as t
 ## Core principles
 
 1. Consistency over one-off customization — shared brokerage brand system.
-2. Phase-based delivery — current approved milestone only (`PLAN.md` when relevant).
+2. Finish the whole ticket — the Plane ticket sets the scope; `PLAN.md` is kickoff history.
 3. No chaos architecture — no new pages/blocks/schema without clear reason.
-4. Small safe iterations — state plan and expected files before major edits.
+4. Reviewable commits — do not refactor unrelated areas.
 5. Notion is the visible system of record — log outcomes to the AI OS workspace when tooling is available.
 
 ## Page scope (primary)
@@ -47,14 +47,13 @@ Home · Connectivity · Datacenters · Intelligence · Markets · Map/coverage �
 | Item | Rule |
 |------|------|
 | News ingest | **On** — daily GitHub Action `ingest-news.yml` (06:00 UTC); see `web/docs/news-ingest-schedule.md` |
-| Outreach campaign | **Wait for Claude** — no autonomous campaign sends |
+| Outreach campaign | **Plan-first** — no campaign send until Jeramey says |
 | Kit (Briefing) | **Active** — only public newsletter opt-in path (form `10232167`) |
 | Public hostname cutover | Only after Cloud Run health verified on production URLs |
 | Cloud SQL / D1 / R2 | Not the active data plane — Supabase remains source for intel tables |
 
 ## Execution
 
-- Restate milestone and file list before major work.
 - TypeScript throughout; prefer server components unless interactivity requires client.
 - Use design tokens and existing naming; edit existing files over parallel alternatives.
 - Architecture/deploy/data-model changes: note in `docs/decisions.md`.

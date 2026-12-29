@@ -8,7 +8,7 @@ Source of truth for parallel work across Claude Code Desktop + Cursor. Plan: [No
 |---|---|---|---|---|---|
 | **A · ETL pipelines** | Cursor (Sonnet) | `~/repos/konative-wt-etl` | `feat/etl-canada-p0` | `web/scripts/etl/**` (new dir), `tiles/v1/manifest.json` | `web/src/components/**`, `web/src/app/**` |
 | **B · Map layers + tiles UI** | Claude Code Desktop (Opus) | `~/repos/konative-wt-map` | `feat/map-layers-canada` | `web/src/components/DataCenterMap.tsx`, `web/src/app/(frontend)/map/**`, `web/src/app/(frontend)/api/v1/map-data/**` | `web/scripts/**` |
-| **C · Queue ingest + API** | Cursor (Sonnet) | `~/repos/konative-wt-queue` | `feat/queue-ingest` | `web/scripts/queue/**`, `web/src/app/(frontend)/api/v1/queue/**`, Supabase migrations under `web/supabase/migrations/**` | `web/src/components/DataCenterMap.tsx` |
+| **C · Queue ingest + API** | Cursor (Sonnet) | `~/repos/konative-wt-queue` | `feat/queue-ingest` | `web/scripts/queue/**`, `web/src/app/(frontend)/api/v1/queue/**`, SQL migrations under `web/scripts/migrations/**` | `web/src/components/DataCenterMap.tsx` |
 | **D · `/licenses` + attribution UI** | Claude Code Desktop (Haiku) | `~/repos/konative-wt-ui` | `feat/map-ui-licenses` | `web/src/app/(frontend)/licenses/**`, `web/src/components/LayerCredits.tsx`, footer link | `web/scripts/**`, queue API |
 
 ## Contracts (do not edit outside listed owner)

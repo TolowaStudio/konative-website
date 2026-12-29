@@ -12,7 +12,7 @@
 ## Preconditions (production)
 
 1. Cloud Run: `BREVO_*`, `TWENTY_INTAKE_WEBHOOK_*`, `CRM_WEBHOOK_REQUIRED=true` (see `deploy-cloud-run.yml`).
-2. n8n: import `docs/operations/n8n/konative-twenty-intake.workflow.json` (v2 / KON-10), activate, matching `KONATIVE_INTAKE_TOKEN`.
+2. n8n: the live workflow is active and matches `docs/operations/n8n/konative-twenty-intake.workflow.json` (see [n8n intake](n8n/README.md)).
 3. Cal: GCP secret `konative-cal-webhook-secret`, redeploy so `CAL_WEBHOOK_SECRET` binds; Cal.com subscriber → `https://konative.com/api/cal/webhook`, trigger Booking created. Set `CAL_WEBHOOK_EVENT_SLUGS=15min` if the account webhook is not event-scoped.
 4. Unconfigured Cal webhook returns **503** (fail-closed).
 
@@ -46,7 +46,7 @@ Book `jeramey-james/15min` with the same TEST identity (or POST a signed `BOOKIN
 ## Regression (repo)
 
 ```bash
-# executes the n8n Code nodes against sample envelopes (stage, lane, source, attribution)
+# walks the n8n graph against a fake Twenty (stage, lane, source, one task per booking)
 node --test scripts/test-konative-intake-workflow-contract.mjs   # also runs in CI (Repo script tests)
 cd web && npm test -- --run calBooking "src/app/(frontend)/api/cal/webhook"
 ```

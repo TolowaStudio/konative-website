@@ -2,7 +2,7 @@
  * ntia-outreach-send.ts
  *
  * NTIA Round 3 first-touch outreach campaign. Reads TBCP awardees from
- * Supabase `tbcp_awards` (service-role key), selects the segment that hasn't
+ * `tbcp_awards` (DATABASE_URI), selects the segment that hasn't
  * been contacted yet, renders a personalized first-touch email (Konative
  * brokers the operational connectivity layer TBCP grants don't fund —
  * vendor-neutral, sovereignty-aware, $0 to the Tribe; NTIA Round 3 NOFO
@@ -37,7 +37,7 @@
  * SCHEMA GAP (confirmed against scripts/migrations/001_konative_intelligence_tables.sql):
  * `tbcp_awards` as migrated has NO `email` column — the awardee's contact
  * email is not part of this table today. The SELECT below asks for `email`
- * defensively; if the column does not exist in the live database, Supabase
+ * defensively; if the column does not exist in the live database, Postgres
  * will error on that query and this script logs it clearly rather than
  * silently sending to nobody. Before this campaign can run for real, either
  * (a) add an `email` column (migration) and populate it via enrichment
@@ -47,7 +47,7 @@
 
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createClient } from "@supabase/supabase-js";
+import { requireDatabase, runScript, selectRows, updateRows } from "./lib/intel-db";
 import { createCanaryBatch, transitionCanaryToSending } from "../src/lib/outreach/campaign/batchLifecycle";
 import { sendOutreachEmail, type OutreachEmail, type OutreachResult } from "../src/lib/outreach/mailgun";
 import { assertNotSuppressed, type SuppressionChecker } from "../src/lib/outreach/suppression";
@@ -124,57 +124,41 @@ async function main() {
     process.exit(1);
   }
 
-  const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const SERVICE_KEY =
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-
-  if (!SUPABASE_URL || !SERVICE_KEY) {
-    console.error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Source web/.env.local first.",
-    );
-    process.exit(1);
-  }
-
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    auth: { persistSession: false },
-  });
+  requireDatabase();
 
   console.log("Konative — NTIA Round 3 outreach campaign");
   console.log(
     `Mode: ${args.dryRun ? "DRY RUN (no sends, no writes)" : "LIVE SEND"} | limit=${args.limit} | round=${args.round}`,
   );
 
-  let query = supabase
-    .from("tbcp_awards")
-    .select("id, slug, grantee_name, tribe_name, state, award_amount_usd, nofo_round, outreach_status, email")
-    .or(UNTOUCHED_STATUSES.map(s => `outreach_status.eq.${s}`).concat("outreach_status.is.null").join(","))
-    .limit(args.limit);
-
-  if (args.round !== "any") {
-    query = query.eq("nofo_round", args.round);
-  }
-
-  const { data: rows, error } = await query;
-
-  if (error) {
-    console.error("Read failed:", error.message);
-    if (/column .*email.* does not exist/i.test(error.message)) {
+  let rows: CampaignRow[];
+  try {
+    rows = await selectRows<CampaignRow>(
+      `SELECT id, slug, grantee_name, tribe_name, state, award_amount_usd, nofo_round, outreach_status, email
+       FROM tbcp_awards
+       WHERE (outreach_status = ANY($1::text[]) OR outreach_status IS NULL)
+         AND ($2::text = 'any' OR nofo_round = $2::text)
+       LIMIT $3`,
+      [UNTOUCHED_STATUSES, args.round, args.limit],
+    );
+  } catch (error) {
+    if (/column .*email.* does not exist/i.test(String(error))) {
       console.error(
         "\nSCHEMA GAP: `tbcp_awards.email` does not exist in this database (see the" +
           " SCHEMA GAP note at the top of this script). Add an email column + populate it" +
           " via enrichment before this campaign can select real recipients.",
       );
     }
-    process.exit(1);
+    throw error;
   }
-  if (!rows || rows.length === 0) {
+  if (rows.length === 0) {
     console.log("No untouched rows matched the segment. Nothing to do.");
     return;
   }
 
   console.log(`Selected ${rows.length} row(s) for this batch.`);
 
-  const sampleRow = rows[0] as CampaignRow;
+  const sampleRow = rows[0];
   const sampleRendered = renderNtiaRound3Email(sampleRow);
   const gateMode = resolveOutreachScriptSendGateMode(args.dryRun);
   const canaryBatch = await createCanaryBatch({
@@ -207,7 +191,7 @@ async function main() {
   let failed = 0;
   const failedSamples: string[] = [];
 
-  for (const row of rows as CampaignRow[]) {
+  for (const row of rows) {
     const to = (row.email || "").trim();
     if (!to) {
       skippedNoEmail++;
@@ -257,13 +241,11 @@ async function main() {
 
     // Only update status after a CONFIRMED successful send. Single-column
     // write, no destructive operations.
-    const { error: updErr } = await supabase
-      .from("tbcp_awards")
-      .update({ outreach_status: "outreach_sent" })
-      .eq("id", row.id);
-
-    if (updErr) {
-      console.error(`    ! status update failed for ${row.slug}: ${updErr.message}`);
+    try {
+      await updateRows("tbcp_awards", { outreach_status: "outreach_sent" }, { column: "id", matches: [row.id] });
+    } catch (error) {
+      process.exitCode = 1;
+      console.error(`    ! status update failed for ${row.slug}: ${error instanceof Error ? error.message : error}`);
     }
   }
 
@@ -282,8 +264,5 @@ async function main() {
 
 const invokedPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : "";
 if (import.meta.url === invokedPath) {
-  main().catch(err => {
-    console.error("Fatal:", err);
-    process.exit(1);
-  });
+  void runScript(main);
 }

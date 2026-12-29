@@ -4,17 +4,13 @@
  * Fetches active streamflow + groundwater monitoring sites near major DC markets.
  * Free, no auth required. Uses USGS NWIS REST API (RDB format).
  *
- * Usage (from web/):
- *   SUPABASE_SERVICE_ROLE_KEY=<key> npx tsx scripts/seed-usgs-water.ts
+ * Usage (from web/, with DATABASE_URI in .env.local):
+ *   npx tsx --env-file=.env.local scripts/seed-usgs-water.ts
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { recordIngest, replaceAllRows, requireDatabase, runScript } from './lib/intel-db'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcbworxmlmxoyzcvdjhh.supabase.co'
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
-if (!SERVICE_ROLE_KEY) { console.error('ERROR: SUPABASE_SERVICE_ROLE_KEY required.'); process.exit(1) }
-
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+requireDatabase()
 
 const NWIS_BASE = 'https://waterservices.usgs.gov/nwis/site/'
 
@@ -125,22 +121,13 @@ async function main() {
 
   console.log(`  ${records.length} records with valid geometry`)
 
-  console.log('  Truncating existing water_sites…')
-  await supabase.from('water_sites').delete().neq('id', 0)
+  console.log(`  Replacing water_sites with ${records.length} records…`)
+  const inserted = await replaceAllRows('water_sites', records)
+  console.log('  ✓ Done.')
 
-  const BATCH = 200
-  let inserted = 0
-  for (let i = 0; i < records.length; i += BATCH) {
-    const { error } = await supabase.from('water_sites').insert(records.slice(i, i + BATCH))
-    if (error) { console.error(`  ✗ batch ${i}:`, error.message) }
-    else { inserted += Math.min(BATCH, records.length - i); process.stdout.write(`\r  inserted ${inserted}/${records.length}`) }
-  }
-  console.log('\n  ✓ Done.')
-
-  await supabase.from('data_sources')
-    .upsert({ key: 'usgs_nwis', name: 'USGS National Water Information System', last_ingested_at: new Date().toISOString(), record_count: inserted }, { onConflict: 'key' })
+  await recordIngest({ key: 'usgs_nwis', name: 'USGS National Water Information System' }, inserted)
 
   console.log(`\nUSGS NWIS seed complete. ${inserted} water sites inserted.`)
 }
 
-main().catch(e => { console.error(e); process.exit(1) })
+runScript(main)
