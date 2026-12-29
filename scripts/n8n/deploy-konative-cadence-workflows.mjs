@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 /**
- * KON-64: create or update the two workflows on n8n. Never activates the send workflow.
+ * KON-64: create or update the two workflows on n8n. Never activates the send workflow, and
+ * refuses to change it while it is active.
  *
  *   motion-secret run motion-n8n-api-key N8N_API_KEY -- \
  *   motion-secret run LISTMONK-API-USER LISTMONK_API_USER -- \
- *     node scripts/n8n/deploy-konative-cadence-workflows.mjs [--activate-pulse]
+ *     node scripts/n8n/deploy-konative-cadence-workflows.mjs [--activate-pulse] [--pulse-only]
  *
- * LISTMONK_API_USER is only needed the first time (it creates the n8n credential).
+ * LISTMONK_API_USER creates the n8n credential, or updates it after a password change.
  * To connect Kit, also set KONATIVE_KIT_API_KEY (a key for konative@tolowa.net).
+ * --pulse-only leaves the send workflow alone, for changes after KON-62 has activated it.
+ * The alert topic is copied from the fleet's error-alert workflow (or KONATIVE_ALERT_TOPIC).
  */
 import { pathToFileURL } from 'node:url';
 
 import {
-  DEFAULT_CREDENTIALS, PULSE_NAME, SEND_NAME, buildPulseWorkflow, buildSendWorkflow,
+  DEFAULT_CREDENTIALS, ERROR_WORKFLOW_ID, PULSE_NAME, SEND_NAME, buildPulseWorkflow, buildSendWorkflow,
 } from './build-konative-cadence-workflows.mjs';
 
 const BASE = 'https://n8n.tolowastudio.com/api/v1';
@@ -38,22 +41,45 @@ export async function listWorkflows(opts) {
   return all;
 }
 
-/** Reuse the credential a live workflow already points at; create it only when none does. */
+/** Reuse the credential a live workflow already points at, refreshing it when new data is given. */
 async function ensureCredential(existing, nodeType, name, data, opts) {
-  for (const wf of existing) {
-    for (const node of wf.nodes) {
-      const found = node.credentials?.[nodeType];
-      if (found?.name === name) return found;
-    }
+  const found = existing.flatMap((wf) => wf.nodes).map((node) => node.credentials?.[nodeType]).find((c) => c?.name === name);
+  if (found) {
+    if (data) await api('PATCH', `/credentials/${found.id}`, { data }, opts);
+    return found;
   }
   if (!data) return null;
   const created = await api('POST', '/credentials', { name, type: nodeType, data }, opts);
   return { id: created.id, name };
 }
 
-export async function deploy({ activatePulse = false, env = process.env, fetchImpl = fetch } = {}) {
+/** The ntfy topic is effectively a password, so it comes from n8n and never from this repository. */
+export function alertTopicFrom(workflows, env = process.env) {
+  if (env.KONATIVE_ALERT_TOPIC) return env.KONATIVE_ALERT_TOPIC;
+  const errorAlerts = workflows.find((w) => w.id === ERROR_WORKFLOW_ID);
+  for (const node of errorAlerts?.nodes ?? []) {
+    const topic = /^https:\/\/ntfy\.sh\/([A-Za-z0-9_-]+)$/.exec(node.parameters?.url ?? '')?.[1];
+    if (topic) return topic;
+  }
+  throw new Error('No alert topic: set KONATIVE_ALERT_TOPIC');
+}
+
+export async function deploy({ activatePulse = false, pulseOnly = false, env = process.env, fetchImpl = fetch } = {}) {
   const opts = { env, fetchImpl };
   const existing = await listWorkflows(opts);
+  const named = (name) => {
+    const matches = existing.filter((w) => w.name === name);
+    if (matches.length > 1) throw new Error(`${matches.length} workflows are named ${name}`);
+    return matches[0];
+  };
+  const liveSend = named(SEND_NAME);
+  const livePulse = named(PULSE_NAME);
+  // Checked before anything is written.
+  if (liveSend?.active && !pulseOnly) {
+    throw new Error('The send workflow is active. Refusing to change it: use --pulse-only, or deactivate it first.');
+  }
+  const alertTopic = alertTopicFrom(existing, env);
+
   let listmonkData = null;
   if (env.LISTMONK_API_USER) {
     const parsed = JSON.parse(env.LISTMONK_API_USER);
@@ -72,26 +98,25 @@ export async function deploy({ activatePulse = false, env = process.env, fetchIm
   );
   const credentials = { ...DEFAULT_CREDENTIALS, listmonk, kit };
 
-  const upsert = async (name, workflow) => {
-    const matches = existing.filter((w) => w.name === name);
-    if (matches.length > 1) throw new Error(`${matches.length} workflows are named ${name}`);
-    if (matches[0]) return api('PUT', `/workflows/${matches[0].id}`, workflow, opts);
-    return api('POST', '/workflows', workflow, opts);
-  };
-  const send = await upsert(SEND_NAME, buildSendWorkflow({ credentials }));
-  const pulse = await upsert(PULSE_NAME, buildPulseWorkflow({ credentials }));
+  const upsert = (current, workflow) =>
+    current ? api('PUT', `/workflows/${current.id}`, workflow, opts) : api('POST', '/workflows', workflow, opts);
+  const send = pulseOnly ? liveSend : await upsert(liveSend, buildSendWorkflow({ credentials, alertTopic }));
+  const pulse = await upsert(livePulse, buildPulseWorkflow({ credentials, alertTopic }));
   if (activatePulse) await api('POST', `/workflows/${pulse.id}/activate`, null, opts);
 
   const readBack = async (id) => {
     const w = await api('GET', `/workflows/${id}`, null, opts);
     return { id: w.id, name: w.name, active: w.active };
   };
-  return { send: await readBack(send.id), pulse: await readBack(pulse.id), kitConnected: Boolean(kit) };
+  const sendState = send ? await readBack(send.id) : null;
+  if (sendState?.active && !pulseOnly) throw new Error(`The send workflow ${sendState.id} reads back active. Deactivate it now.`);
+  return { send: sendState, pulse: await readBack(pulse.id), kitConnected: Boolean(kit) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    console.log(JSON.stringify(await deploy({ activatePulse: process.argv.includes('--activate-pulse') }), null, 2));
+    const flags = { activatePulse: process.argv.includes('--activate-pulse'), pulseOnly: process.argv.includes('--pulse-only') };
+    console.log(JSON.stringify(await deploy(flags), null, 2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

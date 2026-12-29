@@ -9,7 +9,12 @@ against listmonk at `https://lists.gokonative.com`.
 | Konative morning pulse (KON-64) | `bVkJCHQmY6V9XLmI` | active, 07:00 Pacific |
 
 Edit the library, run the builder, then the deploy script (its header has the command).
-The JSON beside this file is generated; CI fails when it is stale. Do not edit it in n8n.
+The JSON in `n8n/` is generated; CI fails when it is stale. Do not edit it in n8n. It holds a
+placeholder for the alert topic: the deploy script fills it from n8n, and the topic must never be
+committed to this public repository. The deploy refuses to change an active send workflow; after
+KON-62 use `--pulse-only`, or deactivate it first.
+
+To prove the live build without sending, run `scripts/n8n/verify-konative-cadence-on-n8n.mjs`.
 
 ## What a slot does
 
@@ -22,11 +27,14 @@ Tue, Wed, Thu at 08, 09, 10 and 11 Pacific:
    day and the next send day, then hold one phase lower for a week.
 4. Picks the batch: seed list first (3 seed days), then Tier A 20→40/day, 60/day, 100/day. Tier B
    is at most 20% of a batch, Tier C never goes, at most two contacts per company.
-5. Creates a list `KON-CADENCE T1 <date> s<slot>`, adds the batch, checks the count, creates the
-   campaign and starts it. A batch list is the record of who was mailed: never delete one.
+5. Creates a list `KON-CADENCE T1 <date> s<slot>`, adds the batch, checks that the list holds
+   exactly those people, creates the campaign and starts it. A batch list whose campaign went out
+   is the record of who was mailed: never delete one. A list whose campaign never started raises
+   an `abandoned-batch` alert and its contacts stay eligible; delete the leftover draft rather
+   than starting it.
 
 Alerts and the pulse go to the fleet ntfy topic. The pulse only notifies once there has been a
-cadence send, a reply or a Kit signup.
+cadence send, a reply or a Kit signup, or when a connected Kit cannot be read.
 
 ## Needed before activating (KON-62)
 

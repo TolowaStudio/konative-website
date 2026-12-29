@@ -49,8 +49,8 @@ function connectionEdges(pages, field) {
   if (!pages?.length) throw new Error(`twenty ${field}: no response`);
   const edges = [];
   for (const page of pages) {
-    if (page?.errors?.length || !page?.data?.[field]) throw new Error(`twenty ${field}: query failed`);
-    edges.push(...(page.data[field].edges ?? []));
+    if (page?.errors?.length || !Array.isArray(page?.data?.[field]?.edges)) throw new Error(`twenty ${field}: query failed`);
+    edges.push(...page.data[field].edges);
   }
   if (pages[pages.length - 1].data[field].pageInfo?.hasNextPage !== false) {
     throw new Error(`twenty ${field}: not every page was read`);
@@ -72,8 +72,10 @@ export function suppressionFromTwenty(peoplePages, notePages) {
   for (const edge of connectionEdges(peoplePages, 'people')) add(edge.node);
   for (const edge of connectionEdges(notePages, 'notes')) {
     const targets = edge.node?.noteTargets;
-    if (targets?.pageInfo?.hasNextPage) throw new Error('twenty notes: not every note target was read');
-    for (const target of targets?.edges ?? []) {
+    if (!Array.isArray(targets?.edges) || targets.pageInfo?.hasNextPage !== false) {
+      throw new Error('twenty notes: not every note target was read');
+    }
+    for (const target of targets.edges) {
       if (!add(target.node?.targetPerson)) throw new Error('twenty notes: suppression note without an address');
     }
   }
@@ -98,14 +100,22 @@ export const isSuppressed = (subscriber, suppression) =>
   suppression.personIds.has(subscriber.attribs?.twenty_person_id);
 
 const onList = (subscriber, listId) => (subscriber.lists ?? []).find((l) => l.id === listId);
-const inCadenceBatch = (subscriber) => (subscriber.lists ?? []).some((l) => String(l.name ?? '').startsWith(CAMPAIGN_PREFIX));
+/** A batch counts as mailed only when the campaign with the list's name went out. */
+const inMailedBatch = (subscriber, mailed) => (subscriber.lists ?? []).some((l) => mailed.has(l.name));
+export const mailedBatches = (cadence) => new Set(cadence.map((c) => c.name));
+
+/** Batch lists whose campaign never started. Their contacts are still unmailed, and someone should look. */
+export function abandonedBatches(lists, cadence) {
+  const mailed = mailedBatches(cadence);
+  return lists.map((l) => String(l.name ?? '')).filter((n) => n.startsWith(`${CAMPAIGN_PREFIX} `) && !mailed.has(n));
+}
 
 export function cadenceCampaigns(campaigns) {
   const pattern = new RegExp(`^${CAMPAIGN_PREFIX} T\\d+ (\\d{4}-\\d{2}-\\d{2}) s(\\d)( SEED)?$`);
   return campaigns.flatMap((c) => {
     const m = pattern.exec(c.name ?? '');
-    // A draft never went out, so it counts for nothing.
-    if (!m || c.status === 'draft') return [];
+    // A draft, or a campaign cancelled before its first message, never went out.
+    if (!m || c.status === 'draft' || (c.status === 'cancelled' && !c.sent)) return [];
     return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0 }];
   });
 }
@@ -166,14 +176,14 @@ export function slotQuota(cap, slot, seedOnly) {
   return Math.floor(cap / SLOT_HOURS.length) + (slot < cap % SLOT_HOURS.length ? 1 : 0);
 }
 
-export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly }) {
+export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly, mailed = new Set() }) {
   if (size <= 0) return [];
   const eligible = subscribers
     .filter((s) => {
       const membership = onList(s, sourceListId);
       if (!membership || membership.subscription_status === 'unsubscribed' || s.status !== 'enabled') return false;
       if (isSuppressed(s, suppression)) return false;
-      return seedOnly || (membership.subscription_status === 'confirmed' && !inCadenceBatch(s) && tiers.includes(s.attribs?.tier));
+      return seedOnly || (membership.subscription_status === 'confirmed' && !inMailedBatch(s, mailed) && tiers.includes(s.attribs?.tier));
     })
     .sort((a, b) => a.id - b.id);
   if (seedOnly) return eligible.slice(0, size);
@@ -181,7 +191,7 @@ export function selectBatch({ subscribers, sourceListId, suppression, size, tier
   // At most two contacts per company for this touch, counting those already mailed.
   const perCompany = new Map();
   const companyOf = (s) => s.attribs?.company_id || `sub-${s.id}`;
-  for (const s of subscribers.filter(inCadenceBatch)) perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);
+  for (const s of subscribers.filter((x) => inMailedBatch(x, mailed))) perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);
   const take = (tier, limit) => {
     const picked = [];
     for (const s of eligible) {
@@ -200,10 +210,12 @@ export function selectBatch({ subscribers, sourceListId, suppression, size, tier
   return [...a, ...b];
 }
 
+/** Every row of a listmonk collection. A short or unreadable answer throws: a hidden row could hide a breach. */
 const results = (response, what) => {
   const rows = response?.data?.results;
-  if (rows === null) return [];
-  if (!Array.isArray(rows)) throw new Error(`listmonk ${what}: unreadable`);
+  const total = response?.data?.total;
+  if (!Array.isArray(rows) || typeof total !== 'number') throw new Error(`listmonk ${what}: unreadable`);
+  if (total > rows.length) throw new Error(`listmonk ${what}: not every row was read`);
   return rows;
 };
 
@@ -226,7 +238,6 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
   try {
     allLists = results(lists, 'lists');
     subs = results(subscribers, 'subscribers');
-    if (subscribers.data.total > subs.length) throw new Error('listmonk subscribers: not every subscriber was read');
     allCampaigns = [...results(campaigns, 'campaigns'), ...(inject.campaigns ?? [])];
     allBounces = [...results(bounces, 'bounces'), ...(inject.bounces ?? [])];
     suppression = addListmonkOptOuts(suppressionFromTwenty(twentyPeople, twentyNotes), subs);
@@ -241,6 +252,14 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
   out.suppressedOnSource = subs.filter((s) => onList(s, SOURCE_LIST_ID) && isSuppressed(s, suppression)).length;
 
   const cadence = cadenceCampaigns(allCampaigns);
+  const abandoned = abandonedBatches(allLists, cadence);
+  if (abandoned.length) {
+    out.alerts.push({
+      code: 'abandoned-batch',
+      title: 'Konative: a batch never sent',
+      message: `No campaign went out for ${abandoned.join(', ')}. Those contacts stay eligible; delete any leftover draft, do not start it.`,
+    });
+  }
   const rail = guardrail(cadence, allBounces, today);
   out.guardrail = rail;
   if (rail.paused) {
@@ -276,7 +295,10 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
     }
   }
 
-  const batch = selectBatch({ subscribers: subs, sourceListId: sourceList.id, suppression, size, tiers: ramp.tiers, seedOnly: ramp.seedOnly });
+  const batch = selectBatch({
+    subscribers: subs, sourceListId: sourceList.id, suppression, size, tiers: ramp.tiers, seedOnly: ramp.seedOnly,
+    mailed: mailedBatches(cadence),
+  });
   if (!batch.length) return skip('no-eligible-contacts', `Nobody on list ${sourceList.id} is eligible for phase ${ramp.phase}.`);
 
   out.action = 'send';
@@ -298,12 +320,28 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
   return out;
 }
 
+/** Signups since `since`. Kit filters by date only and returns newest first, so the exact cutoff is applied here. */
+function kitCount(account, signups, since) {
+  if (account?.account?.primary_email_address !== KIT_ACCOUNT_EMAIL) {
+    return account?.account
+      ? { signups: null, status: 'refused: the key is not for the Konative Kit account' }
+      : { signups: null, status: 'unreadable: the Kit account check failed' };
+  }
+  const rows = signups?.subscribers;
+  if (!Array.isArray(rows)) return { signups: null, status: 'unreadable: the Kit subscriber read failed' };
+  const inWindow = rows.filter((r) => new Date(r.created_at) >= since).length;
+  if (inWindow === rows.length && signups.pagination?.has_next_page !== false) {
+    return { signups: null, status: 'unreadable: more signups than one page' };
+  }
+  return { signups: inWindow, status: 'ok' };
+}
+
 export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, captureNotes, kitAccount, kitSignups, kitConnected }) {
   const at = new Date(now);
   const since = new Date(at.getTime() - DAY_MS);
   const all = results(campaigns, 'campaigns');
   const subs = results(subscribers, 'subscribers');
-  const real = all.filter((c) => !(c.lists ?? []).every((l) => l.id === TEST_LIST_ID));
+  const real = all.filter((c) => !(c.lists?.length && c.lists.every((l) => l.id === TEST_LIST_ID)));
   const recent = real.filter((c) => c.started_at && new Date(c.started_at) >= since);
   const sum = (rows) => rows.reduce((n, c) => n + (c.sent ?? 0), 0);
   const events = results(bounces, 'bounces').filter((b) => new Date(b.created_at) >= since);
@@ -312,14 +350,10 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
   const replies = count(replyNotes, 'notes');
   const captured = count(captureNotes, 'notes');
 
-  let kit = { signups: null, status: 'not connected: no Konative Kit API key' };
-  if (kitConnected) {
-    const email = kitAccount?.account?.primary_email_address;
-    const total = kitSignups?.pagination?.total_count;
-    if (email !== KIT_ACCOUNT_EMAIL) kit = { signups: null, status: 'refused: the key is not for the Konative Kit account' };
-    else if (typeof total !== 'number') kit = { signups: null, status: 'unreadable' };
-    else kit = { signups: total, status: 'ok' };
-  }
+  const kit = kitConnected
+    ? kitCount(kitAccount, kitSignups, since)
+    : { signups: null, status: 'not connected: no Konative Kit API key' };
+  const kitFailed = kitConnected && kit.status !== 'ok';
 
   const today = localParts(at).day;
   const cadence = cadenceCampaigns(all);
@@ -328,7 +362,7 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
   const ramp = rampPhase(cadence, nextDay, rail.dropPhases);
   const untouched = subs.filter((s) => {
     const m = onList(s, SOURCE_LIST_ID);
-    return m && m.subscription_status === 'confirmed' && s.status === 'enabled' && !inCadenceBatch(s);
+    return m && m.subscription_status === 'confirmed' && s.status === 'enabled' && !inMailedBatch(s, mailedBatches(cadence));
   }).length;
 
   const pulse = {
@@ -352,7 +386,9 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
     `Bounces: ${pulse.bounced24h}; complaints: ${pulse.complaints24h}`,
     `Next: ${nextDay}, phase ${ramp.phase}, up to ${ramp.cap}; ${untouched} not yet mailed${rail.paused ? '; PAUSED by guardrail' : ''}`,
   ].join('\n');
-  // Quiet until there is something to report.
-  pulse.notify = pulse.cadenceSentTotal > 0 || Boolean(replies) || Boolean(kit.signups);
+  // Quiet until there is something to report. A connected Kit that cannot be read is always reported.
+  pulse.notify = kitFailed || pulse.cadenceSentTotal > 0 || Boolean(replies) || Boolean(kit.signups);
+  pulse.title = kitFailed ? 'Konative pulse: Kit read failed' : 'Konative morning pulse';
+  pulse.priority = kitFailed ? 4 : 2;
   return pulse;
 }

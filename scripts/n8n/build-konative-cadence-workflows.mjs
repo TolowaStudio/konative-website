@@ -5,6 +5,7 @@
  *   node scripts/n8n/build-konative-cadence-workflows.mjs   # rewrite the JSON in docs/operations/n8n
  *
  * The send workflow is built inactive and stays that way until KON-62.
+ * This repository is public: the alert topic is filled in at deploy time, never committed.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -16,7 +17,8 @@ export const OUTPUT_DIR = resolve(here, '../../docs/operations/n8n');
 export const LISTMONK = 'https://lists.gokonative.com';
 export const TWENTY = 'https://crm.tolowastudio.com/graphql';
 export const KIT = 'https://api.kit.com/v4';
-export const NTFY_TOPIC = 'motion-fleet-a7c02a01e6169725eb0637b8cc6e28a9';
+export const TOPIC_PLACEHOLDER = 'REPLACE_WITH_ALERT_TOPIC';
+export const TEST_DRAFT_NAME = 'TEMP KON-64 payload test';
 export const ERROR_WORKFLOW_ID = 'vxDBLCUeCKUx9P21';
 export const SEND_NAME = 'Konative daily send cadence (KON-64, inactive until KON-62)';
 export const PULSE_NAME = 'Konative morning pulse (KON-64)';
@@ -116,32 +118,47 @@ return decision.alerts
   .filter((a) => { const key = a.code + ':' + decision.today; if (seen.alerted[key]) return false; seen.alerted[key] = true; return true; })
   .map((a) => ({ json: a }));`;
 
-const ntfyBody = (title, message, priority) =>
-  `={{ JSON.stringify({ topic: '${NTFY_TOPIC}', title: ${title}, message: ${message}, priority: ${priority} }) }}`;
+const ntfyBody = (topic, title, message, priority) =>
+  `={{ JSON.stringify({ topic: ${JSON.stringify(topic)}, title: ${title}, message: ${message}, priority: ${priority} }) }}`;
 
 const settings = () => ({ executionOrder: 'v1', timezone: 'America/Los_Angeles', errorWorkflow: ERROR_WORKFLOW_ID, saveManualExecutions: true, saveDataErrorExecution: 'all', saveDataSuccessExecution: 'all' });
 
+/** A test copy is reachable by URL, so it must demand a header only the person running the test has. */
+function testWebhook(g, webhookPath, webhookAuth) {
+  if (!webhookPath || !webhookAuth?.id) throw new Error('a test copy needs a webhook path and a header-auth credential');
+  return g.node('Test webhook', 'webhook', 2,
+    { httpMethod: 'POST', path: webhookPath, authentication: 'headerAuth', responseMode: 'lastNode', options: {} },
+    { webhookId: webhookPath, credentials: { httpHeaderAuth: webhookAuth } });
+}
+
 /**
  * @param {object} [opts]
- * @param {'live'|'decide'|'prepare'} [opts.mode] `decide` and `prepare` are throwaway test copies:
- *   a webhook replaces the schedule, `decide` has no write node at all, `prepare` creates a draft
- *   from injected values and has no start node.
+ * @param {'live'|'decide'|'prepare'} [opts.mode] `decide` and `prepare` are throwaway test copies
+ *   behind an authenticated webhook. `decide` has no listmonk write node at all. `prepare` takes
+ *   nothing from the caller: it drafts to the TEST list only and has no start node.
  */
-export function buildSendWorkflow({ credentials = DEFAULT_CREDENTIALS, mode = 'live', webhookPath = '', pageSize = 200 } = {}) {
+export function buildSendWorkflow({
+  credentials = DEFAULT_CREDENTIALS, mode = 'live', webhookPath = '', webhookAuth = null, pageSize = 200,
+  alertTopic = TOPIC_PLACEHOLDER,
+} = {}) {
   const g = graph();
   const { http, code, when, twentyPages } = helpers(g, credentials);
   const trigger = mode === 'live'
     ? g.node('Tue-Thu hourly slots', 'scheduleTrigger', 1.2, { rule: { interval: [{ field: 'cronExpression', expression: '0 8,9,10,11 * * 2-4' }] } })
-    : g.node('Test webhook', 'webhook', 2, { httpMethod: 'POST', path: webhookPath, responseMode: 'lastNode', options: {} }, { webhookId: webhookPath });
-  const inject = code('Inject', mode === 'live'
-    ? 'return [{ json: {} }];'
-    : "return [{ json: $('Test webhook').first().json.body.inject || {} }];");
+    : testWebhook(g, webhookPath, webhookAuth);
 
   let decide;
   if (mode === 'prepare') {
-    decide = code('Decide', "const i = $('Inject').first().json;\nreturn [{ json: { action: 'send', alerts: [], optOutIds: [], batchIds: i.batchIds, name: i.name, campaign: i.campaign } }];");
-    g.chain(trigger, inject, decide);
+    const members = http('TEST list members', { url: `${LISTMONK}/api/subscribers?per_page=all&list_id=5`, who: 'listmonk' });
+    decide = code('Decide', `const batchIds = $('TEST list members').first().json.data.results.map((s) => s.id);
+const name = ${JSON.stringify(TEST_DRAFT_NAME)};
+const campaign = { name, subject: 'TEST draft (not a send)', body: 'TEST {{ UnsubscribeURL }} East Wenatchee', from_email: 'Jake Rivers <jake@gokonative.com>', content_type: 'plain', template_id: 1, messenger: 'email', headers: [], type: 'regular', tags: ['kon-cadence'] };
+return [{ json: { action: 'send', alerts: [], optOutIds: [], batchIds, name, campaign } }];`);
+    g.chain(trigger, members, decide);
   } else {
+    const inject = code('Inject', mode === 'live'
+      ? 'return [{ json: {} }];'
+      : "return [{ json: $('Test webhook').first().json.body.inject || {} }];");
     const lists = http('Lists', { url: `${LISTMONK}/api/lists?per_page=all`, who: 'listmonk' });
     const subscribers = http('Subscribers', { url: `${LISTMONK}/api/subscribers?per_page=all`, who: 'listmonk' });
     const campaigns = http('Campaigns', { url: `${LISTMONK}/api/campaigns?per_page=all&no_body=true`, who: 'listmonk' });
@@ -170,8 +187,8 @@ return [{ json: decideSend({
     method: 'POST',
     url: 'https://ntfy.sh/',
     body: mode === 'live'
-      ? ntfyBody('$json.title', '$json.message', 4)
-      : ntfyBody("'TEST (simulated) ' + $json.title", '$json.message', 2),
+      ? ntfyBody(alertTopic, '$json.title', '$json.message', 4)
+      : ntfyBody(alertTopic, "'TEST (simulated) ' + $json.title", '$json.message', 2),
   });
   // One notice per alert item.
   delete g.nodes.at(-1).executeOnce;
@@ -195,9 +212,10 @@ return [{ json: decideSend({
       body: "={{ JSON.stringify({ ids: $('Decide').first().json.batchIds, action: 'add', target_list_ids: [$('Create batch list').first().json.data.id], status: 'confirmed' }) }}",
     });
     const readBack = http('Read back batch', {
-      url: `=${LISTMONK}/api/subscribers?per_page=1&list_id={{ $('Create batch list').first().json.data.id }}`, who: 'listmonk',
+      url: `=${LISTMONK}/api/subscribers?per_page=all&list_id={{ $('Create batch list').first().json.data.id }}`, who: 'listmonk',
     });
-    const matches = when('Batch matches?', "={{ $('Read back batch').first().json.data.total === $('Decide').first().json.batchIds.length }}");
+    // The same people, not just the same number of them.
+    const matches = when('Batch matches?', "={{ JSON.stringify($('Read back batch').first().json.data.results.map((s) => s.id).sort((a, b) => a - b)) === JSON.stringify([...$('Decide').first().json.batchIds].sort((a, b) => a - b)) }}");
     const createCampaign = http('Create campaign', {
       method: 'POST', url: `${LISTMONK}/api/campaigns`, who: 'listmonk',
       body: "={{ JSON.stringify({ ...$('Decide').first().json.campaign, lists: [$('Create batch list').first().json.data.id] }) }}",
@@ -216,7 +234,7 @@ return [{ json: decideSend({
       });
       g.link(createCampaign, start);
     } else {
-      const report = code('Report', "return [{ json: { listId: $('Create batch list').first().json.data.id, campaignId: $('Create campaign').first().json.data.id, members: $('Read back batch').first().json.data.total, status: $('Create campaign').first().json.data.status } }];");
+      const report = code('Report', "return [{ json: { listId: $('Create batch list').first().json.data.id, campaignId: $('Create campaign').first().json.data.id, members: $('Read back batch').first().json.data.results.length, status: $('Create campaign').first().json.data.status } }];");
       g.link(createCampaign, report);
     }
   } else {
@@ -228,12 +246,14 @@ return [{ json: decideSend({
   return { name: mode === 'live' ? SEND_NAME : `TEMP KON-64 send test (${mode})`, nodes: g.nodes, connections: g.connections, settings: settings() };
 }
 
-export function buildPulseWorkflow({ credentials = DEFAULT_CREDENTIALS, mode = 'live', webhookPath = '' } = {}) {
+export function buildPulseWorkflow({
+  credentials = DEFAULT_CREDENTIALS, mode = 'live', webhookPath = '', webhookAuth = null, alertTopic = TOPIC_PLACEHOLDER,
+} = {}) {
   const g = graph();
   const { http, code, when } = helpers(g, credentials);
   const trigger = mode === 'live'
     ? g.node('Every morning 07:00', 'scheduleTrigger', 1.2, { rule: { interval: [{ field: 'cronExpression', expression: '0 7 * * *' }] } })
-    : g.node('Test webhook', 'webhook', 2, { httpMethod: 'POST', path: webhookPath, responseMode: 'lastNode', options: {} }, { webhookId: webhookPath });
+    : testWebhook(g, webhookPath, webhookAuth);
   const chain = [trigger];
   chain.push(http('Campaigns', { url: `${LISTMONK}/api/campaigns?per_page=all&no_body=true`, who: 'listmonk' }));
   chain.push(http('Bounces', { url: `${LISTMONK}/api/bounces?per_page=all`, who: 'listmonk' }));
@@ -247,10 +267,18 @@ export function buildPulseWorkflow({ credentials = DEFAULT_CREDENTIALS, mode = '
     body: `={{ JSON.stringify({ query: '{ notes(first: 1, filter: { title: { ilike: "[lm:%] Konative %" } }) { totalCount } }' }) }}`,
   }));
   const kitConnected = Boolean(credentials.kit);
+  let kitGate = null;
+  let kitSignups = null;
   if (kitConnected) {
     chain.push(http('Kit account', { url: `${KIT}/account`, who: 'kit' }));
     g.nodes.at(-1).onError = 'continueRegularOutput';
-    chain.push(http('Kit signups', { url: `=${KIT}/subscribers?per_page=1&include_total_count=true&created_after={{ new Date(Date.now() - 86400000).toISOString() }}`, who: 'kit' }));
+    // Read no subscriber until the key is shown to be the Konative account's.
+    kitGate = when('Konative Kit account?', "={{ $json.account?.primary_email_address === 'konative@tolowa.net' }}");
+    kitSignups = http('Kit signups', {
+      // Kit takes a date, not a time; buildPulse applies the exact 24 hours.
+      url: `=${KIT}/subscribers?status=all&per_page=1000&sort_field=created_at&sort_order=desc&created_after={{ new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10) }}`,
+      who: 'kit',
+    });
     g.nodes.at(-1).onError = 'continueRegularOutput';
   }
   const build = code('Build pulse', `${library()}
@@ -258,13 +286,20 @@ const first = (name) => $(name).first().json;
 return [{ json: buildPulse({
   now: new Date().toISOString(), campaigns: first('Campaigns'), bounces: first('Bounces'), subscribers: first('Subscribers'),
   replyNotes: first('Replies in Twenty'), captureNotes: first('Reply capture ever'), kitConnected: ${kitConnected},
-  ${kitConnected ? "kitAccount: first('Kit account'), kitSignups: first('Kit signups')," : ''}
+  ${kitConnected ? "kitAccount: first('Kit account'), kitSignups: $('Kit signups').isExecuted ? first('Kit signups') : null," : ''}
 }) }];`);
-  chain.push(build);
   g.chain(...chain);
+  if (kitGate) {
+    g.link(chain.at(-1), kitGate);
+    g.link(kitGate, kitSignups, 0);
+    g.link(kitGate, build, 1);
+    g.link(kitSignups, build);
+  } else {
+    g.link(chain.at(-1), build);
+  }
   if (mode === 'live') {
-    const notify = when('Anything to report?', "={{ $json.notify }}");
-    const send = http('Send pulse', { method: 'POST', url: 'https://ntfy.sh/', body: ntfyBody("'Konative morning pulse'", '$json.message', 2) });
+    const notify = when('Anything to report?', '={{ $json.notify }}');
+    const send = http('Send pulse', { method: 'POST', url: 'https://ntfy.sh/', body: ntfyBody(alertTopic, '$json.title', '$json.message', '$json.priority') });
     g.chain(build, notify, send);
   }
   return { name: mode === 'live' ? PULSE_NAME : 'TEMP KON-64 pulse test', nodes: g.nodes, connections: g.connections, settings: settings() };
