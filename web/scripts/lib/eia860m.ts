@@ -1,5 +1,5 @@
 /**
- * Pure parsing for the EIA-860M ingest (scripts/seed-eia860m.ts): no network, no database.
+ * Pure parsing for the EIA-860M ingest (lib/eia860m-load.ts): no network, no database.
  *
  * Every column is named exactly as the "Planned" sheet prints it, and a missing one stops
  * the run. A guessed header used to load NULL into every row without an error, which left
@@ -45,6 +45,20 @@ const text = (value: unknown): string | null => String(value ?? "").trim() || nu
 function numberOrNull(value: unknown): number | null {
   const n = typeof value === "number" ? value : parseFloat(String(value ?? ""));
   return Number.isFinite(n) ? n : null;
+}
+
+const MONTHS = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+];
+
+/** The workbook's month as YYYY-MM, from the title above the "Planned" sheet's headers. */
+export function workbookMonth(workbook: XLSX.WorkBook): string {
+  const [[title] = []] = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets.Planned, { header: 1, range: 0 });
+  const [, name = "", year] = /as of\s+([a-z]+)\s+(\d{4})/i.exec(String(title ?? "")) ?? [];
+  const month = MONTHS.indexOf(name.toLowerCase()) + 1;
+  if (month === 0) throw new Error(`EIA-860M "Planned" sheet title names no month: ${String(title)}`);
+  return `${year}-${String(month).padStart(2, "0")}`;
 }
 
 /** generation_pipeline rows from the workbook's "Planned" sheet. */

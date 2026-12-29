@@ -29,10 +29,11 @@ describe("job definitions", () => {
     expect(doc).toMatch(/KON-7 verification/i);
   });
 
-  it("cover exactly the two retired weekly jobs, on their old Monday UTC slots", () => {
+  it("cover exactly the two weekly jobs on their old Monday UTC slots, and the monthly EIA-860M load", () => {
     expect(INGEST_JOBS.map((j) => [j.path, j.schedule])).toEqual([
       ["/api/ingest-canada-queue", "0 7 * * 1"],
       ["/api/ingest-ieso", "0 8 * * 1"],
+      ["/api/ingest-eia860m", "0 9 8 * *"],
     ]);
   });
 
@@ -109,7 +110,7 @@ function fakeGcloud(opts: {
 describe("planJobs", () => {
   it("creates missing jobs and updates existing ones", () => {
     const { gcloud } = fakeGcloud({ existing: ["konative-ingest-ieso"] });
-    expect(planJobs(gcloud).map((p) => p.mode)).toEqual(["create", "update"]);
+    expect(planJobs(gcloud).map((p) => p.mode)).toEqual(["create", "update", "create"]);
   });
 
   it("stops on an auth/API error instead of treating it as a missing job", () => {
@@ -125,11 +126,12 @@ describe("run", () => {
     run(gcloud, { apply: false, log: (s) => out.push(s) });
     expect(calls.some((c) => c[0] === "secrets")).toBe(false);
     expect(calls.some((c) => c[2] === "create" || c[2] === "update")).toBe(false);
+    expect(out.join("\n")).toContain("create http konative-ingest-eia860m");
     expect(out.join("\n")).toContain(REDACTED);
     expect(out.join("\n")).not.toContain(SECRET);
   });
 
-  it("--apply creates both jobs carrying the secret, and never logs it", () => {
+  it("--apply creates every job carrying the secret, and never logs it", () => {
     const { gcloud, calls } = fakeGcloud({});
     const out: string[] = [];
     run(gcloud, { apply: true, log: (s) => out.push(s) });
