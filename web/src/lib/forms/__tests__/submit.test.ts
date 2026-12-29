@@ -58,7 +58,7 @@ describe("submitForm", () => {
     );
   });
 
-  it.each(["contactInquiry", "auditInquiry"])(
+  it.each(["contactInquiry", "auditInquiry", "landSubmission", "capacityRequest", "investorProfile"])(
     "creates %s with a dotted id, which the public dataset does not serve anonymously",
     async (schemaType) => {
       await submitForm({
