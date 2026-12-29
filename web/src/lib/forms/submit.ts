@@ -238,7 +238,8 @@ export async function submitForm<T extends Record<string, unknown>>(
     });
   } catch (err) {
     console.error(`[submitForm] CRM webhook error for ${schemaType} (doc ${docId}):`, err);
-    if (notified) {
+    // Optional CRM: a thrown error (network, timeout) is no more fatal than a non-OK response.
+    if (notified && isCrmWebhookRequired()) {
       return {
         ok: false,
         stage: "crm",

@@ -160,6 +160,22 @@ describe("submitForm", () => {
     expect(result).toMatchObject({ ok: false, stage: "notify", id: "mock-id-123" });
   });
 
+  it("returns ok:true when the optional CRM request throws after a good email", async () => {
+    process.env.TWENTY_INTAKE_WEBHOOK_URL = "https://crm.example.com/webhook";
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, text: async () => "" }) // Brevo
+      .mockRejectedValueOnce(new Error("ETIMEDOUT")); // CRM
+
+    const result = await submitForm({
+      schemaType: "contactInquiry",
+      zodSchema: testSchema,
+      payload: { name: "Jane Doe", email: "jane@example.com" },
+      emailSubject: "Test Contact",
+    });
+
+    expect(result).toEqual({ ok: true, id: "mock-id-123" });
+  });
+
   it("returns ok:true when only the visitor's receipt email fails", async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: true, text: async () => "" }) // internal notification
