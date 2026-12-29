@@ -41,9 +41,22 @@ export async function listWorkflows(opts) {
   return all;
 }
 
-/** Reuse the credential a live workflow already points at, refreshing it when new data is given. */
-async function ensureCredential(existing, nodeType, name, data, opts) {
-  const found = existing.flatMap((wf) => wf.nodes).map((node) => node.credentials?.[nodeType]).find((c) => c?.name === name);
+/**
+ * The credential our own two workflows already use. Another workflow's credential of the same name
+ * is not ours to reuse or overwrite.
+ */
+function ownCredential(own, nodeType, name) {
+  const found = new Map(own
+    .flatMap((wf) => wf.nodes)
+    .map((node) => node.credentials?.[nodeType])
+    .filter((c) => c?.name === name)
+    .map((c) => [c.id, c]));
+  if (found.size > 1) throw new Error(`The Konative workflows point at ${found.size} different credentials named ${name}: fix that on n8n first`);
+  return [...found.values()][0] ?? null;
+}
+
+/** Refresh the found credential when new data is given, or create one. */
+async function ensureCredential(found, nodeType, name, data, opts) {
   if (found) {
     if (data) await api('PATCH', `/credentials/${found.id}`, { data }, opts);
     return found;
@@ -85,12 +98,18 @@ export async function deploy({ activatePulse = false, pulseOnly = false, env = p
     const parsed = JSON.parse(env.LISTMONK_API_USER);
     listmonkData = { user: parsed.username, password: parsed.password, allowedHttpRequestDomains: 'domains', allowedDomains: 'lists.gokonative.com' };
   }
-  const listmonk = await ensureCredential(existing, 'httpBasicAuth', DEFAULT_CREDENTIALS.listmonk.name, listmonkData, opts);
+  // Both are looked up before either is written.
+  const own = [liveSend, livePulse].filter(Boolean);
+  const listmonkName = DEFAULT_CREDENTIALS.listmonk.name;
+  const kitName = 'Konative Kit API key';
+  const foundListmonk = ownCredential(own, 'httpBasicAuth', listmonkName);
+  const foundKit = ownCredential(own, 'httpHeaderAuth', kitName);
+  const listmonk = await ensureCredential(foundListmonk, 'httpBasicAuth', listmonkName, listmonkData, opts);
   if (!listmonk) throw new Error('No listmonk credential on n8n yet: set LISTMONK_API_USER');
   const kit = await ensureCredential(
-    existing,
+    foundKit,
     'httpHeaderAuth',
-    'Konative Kit API key',
+    kitName,
     env.KONATIVE_KIT_API_KEY
       ? { name: 'X-Kit-Api-Key', value: env.KONATIVE_KIT_API_KEY, allowedHttpRequestDomains: 'domains', allowedDomains: 'api.kit.com' }
       : null,

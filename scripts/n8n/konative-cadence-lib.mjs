@@ -63,10 +63,15 @@ export function suppressionFromTwenty(peoplePages, notePages) {
   const emails = new Set();
   const personIds = new Set();
   const add = (person) => {
-    const all = [person?.emails?.primaryEmail, ...(person?.emails?.additionalEmails ?? [])];
+    // Someone may have no address, but a record with no id or no email field is a broken read.
+    const additional = person?.emails?.additionalEmails ?? [];
+    if (!person?.id || !person.emails || typeof person.emails !== 'object' || !Array.isArray(additional)) {
+      throw new Error('twenty: unreadable person record');
+    }
+    const all = [person.emails.primaryEmail, ...additional];
     const found = all.map(normalizeEmail).filter(Boolean);
     found.forEach((e) => emails.add(e));
-    if (person?.id) personIds.add(person.id);
+    personIds.add(person.id);
     return found.length;
   };
   for (const edge of connectionEdges(peoplePages, 'people')) add(edge.node);
@@ -100,23 +105,31 @@ export const isSuppressed = (subscriber, suppression) =>
   suppression.personIds.has(subscriber.attribs?.twenty_person_id);
 
 const onList = (subscriber, listId) => (subscriber.lists ?? []).find((l) => l.id === listId);
-/** A batch counts as mailed only when the campaign with the list's name went out. */
-const inMailedBatch = (subscriber, mailed) => (subscriber.lists ?? []).some((l) => mailed.has(l.name));
-export const mailedBatches = (cadence) => new Set(cadence.map((c) => c.name));
+const inBatch = (subscriber, names) => (subscriber.lists ?? []).some((l) => names.has(l.name));
+const batchNames = (cadence) => new Set(cadence.map((c) => c.name));
+/** A batch counts as mailed only when the campaign with the list's name sent something. */
+export const mailedBatches = (cadence) => batchNames(cadence.filter((c) => c.delivered));
 
-/** Batch lists whose campaign never started. Their contacts are still unmailed, and someone should look. */
+/** Batch lists whose campaign never went out. Their contacts are still unmailed, and someone should look. */
 export function abandonedBatches(lists, cadence) {
-  const mailed = mailedBatches(cadence);
-  return lists.map((l) => String(l.name ?? '')).filter((n) => n.startsWith(`${CAMPAIGN_PREFIX} `) && !mailed.has(n));
+  const known = batchNames(cadence);
+  return lists.map((l) => String(l.name ?? '')).filter((n) => n.startsWith(`${CAMPAIGN_PREFIX} `) && !known.has(n));
 }
 
+/** These can still send, so their contacts are held even though nothing has gone out yet. */
+const PENDING_STATUSES = ['scheduled', 'running', 'paused'];
+
+/**
+ * Cadence campaigns that have mailed someone (`delivered`) or still may. A draft, or a cancelled or
+ * finished campaign with nothing sent, never went out and is left off.
+ */
 export function cadenceCampaigns(campaigns) {
   const pattern = new RegExp(`^${CAMPAIGN_PREFIX} T\\d+ (\\d{4}-\\d{2}-\\d{2}) s(\\d)( SEED)?$`);
   return campaigns.flatMap((c) => {
     const m = pattern.exec(c.name ?? '');
-    // A draft, or a campaign cancelled before its first message, never went out.
-    if (!m || c.status === 'draft' || (c.status === 'cancelled' && !c.sent)) return [];
-    return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0 }];
+    const delivered = (c.sent ?? 0) > 0;
+    if (!m || (!delivered && !PENDING_STATUSES.includes(c.status))) return [];
+    return [{ id: c.id, name: c.name, day: m[1], slot: Number(m[2]), seed: Boolean(m[3]), sent: c.sent ?? 0, toSend: c.to_send ?? 0, delivered }];
   });
 }
 
@@ -176,22 +189,23 @@ export function slotQuota(cap, slot, seedOnly) {
   return Math.floor(cap / SLOT_HOURS.length) + (slot < cap % SLOT_HOURS.length ? 1 : 0);
 }
 
-export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly, mailed = new Set() }) {
+/** `taken` names the batch lists already mailed or still waiting to send. */
+export function selectBatch({ subscribers, sourceListId, suppression, size, tiers, seedOnly, taken = new Set() }) {
   if (size <= 0) return [];
   const eligible = subscribers
     .filter((s) => {
       const membership = onList(s, sourceListId);
       if (!membership || membership.subscription_status === 'unsubscribed' || s.status !== 'enabled') return false;
       if (isSuppressed(s, suppression)) return false;
-      return seedOnly || (membership.subscription_status === 'confirmed' && !inMailedBatch(s, mailed) && tiers.includes(s.attribs?.tier));
+      return seedOnly || (membership.subscription_status === 'confirmed' && !inBatch(s, taken) && tiers.includes(s.attribs?.tier));
     })
     .sort((a, b) => a.id - b.id);
   if (seedOnly) return eligible.slice(0, size);
 
-  // At most two contacts per company for this touch, counting those already mailed.
+  // At most two contacts per company for this touch, counting those already taken.
   const perCompany = new Map();
   const companyOf = (s) => s.attribs?.company_id || `sub-${s.id}`;
-  for (const s of subscribers.filter((x) => inMailedBatch(x, mailed))) perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);
+  for (const s of subscribers.filter((x) => inBatch(x, taken))) perCompany.set(companyOf(s), (perCompany.get(companyOf(s)) ?? 0) + 1);
   const take = (tier, limit) => {
     const picked = [];
     for (const s of eligible) {
@@ -260,13 +274,22 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
       message: `No campaign went out for ${abandoned.join(', ')}. Those contacts stay eligible; delete any leftover draft, do not start it.`,
     });
   }
+  const stuck = cadence.filter((c) => !c.delivered && c.day < today).map((c) => c.name);
+  if (stuck.length) {
+    out.alerts.push({
+      code: 'stuck-batch',
+      title: 'Konative: a batch is stuck',
+      message: `${stuck.join(', ')} has sent nothing. Its contacts stay held until the campaign sends or is cancelled.`,
+    });
+  }
+  const delivered = cadence.filter((c) => c.delivered);
   const rail = guardrail(cadence, allBounces, today);
   out.guardrail = rail;
   if (rail.paused) {
     const b = rail.breaches[rail.breaches.length - 1];
     return skip('guardrail-breach', `${b.day}: ${b.bounced} bounced and ${b.complained} complaints of ${b.sent} sent. Batch skipped; the ramp drops one phase for a week.`);
   }
-  const ramp = rampPhase(cadence, today, rail.dropPhases);
+  const ramp = rampPhase(delivered, today, rail.dropPhases);
   Object.assign(out, ramp);
 
   if (slot < 0 || !SEND_WEEKDAYS.includes(weekdayOf(today))) return skip('outside-send-window');
@@ -297,7 +320,7 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
 
   const batch = selectBatch({
     subscribers: subs, sourceListId: sourceList.id, suppression, size, tiers: ramp.tiers, seedOnly: ramp.seedOnly,
-    mailed: mailedBatches(cadence),
+    taken: batchNames(cadence),
   });
   if (!batch.length) return skip('no-eligible-contacts', `Nobody on list ${sourceList.id} is eligible for phase ${ramp.phase}.`);
 
@@ -342,7 +365,7 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
   const all = results(campaigns, 'campaigns');
   const subs = results(subscribers, 'subscribers');
   const real = all.filter((c) => !(c.lists?.length && c.lists.every((l) => l.id === TEST_LIST_ID)));
-  const recent = real.filter((c) => c.started_at && new Date(c.started_at) >= since);
+  const startedRecently = (c) => Boolean(c.started_at) && new Date(c.started_at) >= since;
   const sum = (rows) => rows.reduce((n, c) => n + (c.sent ?? 0), 0);
   const events = results(bounces, 'bounces').filter((b) => new Date(b.created_at) >= since);
 
@@ -359,15 +382,15 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
   const cadence = cadenceCampaigns(all);
   const rail = guardrail(cadence, results(bounces, 'bounces'), today);
   const nextDay = SEND_WEEKDAYS.includes(weekdayOf(today)) ? today : nextSendDay(today);
-  const ramp = rampPhase(cadence, nextDay, rail.dropPhases);
+  const ramp = rampPhase(cadence.filter((c) => c.delivered), nextDay, rail.dropPhases);
   const untouched = subs.filter((s) => {
     const m = onList(s, SOURCE_LIST_ID);
-    return m && m.subscription_status === 'confirmed' && s.status === 'enabled' && !inMailedBatch(s, mailedBatches(cadence));
+    return m && m.subscription_status === 'confirmed' && s.status === 'enabled' && !inBatch(s, mailedBatches(cadence));
   }).length;
 
   const pulse = {
     since: since.toISOString(),
-    sent24h: sum(recent),
+    sent24h: sum(real.filter(startedRecently)),
     sentTotal: sum(real),
     cadenceSentTotal: cadence.reduce((n, c) => n + c.sent, 0),
     bounced24h: events.filter((b) => b.type !== 'complaint').length,
@@ -386,9 +409,14 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
     `Bounces: ${pulse.bounced24h}; complaints: ${pulse.complaints24h}`,
     `Next: ${nextDay}, phase ${ramp.phase}, up to ${ramp.cap}; ${untouched} not yet mailed${rail.paused ? '; PAUSED by guardrail' : ''}`,
   ].join('\n');
-  // Quiet until there is something to report. A connected Kit that cannot be read is always reported.
-  pulse.notify = kitFailed || pulse.cadenceSentTotal > 0 || Boolean(replies) || Boolean(kit.signups);
-  pulse.title = kitFailed ? 'Konative pulse: Kit read failed' : 'Konative morning pulse';
-  pulse.priority = kitFailed ? 4 : 2;
+  // Quiet unless the last 24 hours had activity or something needs a person. Old sends do not count.
+  const cadenceIds = new Set(cadence.map((c) => c.id));
+  const cadenceSent24h = sum(all.filter((c) => cadenceIds.has(c.id) && startedRecently(c)));
+  const repliesFailed = replies === null || captured === null;
+  pulse.notify = kitFailed || repliesFailed || rail.paused || pulse.sent24h > 0 || cadenceSent24h > 0 ||
+    pulse.bounced24h + pulse.complaints24h > 0 || replies > 0 || kit.signups > 0;
+  const failed = [kitFailed && 'Kit', repliesFailed && 'reply'].filter(Boolean);
+  pulse.title = failed.length ? `Konative pulse: ${failed.join(' and ')} read failed` : 'Konative morning pulse';
+  pulse.priority = failed.length ? 4 : 2;
   return pulse;
 }

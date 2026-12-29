@@ -11,6 +11,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { KIT_ACCOUNT_EMAIL, TEST_LIST_ID } from './konative-cadence-lib.mjs';
+
 const here = dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_DIR = resolve(here, '../../docs/operations/n8n');
 
@@ -136,10 +138,11 @@ function testWebhook(g, webhookPath, webhookAuth) {
  * @param {'live'|'decide'|'prepare'} [opts.mode] `decide` and `prepare` are throwaway test copies
  *   behind an authenticated webhook. `decide` has no listmonk write node at all. `prepare` takes
  *   nothing from the caller: it drafts to the TEST list only and has no start node.
+ * @param {string} [opts.testName] name of the list and draft a `prepare` copy makes.
  */
 export function buildSendWorkflow({
   credentials = DEFAULT_CREDENTIALS, mode = 'live', webhookPath = '', webhookAuth = null, pageSize = 200,
-  alertTopic = TOPIC_PLACEHOLDER,
+  alertTopic = TOPIC_PLACEHOLDER, testName = TEST_DRAFT_NAME,
 } = {}) {
   const g = graph();
   const { http, code, when, twentyPages } = helpers(g, credentials);
@@ -149,9 +152,11 @@ export function buildSendWorkflow({
 
   let decide;
   if (mode === 'prepare') {
-    const members = http('TEST list members', { url: `${LISTMONK}/api/subscribers?per_page=all&list_id=5`, who: 'listmonk' });
-    decide = code('Decide', `const batchIds = $('TEST list members').first().json.data.results.map((s) => s.id);
-const name = ${JSON.stringify(TEST_DRAFT_NAME)};
+    const members = http('TEST list members', { url: `${LISTMONK}/api/subscribers?per_page=all&list_id=${TEST_LIST_ID}`, who: 'listmonk' });
+    decide = code('Decide', `const batchIds = $('TEST list members').first().json.data.results
+  .filter((s) => (s.lists || []).some((l) => l.id === ${TEST_LIST_ID}))
+  .map((s) => s.id);
+const name = ${JSON.stringify(testName)};
 const campaign = { name, subject: 'TEST draft (not a send)', body: 'TEST {{ UnsubscribeURL }} East Wenatchee', from_email: 'Jake Rivers <jake@gokonative.com>', content_type: 'plain', template_id: 1, messenger: 'email', headers: [], type: 'regular', tags: ['kon-cadence'] };
 return [{ json: { action: 'send', alerts: [], optOutIds: [], batchIds, name, campaign } }];`);
     g.chain(trigger, members, decide);
@@ -214,8 +219,10 @@ return [{ json: decideSend({
     const readBack = http('Read back batch', {
       url: `=${LISTMONK}/api/subscribers?per_page=all&list_id={{ $('Create batch list').first().json.data.id }}`, who: 'listmonk',
     });
-    // The same people, not just the same number of them.
-    const matches = when('Batch matches?', "={{ JSON.stringify($('Read back batch').first().json.data.results.map((s) => s.id).sort((a, b) => a - b)) === JSON.stringify([...$('Decide').first().json.batchIds].sort((a, b) => a - b)) }}");
+    // The same people, and no one else: a partial read-back reports a total larger than its rows.
+    const got = "$('Read back batch').first().json.data";
+    const want = "$('Decide').first().json.batchIds";
+    const matches = when('Batch matches?', `={{ ${got}.total === ${want}.length && ${got}.results.length === ${want}.length && JSON.stringify(${got}.results.map((s) => s.id).sort((a, b) => a - b)) === JSON.stringify([...${want}].sort((a, b) => a - b)) }}`);
     const createCampaign = http('Create campaign', {
       method: 'POST', url: `${LISTMONK}/api/campaigns`, who: 'listmonk',
       body: "={{ JSON.stringify({ ...$('Decide').first().json.campaign, lists: [$('Create batch list').first().json.data.id] }) }}",
@@ -273,7 +280,7 @@ export function buildPulseWorkflow({
     chain.push(http('Kit account', { url: `${KIT}/account`, who: 'kit' }));
     g.nodes.at(-1).onError = 'continueRegularOutput';
     // Read no subscriber until the key is shown to be the Konative account's.
-    kitGate = when('Konative Kit account?', "={{ $json.account?.primary_email_address === 'konative@tolowa.net' }}");
+    kitGate = when('Konative Kit account?', `={{ $json.account?.primary_email_address === '${KIT_ACCOUNT_EMAIL}' }}`);
     kitSignups = http('Kit signups', {
       // Kit takes a date, not a time; buildPulse applies the exact 24 hours.
       url: `=${KIT}/subscribers?status=all&per_page=1000&sort_field=created_at&sort_order=desc&created_after={{ new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10) }}`,

@@ -31,10 +31,13 @@ Tue, Wed, Thu at 08, 09, 10 and 11 Pacific:
    exactly those people, creates the campaign and starts it. A batch list whose campaign went out
    is the record of who was mailed: never delete one. A list whose campaign never started raises
    an `abandoned-batch` alert and its contacts stay eligible; delete the leftover draft rather
-   than starting it.
+   than starting it. A campaign that is scheduled, running or paused with nothing sent holds its
+   contacts without counting as mailed; left like that past its day it raises a `stuck-batch` alert.
+   Cancel it to release them.
 
-Alerts and the pulse go to the fleet ntfy topic. The pulse only notifies once there has been a
-cadence send, a reply or a Kit signup, or when a connected Kit cannot be read.
+Alerts and the pulse go to the fleet ntfy topic. The pulse notifies only when the last 24 hours had
+a send, bounce, complaint, reply or Kit signup, when the guardrail is paused, or when the reply or
+Kit read failed.
 
 ## Needed before activating (KON-62)
 

@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 
 import {
-  SEED_CAP, buildPulse, decideSend, guardrail, rampPhase, selectBatch, slotQuota, suppressionFromTwenty,
+  SEED_CAP, buildPulse, cadenceCampaigns, decideSend, guardrail, rampPhase, selectBatch, slotQuota, suppressionFromTwenty,
 } from './n8n/konative-cadence-lib.mjs';
 import {
-  DEFAULT_CREDENTIALS, ERROR_WORKFLOW_ID, FILES, LISTMONK, OUTPUT_DIR, PULSE_NAME, SEND_NAME, TOPIC_PLACEHOLDER, TWENTY,
+  DEFAULT_CREDENTIALS, ERROR_WORKFLOW_ID, FILES, LISTMONK, OUTPUT_DIR, PULSE_NAME, SEND_NAME, TEST_DRAFT_NAME, TOPIC_PLACEHOLDER, TWENTY,
   buildPulseWorkflow, buildSendWorkflow, render,
 } from './n8n/build-konative-cadence-workflows.mjs';
 import { deploy } from './n8n/deploy-konative-cadence-workflows.mjs';
+import { verify } from './n8n/verify-konative-cadence-on-n8n.mjs';
 
 const LIST3 = { id: 3, name: 'Konative — Tribal Broadband (Twenty segment)', tags: [] };
 const sub = (id, extra = {}) => ({
@@ -126,6 +128,18 @@ test('a listmonk read that is short or empty-handed sends nothing', () => {
   }
 });
 
+test('a person record that cannot be read stops the send', () => {
+  const emails = { primaryEmail: 'x@example.test' };
+  for (const node of [null, {}, { id: 'x' }, { emails }, { id: 'x', emails: null }, { id: 'x', emails: { additionalEmails: 'a@b.test' } }]) {
+    const d = decideSend(input({ twentyPeople: [page('people', [node])] }));
+    assert.deepEqual([d.reason, d.batchIds.length, d.alerts.length], ['source-unreadable', 0, 1], JSON.stringify(node));
+  }
+  // A readable person with no address is held by id.
+  const byId = decideSend(input({ twentyPeople: [page('people', [{ id: 't1', emails: { primaryEmail: '', additionalEmails: null } }])] }));
+  assert.equal(byId.action, 'send');
+  assert.ok(!byId.batchIds.includes(1));
+});
+
 test('a batch whose campaign never started releases its contacts and raises an alert', () => {
   const name = 'KON-CADENCE T1 2027-01-07 s3';
   const inBatch = (id) => sub(id, { lists: [{ id: 3, name: LIST3.name, subscription_status: 'confirmed' }, { id: 20, name, subscription_status: 'confirmed' }] });
@@ -137,9 +151,29 @@ test('a batch whose campaign never started releases its contacts and raises an a
     assert.deepEqual(d.batchIds, [1, 2]);
     assert.deepEqual(d.alerts.map((a) => a.code), ['abandoned-batch']);
   }
-  const mailed = run([campaign(8, '2027-01-07', { name, status: 'running', sent: 0 })]);
-  assert.deepEqual(mailed.batchIds, [2]);
-  assert.deepEqual(mailed.alerts, []);
+  const sent = run([campaign(8, '2027-01-07', { name, status: 'finished', sent: 2 })]);
+  assert.deepEqual(sent.batchIds, [2]);
+  assert.deepEqual(sent.alerts, []);
+  // Finished with nothing sent mailed nobody.
+  assert.deepEqual(run([campaign(8, '2027-01-07', { name, status: 'finished', sent: 0 })]).batchIds, [1, 2]);
+});
+
+test('a campaign that has not sent yet holds its contacts but is not counted as mailed', () => {
+  const name = 'KON-CADENCE T1 2027-01-07 s3';
+  const inBatch = (id) => sub(id, { lists: [{ id: 3, name: LIST3.name, subscription_status: 'confirmed' }, { id: 20, name, subscription_status: 'confirmed' }] });
+  for (const status of ['scheduled', 'running', 'paused']) {
+    const d = decideSend(input({
+      lists: rows([LIST3, { id: 20, name, tags: [] }]), subscribers: rows([inBatch(1), sub(2)]),
+      campaigns: rows([...seeds, campaign(8, '2027-01-07', { name, status, sent: 0 })]),
+    }));
+    assert.deepEqual(d.batchIds, [2], status);
+    assert.deepEqual(d.alerts.map((a) => a.code), ['stuck-batch'], status);
+  }
+  // Three seed campaigns that never sent do not move the ramp off the seed list.
+  const unsent = seeds.map((c) => ({ ...c, status: 'scheduled', sent: 0 }));
+  const d = decideSend(input({ campaigns: rows(unsent), lists: rows([LIST3, { id: 5, name: 'TEST', tags: ['cadence-seed'] }]) }));
+  assert.deepEqual([d.phase, d.seedDays], [0, 0]);
+  assert.equal(cadenceCampaigns(unsent).filter((c) => c.delivered).length, 0);
 });
 
 test('guardrail limits, late events, repeats and expiry', () => {
@@ -165,7 +199,7 @@ test('without a master campaign, or without its footer, nothing sends', () => {
 });
 
 test('a slot sends once, and never outside Tue-Thu 08-11 Pacific', () => {
-  assert.equal(decideSend(input({ campaigns: rows([...seeds, campaign(4, '2027-01-12', { sent: 0, to_send: 8 })]) })).reason, 'slot-already-sent');
+  assert.equal(decideSend(input({ campaigns: rows([...seeds, campaign(4, '2027-01-12', { status: 'running', sent: 0, to_send: 8 })]) })).reason, 'slot-already-sent');
   assert.equal(decideSend(input({ now: '2027-01-11T16:00:00Z' })).reason, 'outside-send-window');
   assert.equal(decideSend(input({ now: '2027-01-12T23:00:00Z' })).reason, 'outside-send-window');
 });
@@ -223,6 +257,36 @@ test('pulse counts non-test sends, replies and bounces', () => {
   assert.deepEqual([busy.responded24h, busy.bounced24h, busy.complaints24h, busy.replyCaptureConnected], [2, 1, 1, true]);
 });
 
+test('the pulse stays quiet on old history and speaks up for recent events', () => {
+  const old = { ...pulseInput(), kitConnected: false, campaigns: rows(seeds.map((c) => ({ ...c, started_at: `${c.name.slice(-18, -8)}T16:00:00Z` }))) };
+  const still = buildPulse(old);
+  assert.deepEqual([still.cadenceSentTotal, still.sent24h, still.notify], [12, 0, false]);
+  const complained = buildPulse({ ...old, campaigns: rows([]), bounces: rows([{ type: 'complaint', created_at: NOW }]) });
+  assert.deepEqual([complained.complaints24h, complained.notify], [1, true]);
+  // A seed send goes to the TEST list, so it is not in sent24h, but it is still cadence activity.
+  const seed = buildPulse({ ...old, campaigns: rows([campaign(1, '2027-01-12', { sent: 4, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' })]) });
+  assert.deepEqual([seed.sent24h, seed.notify], [0, true]);
+  const unread = buildPulse({ ...old, replyNotes: { errors: [{ message: 'no' }] } });
+  assert.deepEqual([unread.responded24h, unread.notify, unread.priority], [null, true, 4]);
+});
+
+test('the pulse reports the next send day, its phase and who is still untouched', () => {
+  const name = 'KON-CADENCE T1 2027-01-11 s0';
+  const mailedSub = sub(2, { lists: [{ id: 3, name: LIST3.name, subscription_status: 'confirmed' }, { id: 20, name, subscription_status: 'confirmed' }] });
+  const base = { ...pulseInput(), kitConnected: false, subscribers: rows([sub(1), mailedSub]) };
+  const history = [...seeds, campaign(8, '2027-01-11', { name })];
+  const normal = buildPulse({ ...base, campaigns: rows(history) });
+  assert.deepEqual(normal.upcoming, { nextSendDay: '2027-01-12', phase: 1, dayCap: 30, untouched: 1, paused: false });
+  // Friday looks ahead to Tuesday.
+  assert.equal(buildPulse({ ...base, campaigns: rows(history), now: '2027-01-15T15:00:00Z' }).upcoming.nextSendDay, '2027-01-19');
+
+  const bounce = (at) => rows([{ type: 'complaint', campaign: { id: 8 }, subscriber_uuid: 'u', created_at: at }]);
+  const paused = buildPulse({ ...base, campaigns: rows(history), bounces: bounce('2027-01-11T20:00:00Z') });
+  assert.deepEqual([paused.upcoming.paused, paused.upcoming.phase, paused.notify], [true, 0, true]);
+  const reduced = buildPulse({ ...base, campaigns: rows(history), bounces: bounce('2027-01-11T20:00:00Z'), now: '2027-01-14T15:00:00Z' });
+  assert.deepEqual([reduced.upcoming.paused, reduced.upcoming.phase], [false, 0]);
+});
+
 test('Kit signups are counted inside exactly 24 hours, for the Konative account only', () => {
   const kit = (kitAccount, kitSignups) => buildPulse({ ...quiet(), kitConnected: true, kitAccount, kitSignups });
   const ours = kit(ourAccount, signups(['2027-01-12T15:00:00Z', '2027-01-11T16:00:00Z', '2027-01-11T15:59:00Z']));
@@ -248,16 +312,28 @@ test('no Kit subscriber is read before the account check passes', () => {
   assert.deepEqual(into(pulse, 'Kit signups'), ['Konative Kit account?:0']);
   assert.deepEqual(into(pulse, 'Konative Kit account?'), ['Kit account:0']);
   assert.match(pulse.nodes.find((n) => n.name === 'Kit signups').parameters.url, /created_after=\{\{.*slice\(0, 10\)/);
+  const expression = pulse.nodes.find((n) => n.name === 'Konative Kit account?').parameters.conditions.conditions[0].leftValue;
+  const passes = (json) => new Function('$json', `return ${expression.slice(3, -3)};`)(json);
+  assert.equal(passes(ourAccount), true);
+  for (const other of [{ account: { primary_email_address: 'other@tolowa.net' } }, { account: {} }, { error: 'x' }, {}]) {
+    assert.equal(passes(other), false, JSON.stringify(other));
+  }
 });
 
-test('the built batch check compares people, not a count', () => {
-  const expression = buildSendWorkflow().nodes.find((n) => n.name === 'Batch matches?').parameters.conditions.conditions[0].leftValue;
-  const check = (readBack, batchIds) => new Function('$', `return ${expression.slice(3, -3)};`)(
-    (name) => ({ first: () => ({ json: name === 'Decide' ? { batchIds } : { data: { results: readBack.map((id) => ({ id })) } } }) }),
+test('the built batch check needs the same people and a complete read-back', () => {
+  const live = buildSendWorkflow();
+  const expression = live.nodes.find((n) => n.name === 'Batch matches?').parameters.conditions.conditions[0].leftValue;
+  const check = (readBack, batchIds, total = readBack.length) => new Function('$', `return ${expression.slice(3, -3)};`)(
+    (name) => ({ first: () => ({ json: name === 'Decide' ? { batchIds } : { data: { total, results: readBack.map((id) => ({ id })) } } }) }),
   );
   assert.equal(check([2, 1], [1, 2]), true);
   assert.equal(check([1, 3], [1, 2]), false);
   assert.equal(check([1], [1, 2]), false);
+  // The page shows the selected people, but the list holds one more.
+  assert.equal(check([1, 2], [1, 2], 3), false);
+  assert.equal(check([1, 2], [1, 2], null), false);
+  // A campaign can only be reached through that check.
+  assert.deepEqual(into(live, 'Create campaign'), ['Batch matches?:0']);
 });
 
 test('opt-outs are unsubscribed on List 3 before any batch is made', () => {
@@ -294,6 +370,27 @@ test('test copies need a secret header and cannot start a campaign or take recip
   assert.ok(prepare.nodes.some((n) => String(n.parameters.url).endsWith('list_id=5')));
 });
 
+test('a prepare copy drafts to TEST list members and nobody else', () => {
+  const copy = buildSendWorkflow({ mode: 'prepare', webhookPath: 'x', webhookAuth: { id: 'w', name: 'w' }, testName: 'TEMP run 1' });
+  const node = (name) => copy.nodes.find((n) => n.name === name);
+  const people = [
+    sub(1),
+    sub(2),
+    sub(91, { lists: [{ id: 5, name: 'TEST', subscription_status: 'confirmed' }] }),
+    sub(92, { lists: [{ id: 5, name: 'TEST', subscription_status: 'confirmed' }] }),
+  ];
+  const run = (json) => (name) => ({ first: () => ({ json: json[name] }) });
+  // Even if listmonk ignored the list filter and returned everyone, only list 5 members are picked.
+  const [{ json: decision }] = new Function('$', node('Decide').parameters.jsCode)(run({ 'TEST list members': { data: { results: people } } }));
+  assert.deepEqual(decision.batchIds, [91, 92]);
+  const body = (name) => JSON.parse(new Function('$', `return ${node(name).parameters.jsonBody.slice(3, -3)};`)(
+    run({ Decide: decision, 'Create batch list': { data: { id: 77 } } }),
+  ));
+  assert.deepEqual(body('Add batch members'), { ids: [91, 92], action: 'add', target_list_ids: [77], status: 'confirmed' });
+  assert.deepEqual(body('Create campaign').lists, [77]);
+  assert.equal(body('Create batch list').name, 'TEMP run 1');
+});
+
 test('the alert topic is never committed', () => {
   for (const build of Object.values(FILES)) {
     const text = render(build());
@@ -327,7 +424,7 @@ function fakeN8n({ sendActive = false, connected = false } = {}) {
   };
   return { writes, store, fetchImpl };
 }
-const LISTMONK_ENV = { LISTMONK_API_USER: JSON.stringify({ username: 'u', password: 'p' }) };
+const LISTMONK_ENV = { LISTMONK_API_USER: JSON.stringify({ username: randomUUID(), password: randomUUID() }) };
 
 test('a first deploy creates both, activates only the pulse and fills in the topic', async () => {
   const n8n = fakeN8n();
@@ -340,7 +437,7 @@ test('a first deploy creates both, activates only the pulse and fills in the top
 
 test('a redeploy refreshes the credential, and an active sender is left untouched', async () => {
   const n8n = fakeN8n({ connected: true });
-  await deploy({ env: { ...LISTMONK_ENV, KONATIVE_KIT_API_KEY: 'k' }, fetchImpl: n8n.fetchImpl });
+  await deploy({ env: { ...LISTMONK_ENV, KONATIVE_KIT_API_KEY: randomUUID() }, fetchImpl: n8n.fetchImpl });
   assert.ok(n8n.writes.some((w) => w.method === 'PATCH' && w.path === '/credentials/L1'));
   assert.equal(n8n.writes.find((w) => w.path === '/credentials').data.data.allowedDomains, 'api.kit.com');
 
@@ -350,6 +447,92 @@ test('a redeploy refreshes the credential, and an active sender is left untouche
   const pulseOnly = await deploy({ pulseOnly: true, env: {}, fetchImpl: active.fetchImpl });
   assert.equal(pulseOnly.send.active, true);
   assert.ok(!active.writes.some((w) => w.path === '/workflows/S'));
+});
+
+test('a redeploy never touches another workflow\'s credential of the same name', async () => {
+  const name = DEFAULT_CREDENTIALS.listmonk.name;
+  const uses = (id) => [{ credentials: { httpBasicAuth: { id, name } }, parameters: {} }];
+  const n8n = fakeN8n({ connected: true });
+  const theirs = { id: 'X', name: 'someone else', nodes: uses('THEIRS') };
+  const others = [...n8n.store.values()];
+  n8n.store.clear();
+  for (const w of [theirs, ...others]) n8n.store.set(w.id, w);
+  await deploy({ env: LISTMONK_ENV, fetchImpl: n8n.fetchImpl });
+  assert.deepEqual(n8n.writes.filter((w) => w.method === 'PATCH').map((w) => w.path), ['/credentials/L1']);
+  assert.ok(!JSON.stringify(n8n.writes).includes('THEIRS'));
+
+  const split = fakeN8n({ connected: true });
+  split.store.get('P').nodes = uses('L2');
+  await assert.rejects(deploy({ env: LISTMONK_ENV, fetchImpl: split.fetchImpl }), /2 different credentials/);
+  assert.deepEqual(split.writes, []);
+});
+
+/** n8n, its test webhooks and listmonk, as the verify script sees them. `fault` breaks one thing. */
+function fakeLive(fault = {}) {
+  const answer = (body, status = 200) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
+  const uses = (nodeName, type) => ({ name: nodeName, credentials: { [type]: { id: nodeName, name: nodeName } }, parameters: {} });
+  const workflows = new Map([
+    [ERROR_WORKFLOW_ID, { id: ERROR_WORKFLOW_ID, name: 'errors', nodes: [{ parameters: { url: 'https://ntfy.sh/topic-from-n8n' } }] }],
+    ['S', { id: 'S', name: SEND_NAME, active: Boolean(fault.senderActive), nodes: [uses('Lists', 'httpBasicAuth'), uses('Twenty opt-outs', 'httpHeaderAuth')] }],
+    ['P', { id: 'P', name: PULSE_NAME, active: true, nodes: [] }],
+  ]);
+  // Left by some other run: cleanup must not delete these.
+  const listmonk = { campaigns: [{ id: 1, name: TEST_DRAFT_NAME, status: 'draft', sent: 0 }], lists: [{ id: 1, name: TEST_DRAFT_NAME }] };
+  let next = 100;
+  const webhook = (path, init) => {
+    const w = [...workflows.values()].find((x) => x.nodes[0]?.parameters.path === path);
+    if (!init.headers?.['X-Test-Token']) return answer({}, fault.anonymous ?? 403);
+    if (fault.status) return answer({}, fault.status);
+    const body = JSON.parse(init.body);
+    if (w.name.includes('(decide)')) {
+      if (!body.inject.bounces || fault.breachIgnored) return answer({ action: 'send', reason: 'due', batchSize: 8, exceptionSent: [] });
+      return answer({ action: 'skip', reason: 'guardrail-breach', batchSize: fault.breachBatch ?? 0, exceptionSent: fault.noException ? [] : ['n1'] });
+    }
+    if (w.name.includes('(prepare)')) {
+      const name = /const name = "([^"]+)"/.exec(w.nodes.find((n) => n.name === 'Decide').parameters.jsCode)[1];
+      next += 1;
+      listmonk.lists.push({ id: next, name });
+      listmonk.campaigns.push({ id: next, name, status: 'draft', sent: fault.sent ?? 0 });
+      return answer({ status: 'draft', members: 4 });
+    }
+    return answer({ sent24h: 0, sentTotal: 2, kitStatus: 'not connected' });
+  };
+  const fetchImpl = async (url, init = {}) => {
+    const method = init.method ?? 'GET';
+    if (url.includes('/webhook/')) return webhook(url.split('/webhook/')[1], init);
+    if (url.startsWith(LISTMONK)) {
+      const [, kind, id] = /\/api\/(campaigns|lists)(?:\/(\d+))?/.exec(url);
+      if (method === 'DELETE') listmonk[kind] = listmonk[kind].filter((x) => x.id !== Number(id));
+      return answer({ data: { results: listmonk[kind] } });
+    }
+    const path = url.split('/api/v1')[1];
+    if (path.startsWith('/workflows?')) return answer({ data: [...workflows.values()] });
+    if (path === '/credentials') return answer({ id: 'T' });
+    if (path === '/workflows') {
+      next += 1;
+      const made = { ...JSON.parse(init.body), id: `W${next}` };
+      workflows.set(made.id, made);
+      return answer(made);
+    }
+    if (method === 'DELETE' && path.startsWith('/workflows/')) workflows.delete(path.split('/')[2]);
+    return answer({});
+  };
+  return { fetchImpl, workflows, listmonk };
+}
+
+test('verify passes a good build and fails each broken one, cleaning up only its own resources', async () => {
+  const run = (live) => verify({ env: LISTMONK_ENV, fetchImpl: live.fetchImpl, sleep: async () => {}, log: () => {} });
+  const good = fakeLive();
+  await run(good);
+  const faults = [{ anonymous: 200 }, { status: 500 }, { senderActive: true }, { breachIgnored: true }, { breachBatch: 8 }, { noException: true }, { sent: 1 }];
+  for (const fault of faults) {
+    const live = fakeLive(fault);
+    await assert.rejects(run(live), /verify failed/, JSON.stringify(fault));
+    assert.deepEqual([...live.workflows.keys()], [ERROR_WORKFLOW_ID, 'S', 'P'], JSON.stringify(fault));
+    assert.equal(live.listmonk.lists.length, 1, JSON.stringify(fault));
+    assert.equal(live.listmonk.campaigns.filter((c) => c.name === TEST_DRAFT_NAME).length, 1);
+  }
+  assert.deepEqual([good.listmonk.campaigns.length, good.listmonk.lists.length, good.workflows.size], [1, 1, 3]);
 });
 
 test('the committed JSON matches the builder, and every Code node parses', () => {
