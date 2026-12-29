@@ -20,17 +20,18 @@ PHASE_RETRY_WAITS = (20, 60)
 def phase_secret(name):
     command = [WITH_PHASE_TOKEN, "phase", "secrets", "get", name,
                "--app", "shop", "--env", "Production", "--path", ""]
+    def read():
+        d = json.loads(subprocess.check_output(command, text=True, timeout=60))
+        return (d[0] if isinstance(d, list) else d)["value"].strip()
     for wait in PHASE_RETRY_WAITS:
         try:
-            out = subprocess.check_output(command, text=True, timeout=60)
-            break
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            return read()
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired,
+                ValueError, KeyError):
+            # The type only: the reply could hold a secret.
             print(f"phase read failed, retrying in {wait}s", file=sys.stderr)
             time.sleep(wait)
-    else:
-        out = subprocess.check_output(command, text=True, timeout=60)
-    d = json.loads(out)
-    return (d[0] if isinstance(d, list) else d)["value"].strip()
+    return read()
 
 def ses_get_suppressed(key_id, secret):
     addresses, token = [], None

@@ -29,6 +29,9 @@ class PhaseRead(unittest.TestCase):
     def test_retries_after_a_rate_limit(self):
         self.assertEqual(self.read([RATE_LIMITED, '{"value": "v"}']), ("v", 2))
 
+    def test_retries_an_unreadable_reply(self):
+        self.assertEqual(self.read(["Error: busy", '{"value": "v"}']), ("v", 2))
+
     def test_gives_up_after_three_tries(self):
         with self.assertRaises(subprocess.CalledProcessError):
             self.read([RATE_LIMITED] * 3)
@@ -36,13 +39,14 @@ class PhaseRead(unittest.TestCase):
 
 class Match(unittest.TestCase):
     def run_sync(self, suppressed, stored):
-        puts = []
+        puts, self.queries = [], []
 
         def listmonk(method, path, auth, body=None):
             if method == "PUT":
                 puts.append(body["ids"])
                 return 200, {}
             query = urllib.parse.unquote(path.split("query=", 1)[1])
+            self.queries.append(query)
             column, literal = re.fullmatch(r"(.+?) = '(.*)'", query).groups()
             wanted = literal.replace("''", "'")
             value = stored.lower() if column.startswith("lower(") else stored
@@ -54,9 +58,10 @@ class Match(unittest.TestCase):
         with mock.patch.object(sync, "phase_secret", return_value=secret), \
              mock.patch.object(sync, "ses_get_suppressed", return_value=[suppressed]), \
              mock.patch.object(sync, "listmonk", side_effect=listmonk), \
-             contextlib.redirect_stdout(output):
+             contextlib.redirect_stdout(output), \
+             contextlib.redirect_stderr(output):
             code = sync.main()
-        self.assertNotIn(suppressed, output.getvalue())
+        self.assertNotIn(suppressed.lower(), output.getvalue().lower())
         return code, puts
 
     def test_capitals_in_ses_still_match(self):
@@ -64,6 +69,7 @@ class Match(unittest.TestCase):
 
     def test_quote_in_address_is_escaped(self):
         self.assertEqual(self.run_sync("o'neil@example.test", "o'neil@example.test"), (0, [[7]]))
+        self.assertEqual(self.queries, ["lower(subscribers.email) = 'o''neil@example.test'"])
 
 
 if __name__ == "__main__":

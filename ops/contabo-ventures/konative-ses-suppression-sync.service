@@ -8,4 +8,5 @@ Type=oneshot
 User=jerameyjames
 Group=jerameyjames
 ExecStart=/usr/bin/python3 /usr/local/lib/tolowa/konative-ses-suppression-sync.py
-TimeoutStartSec=5min
+# Three Phase reads, each up to three 60s tries plus 80s of waits.
+TimeoutStartSec=15min
