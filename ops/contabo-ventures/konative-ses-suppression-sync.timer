@@ -1,0 +1,11 @@
+[Unit]
+Description=KON-53: hourly SES suppression -> listmonk blocklist sync
+
+[Timer]
+# Off the top of the hour, when other jobs hit the Phase rate limit.
+OnCalendar=*-*-* *:17:00
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

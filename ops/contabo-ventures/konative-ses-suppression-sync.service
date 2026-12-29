@@ -1,0 +1,11 @@
+[Unit]
+Description=KON-53: SES suppression list -> Konative listmonk blocklist (hourly)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=jerameyjames
+Group=jerameyjames
+ExecStart=/usr/bin/python3 /usr/local/lib/tolowa/konative-ses-suppression-sync.py
+TimeoutStartSec=5min

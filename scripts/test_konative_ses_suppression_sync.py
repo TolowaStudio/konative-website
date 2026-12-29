@@ -1,0 +1,70 @@
+"""KON-53: the SES suppression sync (ops/contabo-ventures). No network, no secrets."""
+import contextlib
+import importlib.util
+import io
+import os
+import pathlib
+import re
+import subprocess
+import unittest
+import urllib.parse
+from unittest import mock
+
+SOURCE = os.environ.get("KON53_SOURCE") or (
+    pathlib.Path(__file__).resolve().parents[1]
+    / "ops/contabo-ventures/konative-ses-suppression-sync.py")
+spec = importlib.util.spec_from_file_location("sync", SOURCE)
+sync = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sync)
+
+RATE_LIMITED = subprocess.CalledProcessError(1, "phase")
+
+
+class PhaseRead(unittest.TestCase):
+    def read(self, results):
+        with mock.patch.object(sync.subprocess, "check_output", side_effect=results) as run, \
+             mock.patch("time.sleep"), contextlib.redirect_stderr(io.StringIO()):
+            return sync.phase_secret("NAME"), run.call_count
+
+    def test_retries_after_a_rate_limit(self):
+        self.assertEqual(self.read([RATE_LIMITED, '{"value": "v"}']), ("v", 2))
+
+    def test_gives_up_after_three_tries(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.read([RATE_LIMITED] * 3)
+
+
+class Match(unittest.TestCase):
+    def run_sync(self, suppressed, stored):
+        puts = []
+
+        def listmonk(method, path, auth, body=None):
+            if method == "PUT":
+                puts.append(body["ids"])
+                return 200, {}
+            query = urllib.parse.unquote(path.split("query=", 1)[1])
+            column, literal = re.fullmatch(r"(.+?) = '(.*)'", query).groups()
+            wanted = literal.replace("''", "'")
+            value = stored.lower() if column.startswith("lower(") else stored
+            hits = [{"id": 7, "status": "enabled"}] if value == wanted else []
+            return 200, {"data": {"results": hits}}
+
+        secret = '{"username": "u", "password": "p"}'
+        output = io.StringIO()
+        with mock.patch.object(sync, "phase_secret", return_value=secret), \
+             mock.patch.object(sync, "ses_get_suppressed", return_value=[suppressed]), \
+             mock.patch.object(sync, "listmonk", side_effect=listmonk), \
+             contextlib.redirect_stdout(output):
+            code = sync.main()
+        self.assertNotIn(suppressed, output.getvalue())
+        return code, puts
+
+    def test_capitals_in_ses_still_match(self):
+        self.assertEqual(self.run_sync("Some.One@Example.test", "some.one@example.test"), (0, [[7]]))
+
+    def test_quote_in_address_is_escaped(self):
+        self.assertEqual(self.run_sync("o'neil@example.test", "o'neil@example.test"), (0, [[7]]))
+
+
+if __name__ == "__main__":
+    unittest.main()
