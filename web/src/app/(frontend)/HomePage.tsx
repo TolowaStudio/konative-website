@@ -28,14 +28,14 @@ export default function HomePage() {
               Source the network behind <span style={{ color: RED }}>critical infrastructure.</span>
             </h1>
             <p className="home-hero-copy" style={{ maxWidth: 680, color: "rgba(255,255,255,.72)", fontSize: 18, lineHeight: 1.7, marginBottom: 36 }}>
-              Konative is a vendor-neutral, sovereignty-aware connectivity brokerage for tribal and rural enterprises, Indigenous partners, and data-center teams — domestic and international, any market. We use public data, maps, awards, and market signals to source internet, fiber, transport, cloud, voice, security, colocation, and interconnection worldwide.
+              Konative is a vendor-neutral, sovereignty-aware connectivity brokerage for data-center teams, tribal and rural enterprises, and Indigenous partners — domestic and international, any market. We use public data, maps, awards, and market signals to source internet, fiber, transport, cloud, voice, security, colocation, and interconnection worldwide.
             </p>
             <div className="home-hero-actions" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link href="/call" style={primary}>Book a connectivity review</Link>
-              <Link href="/tribal/funding-navigator" style={secondary}>TBCP 3 / NEGP awardees</Link>
+              <Link href="/data-center-connectivity" style={secondary}>Data-center connectivity</Link>
             </div>
             <div className="home-signal-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", maxWidth: 800, marginTop: 48, border: "1px solid rgba(255,255,255,.15)" }}>
-              {["Tribal + rural", "Data-center connectivity", "Domestic + international", "Map-backed sourcing"].map(x => <div key={x} style={{ padding: "16px 18px", color: "#fff", fontSize: 11, fontWeight: 700, letterSpacing: ".11em", textTransform: "uppercase", borderRight: "1px solid rgba(255,255,255,.12)" }}>{x}</div>)}
+              {["Data-center connectivity", "Tribal + rural", "Domestic + international", "Map-backed sourcing"].map(x => <div key={x} style={{ padding: "16px 18px", color: "#fff", fontSize: 11, fontWeight: 700, letterSpacing: ".11em", textTransform: "uppercase", borderRight: "1px solid rgba(255,255,255,.12)" }}>{x}</div>)}
             </div>
           </div>
           <div className="home-hero-map" style={{ minHeight: 520, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.04)", boxShadow: "0 28px 80px rgba(0,0,0,.32)", position: "relative", overflow: "hidden" }}>
@@ -53,8 +53,8 @@ export default function HomePage() {
         <p style={{ ...eyebrow, color: RED }}>Start with your situation</p>
         <h2 style={sectionTitle}>Two kinds of projects. One team sourcing them.</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,430px),1fr))", gap: 18, marginTop: 42 }}>
-          <Door href="/tribal/funding-navigator" number="01" title="TBCP 3 awardees & Tribal enterprise" body="Turn TBCP 3 and NEGP awards (rolling from Spring 2027), award records, renewals, gaming uptime, healthcare, education, and rural enterprise needs into carrier-neutral sourcing and installed service." cta="Plan funded connectivity" />
-          <Door href="/data-center-connectivity" number="02" title="Data-center connectivity" body="Determine whether a site can obtain the internet, transport, dark fiber, wavelengths, cloud access, DCI, and physical diversity its operating plan requires." cta="Evaluate site connectivity" />
+          <Door href="/data-center-connectivity" number="01" title="Data-center connectivity" body="Determine whether a site can obtain the internet, transport, dark fiber, wavelengths, cloud access, DCI, and physical diversity its operating plan requires." cta="Evaluate site connectivity" />
+          <Door href="/tribal/funding-navigator" number="02" title="TBCP 3 awardees & Tribal enterprise" body="Turn TBCP 3 and NEGP awards (rolling from Spring 2027), award records, renewals, gaming uptime, healthcare, education, and rural enterprise needs into carrier-neutral sourcing and installed service." cta="Plan funded connectivity" />
         </div>
         <p style={{ color: MUTED, marginTop: 22, lineHeight: 1.7 }}>Also sourcing multi-site enterprise, gaming and hospitality, healthcare, public safety, UCaaS/CCaaS, managed networks, cloud, mobility, cybersecurity, and Canada partnership opportunities.</p>
       </section>
