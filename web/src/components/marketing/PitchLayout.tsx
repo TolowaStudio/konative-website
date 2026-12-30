@@ -115,7 +115,7 @@ export default function PitchLayout({
             marginBottom: 36, maxWidth: 900,
           }}>
             {titleLines.map((line, i) => (
-              <span key={i} style={{ color: toneColor(line.tone, onImage), display: "block" }}>{line.text}</span>
+              <span key={i} style={{ color: toneColor(line.tone, onImage), display: "block" }}>{line.text}{" "}</span>
             ))}
           </h1>
           <p style={{
