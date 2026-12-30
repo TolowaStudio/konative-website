@@ -11,14 +11,26 @@ const textOf = (html: string) => html.replace(/<[^>]*>/g, "");
 describe("homepage leads with data centers (KON-88)", () => {
   const html = renderToStaticMarkup(createElement(HomePage));
 
-  it.each([
-    ["hero copy", "data-center teams", "tribal and rural enterprises"],
-    ["signal row", ">Data-center connectivity<", ">Tribal + rural<"],
-    ["doors", 'href="/data-center-connectivity"', "TBCP 3 awardees &amp; Tribal enterprise"],
-  ])("puts data centers before tribal in the %s", (_where, first, second) => {
-    expect(html).toContain(first);
-    expect(html).toContain(second);
-    expect(html.indexOf(first)).toBeLessThan(html.indexOf(second));
+  // Each check reads only its own section: the second hero button repeats the
+  // data-center label and href above both the signal row and the doors.
+  /** The part of the page matched by `pattern`'s first group; empty if the section is gone. */
+  const part = (pattern: RegExp) => html.match(pattern)?.[1] ?? "";
+
+  it("puts data centers before tribal in the hero copy", () => {
+    const copy = part(/<p class="home-hero-copy"[^>]*>(.*?)<\/p>/);
+    expect(copy).toMatch(/data-center teams.*tribal and rural enterprises/);
+  });
+
+  it("puts data centers before tribal in the signal row", () => {
+    const row = part(/<div class="home-signal-grid"[^>]*>((?:<div[^>]*>[^<]*<\/div>)*)<\/div>/);
+    const cells = [...row.matchAll(/>([^<]+)</g)].map((m) => m[1]);
+    expect(cells.slice(0, 2)).toEqual(["Data-center connectivity", "Tribal + rural"]);
+  });
+
+  it("puts the data-center door before the tribal door", () => {
+    const section = part(/Two kinds of projects\.(.*?)<\/section>/);
+    const hrefs = [...section.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(["/data-center-connectivity", "/tribal/funding-navigator"]);
   });
 
   it("names data centers first in the page description", () => {
