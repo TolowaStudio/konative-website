@@ -4,7 +4,11 @@ import { computeFeasibility } from '@/lib/feasibility-score'
 // Helper: returns an ISO date string N months from today
 function dateInMonths(n: number): string {
   const d = new Date()
+  // Keep to the month's last day: Dec 31 + 6 months is June 30, not July 1 (which counts as 7 months).
+  const day = d.getDate()
+  d.setDate(1)
   d.setMonth(d.getMonth() + n)
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
   return d.toISOString().slice(0, 10)
 }
 
