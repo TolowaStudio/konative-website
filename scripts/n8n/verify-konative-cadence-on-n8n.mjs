@@ -19,7 +19,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 import {
-  KIT, LISTMONK, PULSE_NAME, SEND_NAME, TEST_DRAFT_NAME, TWENTY, buildPulseWorkflow, buildSendWorkflow,
+  BOUNCES_QUERY, KIT, LISTMONK, PULSE_NAME, SEND_NAME, TEST_DRAFT_NAME, TWENTY, buildPulseWorkflow, buildSendWorkflow,
 } from './build-konative-cadence-workflows.mjs';
 import { alertTopicFrom, api, listWorkflows } from './deploy-konative-cadence-workflows.mjs';
 import { CAMPAIGN_PREFIX, KIT_ACCOUNT_EMAIL, TEST_LIST_ID } from './konative-cadence-lib.mjs';
@@ -91,7 +91,7 @@ export async function verify({ env = process.env, fetchImpl = fetch, sleep = pau
     check(Math.abs(Date.now() - 86400000 - since) < 600000, `the pulse window starts at ${p.since}`);
     const recent = (value) => Boolean(value) && Date.parse(value) >= since;
     const campaigns = await everyRow('/campaigns?per_page=all&no_body=true');
-    const events = (await everyRow('/bounces?per_page=all')).filter((b) => recent(b.created_at));
+    const events = (await everyRow(`/${BOUNCES_QUERY}`)).filter((b) => recent(b.created_at));
     const real = campaigns.filter((c) => !(c.lists?.length && c.lists.every((l) => l.id === TEST_LIST_ID)));
     const sum = (rows) => rows.reduce((n, c) => n + c.sent, 0);
     const replies = await json(TWENTY, {

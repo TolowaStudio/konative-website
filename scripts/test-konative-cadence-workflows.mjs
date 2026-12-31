@@ -26,7 +26,7 @@ const sub = (id, extra = {}) => ({
 const page = (field, nodes, hasNextPage = false) => ({ data: { [field]: { pageInfo: { hasNextPage }, edges: nodes.map((node) => ({ node })) } } });
 const rows = (results) => ({ data: { results, total: results.length } });
 const master = { subject: 'S', body: 'Hi {{ UnsubscribeURL }} East Wenatchee', from_email: 'a@b.test', content_type: 'plain', template_id: 1 };
-const campaign = (id, day, extra = {}) => ({ id, name: `KON-CADENCE T1 ${day} s0`, status: 'finished', sent: 100, to_send: 100, tags: [], lists: [{ id: 9 }], started_at: null, ...extra });
+const campaign = (id, day, extra = {}) => ({ id, name: `KON-CADENCE T1 ${day} s0`, status: 'finished', sent: 100, to_send: 100, bounces: 0, tags: [], lists: [{ id: 9 }], started_at: null, ...extra });
 const seeds = ['2027-01-05', '2027-01-06', '2027-01-07'].map((day, i) => campaign(i + 1, day, { name: `KON-CADENCE T1 ${day} s0 SEED`, sent: 4 }));
 
 // Tuesday 2027-01-12, 08:00 Pacific: day 8 of the ramp.
@@ -60,6 +60,72 @@ test('a bounce breach skips the next batch and raises an exception', () => {
   assert.equal(d.reason, 'guardrail-breach');
   assert.deepEqual(d.batchIds, []);
   assert.equal(d.alerts.length, 1);
+});
+
+/**
+ * GET /api/bounces as listmonk answers it. Both versions use paginator v1.0.1, where `all` is limit 0 and
+ * a number is taken as given. v5.1.0 query-bounces ends `LIMIT $6`, so 0 means no rows; v6.2.0 ends
+ * `LIMIT (CASE WHEN $6 < 1 THEN NULL ELSE $6 END)`. An empty page reports a total of 0.
+ */
+function listmonkBounces(url, stored, version) {
+  const asked = new URL(url).searchParams.get('per_page');
+  const limit = asked === 'all' ? 0 : Number(asked ?? 20);
+  const found = version === '6.2.0' && limit === 0 ? stored : stored.slice(0, limit);
+  return { data: { results: found, total: found.length ? stored.length : 0 } };
+}
+const threeBounces = [1, 2, 3].map((n) => ({ type: 'hard', campaign: { id: 3 }, subscriber_uuid: `u${n}`, created_at: '2027-01-07T20:00:00Z' }));
+const reporting = (count) => rows(seeds.map((c) => (c.id === 3 ? { ...c, bounces: count } : c)));
+const urlOf = (workflow, name) => workflow.nodes.find((n) => n.name === name).parameters.url;
+
+test('every built bounce read sees the bounces on listmonk v5.1.0 and v6.2.0', () => {
+  const webhookAuth = { id: 'w', name: 'w' };
+  const sends = [buildSendWorkflow(), buildSendWorkflow({ mode: 'decide', webhookPath: 'x', webhookAuth })];
+  for (const version of ['5.1.0', '6.2.0']) {
+    for (const workflow of sends) {
+      const bounces = listmonkBounces(urlOf(workflow, 'Bounces'), threeBounces, version);
+      const d = decideSend(input({ campaigns: reporting(3), bounces }));
+      assert.equal(d.reason, 'guardrail-breach', `${workflow.name} on ${version}`);
+    }
+    const pulse = buildPulseWorkflow();
+    const bounces = listmonkBounces(urlOf(pulse, 'Bounces'), threeBounces, version);
+    const report = buildPulse({ ...pulseInput(), campaigns: reporting(3), bounces, kitConnected: false });
+    assert.equal(report.upcoming.paused, true, `pulse on ${version}`);
+  }
+});
+
+test('a bounce read with fewer rows than the campaigns count sends nothing', () => {
+  // What v5.1.0 really answered to per_page=all: well formed, and indistinguishable from "no bounces".
+  const blind = { data: { results: [], search: '', query: '', total: 0, per_page: 0, page: 0 } };
+  const elsewhere = rows(threeBounces.map((b) => ({ ...b, campaign: { id: 1 } })));
+  for (const bounces of [blind, rows(threeBounces.slice(1)), elsewhere]) {
+    const d = decideSend(input({ campaigns: reporting(3), bounces }));
+    assert.deepEqual([d.action, d.reason, d.batchIds, d.alerts.length], ['skip', 'source-unreadable', [], 1]);
+    assert.match(d.alerts[0].message, /campaign 3 reports 3 but \d were read/);
+    assert.throws(() => buildPulse({ ...pulseInput(), campaigns: reporting(3), bounces, kitConnected: false }), /campaign 3 reports 3/);
+  }
+  // A test run's injected bounces never stand in for rows the real read lost.
+  const injected = decideSend(input({ campaigns: reporting(3), bounces: blind, inject: { master, bounces: threeBounces } }));
+  assert.equal(injected.reason, 'source-unreadable');
+  // A bounce that lands between the two reads adds a row, which is fine.
+  assert.equal(decideSend(input({ campaigns: reporting(2), bounces: rows(threeBounces) })).reason, 'guardrail-breach');
+});
+
+test('campaigns are read before bounces, so a new bounce cannot make the read look short', () => {
+  for (const workflow of [buildSendWorkflow(), buildPulseWorkflow()]) {
+    assert.deepEqual(into(workflow, 'Bounces'), ['Campaigns:0'], workflow.name);
+  }
+});
+
+test('only a reply note counts as reply capture, not the other listmonk engagement notes', () => {
+  const body = buildPulseWorkflow().nodes.find((n) => n.name === 'Reply capture ever').parameters.jsonBody;
+  const { query } = JSON.parse(new Function(`return ${body.slice(3, -3)};`)());
+  const like = /title: \{ ilike: "([^"]+)" \}/.exec(query)[1];
+  const pattern = new RegExp(`^${like.split('%').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'i');
+  // Titles as crm-ops writes them: `[lm:<event>] Konative <Kind> campaign <id>`.
+  assert.ok(pattern.test('[lm:evt-1] Konative Reply campaign 4'));
+  for (const kind of ['Sent', 'Opened', 'Bounced', 'Soft bounce', 'Complaint', 'Unsubscribed']) {
+    assert.ok(!pattern.test(`[lm:evt-1] Konative ${kind} campaign 4`), kind);
+  }
 });
 
 test('one complaint breaches, and after the pause the ramp is one phase lower', () => {
@@ -212,7 +278,7 @@ test('a listmonk row missing any field a decision rests on stops the send', () =
   const required = {
     lists: ['id', 'name'],
     subscribers: ['id', 'email', 'status', 'lists'],
-    campaigns: ['id', 'name', 'status', 'sent', 'to_send', 'lists', 'started_at'],
+    campaigns: ['id', 'name', 'status', 'sent', 'to_send', 'bounces', 'lists', 'started_at'],
     bounces: ['type', 'created_at', 'campaign', 'email'],
   };
   for (const [key, fields] of Object.entries(required)) {
@@ -286,7 +352,7 @@ const pulseInput = () => ({
   now: NOW,
   campaigns: rows([
     campaign(1, '2027-01-12', { sent: 8, started_at: '2027-01-12T10:00:00Z' }),
-    { id: 2, name: 'test', status: 'finished', sent: 1, to_send: 1, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' },
+    { id: 2, name: 'test', status: 'finished', sent: 1, to_send: 1, bounces: 0, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' },
   ]),
   bounces: rows([]),
   subscribers: rows([sub(1)]),
@@ -546,7 +612,7 @@ function fakeLive(fault = {}) {
       { id: 2, name: 'Earlier send', status: 'finished', sent: 2, lists: [{ id: 3 }], started_at: '2026-01-01T00:00:00Z' },
     ],
     lists: [{ id: 1, name: TEST_DRAFT_NAME }],
-    bounces: [],
+    bounces: fault.bounce ? [{ type: 'hard', created_at: new Date().toISOString() }] : [],
   };
   let next = 100;
   const webhook = (path, init) => {
@@ -587,6 +653,7 @@ function fakeLive(fault = {}) {
     if (url.startsWith(LISTMONK)) {
       const [, kind, id] = /\/api\/(campaigns|lists|bounces)(?:\/(\d+))?/.exec(url);
       if (method === 'DELETE') listmonk[kind] = listmonk[kind].filter((x) => x.id !== Number(id));
+      if (kind === 'bounces') return answer(listmonkBounces(url, listmonk.bounces, '5.1.0'));
       return answer({ data: { results: listmonk[kind], total: listmonk[kind].length } });
     }
     const path = url.split('/api/v1')[1];
@@ -612,7 +679,7 @@ test('verify passes a good build and fails each broken one, cleaning up only its
     assert.deepEqual(live.listmonk.lists.map((l) => l.id), [1], label);
     assert.deepEqual(live.listmonk.campaigns.map((c) => c.id).filter((id) => id <= 2), [1, 2], label);
   };
-  for (const fault of [{}, { kit: true }]) {
+  for (const fault of [{}, { kit: true }, { bounce: true, pulse: { bounced24h: 1 } }]) {
     const good = fakeLive(fault);
     await run(good);
     untouched(good, JSON.stringify(fault));

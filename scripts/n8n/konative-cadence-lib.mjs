@@ -239,7 +239,7 @@ const READABLE_ROW = {
     Array.isArray(r.lists) &&
     r.lists.every((l) => Number.isInteger(l?.id) && typeof l.name === 'string' && typeof l.subscription_status === 'string'),
   campaigns: (r) => Number.isInteger(r.id) && typeof r.name === 'string' && typeof r.status === 'string' &&
-    Number.isInteger(r.sent) && Number.isInteger(r.to_send) && Array.isArray(r.lists) &&
+    Number.isInteger(r.sent) && Number.isInteger(r.to_send) && Number.isInteger(r.bounces) && Array.isArray(r.lists) &&
     (r.started_at === null || isDate(r.started_at)),
   // A bounce need not belong to a campaign, but it must say whose it is or two would count as one.
   bounces: (r) => typeof r.type === 'string' && isDate(r.created_at) &&
@@ -256,6 +256,24 @@ const results = (response, what) => {
   if (!rows.every((r) => r && READABLE_ROW[what](r))) throw new Error(`listmonk ${what}: a row is unreadable`);
   return rows;
 };
+
+/**
+ * A bounce read cannot vouch for itself: a broken one can look exactly like "no bounces" (an empty page
+ * with a total of 0). Each campaign row counts its own bounces from the same table, so the rows must
+ * cover those counts. Read the campaigns first: a bounce that lands in between only adds a row.
+ */
+function bounceRows(response, campaigns) {
+  const rows = results(response, 'bounces');
+  const read = new Map();
+  for (const b of rows) read.set(b.campaign?.id, (read.get(b.campaign?.id) ?? 0) + 1);
+  for (const c of campaigns) {
+    const found = read.get(c.id) ?? 0;
+    if (found < c.bounces) {
+      throw new Error(`listmonk bounces: campaign ${c.id} reports ${c.bounces} but ${found} were read`);
+    }
+  }
+  return rows;
+}
 
 /**
  * One slot of the cadence. Returns what to do; it writes nothing.
@@ -276,8 +294,9 @@ export function decideSend({ now, lists, subscribers, campaigns, bounces, master
   try {
     allLists = results(lists, 'lists');
     subs = results(subscribers, 'subscribers');
-    allCampaigns = [...results(campaigns, 'campaigns'), ...(inject.campaigns ?? [])];
-    allBounces = [...results(bounces, 'bounces'), ...(inject.bounces ?? [])];
+    const readCampaigns = results(campaigns, 'campaigns');
+    allCampaigns = [...readCampaigns, ...(inject.campaigns ?? [])];
+    allBounces = [...bounceRows(bounces, readCampaigns), ...(inject.bounces ?? [])];
     suppression = addListmonkOptOuts(suppressionFromTwenty(twentyPeople, twentyNotes), subs);
   } catch (error) {
     return skip('source-unreadable', `${error.message}. Nothing was sent.`);
@@ -393,7 +412,8 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
   const real = all.filter((c) => !(c.lists?.length && c.lists.every((l) => l.id === TEST_LIST_ID)));
   const startedRecently = (c) => Boolean(c.started_at) && new Date(c.started_at) >= since;
   const sum = (rows) => rows.reduce((n, c) => n + (c.sent ?? 0), 0);
-  const events = results(bounces, 'bounces').filter((b) => new Date(b.created_at) >= since);
+  const allBounces = bounceRows(bounces, all);
+  const events = allBounces.filter((b) => new Date(b.created_at) >= since);
 
   const count = (response, field) => {
     const total = response?.data?.[field]?.totalCount;
@@ -409,7 +429,7 @@ export function buildPulse({ now, campaigns, bounces, subscribers, replyNotes, c
 
   const today = localParts(at).day;
   const cadence = cadenceCampaigns(all);
-  const rail = guardrail(cadence, results(bounces, 'bounces'), today);
+  const rail = guardrail(cadence, allBounces, today);
   const nextDay = SEND_WEEKDAYS.includes(weekdayOf(today)) ? today : nextSendDay(today);
   const ramp = rampPhase(cadence.filter((c) => c.delivered), nextDay, rail.dropPhases);
   const untouched = subs.filter((s) => {

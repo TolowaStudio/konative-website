@@ -22,6 +22,9 @@ export const KIT = 'https://api.kit.com/v4';
 export const TOPIC_PLACEHOLDER = 'REPLACE_WITH_ALERT_TOPIC';
 export const TEST_DRAFT_NAME = 'TEMP KON-64 payload test';
 export const ERROR_WORKFLOW_ID = 'vxDBLCUeCKUx9P21';
+// A number, not `all`: before v6.0.0 listmonk turns `all` into LIMIT 0 on bounces only, and answers "no bounces".
+// Far above the real row count; a page that is still short is rejected by the total check.
+export const BOUNCES_QUERY = 'bounces?per_page=1000000';
 export const SEND_NAME = 'Konative daily send cadence (KON-64, inactive until KON-62)';
 export const PULSE_NAME = 'Konative morning pulse (KON-64)';
 export const DEFAULT_CREDENTIALS = {
@@ -167,7 +170,7 @@ return [{ json: { action: 'send', alerts: [], optOutIds: [], batchIds, name, cam
     const lists = http('Lists', { url: `${LISTMONK}/api/lists?per_page=all`, who: 'listmonk' });
     const subscribers = http('Subscribers', { url: `${LISTMONK}/api/subscribers?per_page=all`, who: 'listmonk' });
     const campaigns = http('Campaigns', { url: `${LISTMONK}/api/campaigns?per_page=all&no_body=true`, who: 'listmonk' });
-    const bounces = http('Bounces', { url: `${LISTMONK}/api/bounces?per_page=all`, who: 'listmonk' });
+    const bounces = http('Bounces', { url: `${LISTMONK}/api/${BOUNCES_QUERY}`, who: 'listmonk' });
     const master = http('Master campaign', {
       url: `=${LISTMONK}/api/campaigns/{{ ($('Campaigns').first().json.data.results || []).find((c) => c.status === 'draft' && (c.tags || []).includes('cadence-master'))?.id || 0 }}`,
       who: 'listmonk',
@@ -263,7 +266,7 @@ export function buildPulseWorkflow({
     : testWebhook(g, webhookPath, webhookAuth);
   const chain = [trigger];
   chain.push(http('Campaigns', { url: `${LISTMONK}/api/campaigns?per_page=all&no_body=true`, who: 'listmonk' }));
-  chain.push(http('Bounces', { url: `${LISTMONK}/api/bounces?per_page=all`, who: 'listmonk' }));
+  chain.push(http('Bounces', { url: `${LISTMONK}/api/${BOUNCES_QUERY}`, who: 'listmonk' }));
   chain.push(http('Subscribers', { url: `${LISTMONK}/api/subscribers?per_page=all`, who: 'listmonk' }));
   chain.push(http('Replies in Twenty', {
     method: 'POST', url: TWENTY, who: 'twenty',
@@ -271,7 +274,7 @@ export function buildPulseWorkflow({
   }));
   chain.push(http('Reply capture ever', {
     method: 'POST', url: TWENTY, who: 'twenty',
-    body: `={{ JSON.stringify({ query: '{ notes(first: 1, filter: { title: { ilike: "[lm:%] Konative %" } }) { totalCount } }' }) }}`,
+    body: `={{ JSON.stringify({ query: '{ notes(first: 1, filter: { title: { ilike: "[lm:%] Konative Reply%" } }) { totalCount } }' }) }}`,
   }));
   const kitConnected = Boolean(credentials.kit);
   let kitGate = null;

@@ -22,7 +22,9 @@ To prove the live build without sending, run `scripts/n8n/verify-konative-cadenc
 Tue, Wed, Thu at 08, 09, 10 and 11 Pacific:
 
 1. Reads listmonk (lists, subscribers, campaigns, bounces) and Twenty opt-outs. If any read is
-   incomplete, nothing is sent and an alert goes out.
+   incomplete, nothing is sent and an alert goes out. That includes a bounce read holding fewer rows
+   for a campaign than the campaign itself counts. Never read bounces with `per_page=all`: listmonk
+   v5.1.0 and earlier answer it with no rows.
 2. Copies opt-outs onto List 3, so an unsubscribe from one batch holds everywhere.
 3. Checks the guardrail: bounces at 2% or complaints at 0.1% of a send day skip the rest of that
    day and the next send day, then hold one phase lower for a week.
