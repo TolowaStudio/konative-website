@@ -24,6 +24,6 @@ From repo root, use the Node version in `.nvmrc` (`nvm use`).
 
 ## Done contract
 
-Acceptance + durable handoff (Notion/Stash). Agent PRs merge only through `tolowa-merge`, after green CI and independent review by a model other than the builder (two for sensitive paths, `CLAUDE.md` and `AGENTS.md` included). No person has to release them (switchboard `docs/merge-hold.md`), but a `hold` label someone put on a PR is still a stop. A merge to `main` deploys production (standing approval, TOL-4011; it does not cover unmerged code or the human gates above), so check the live site afterwards.
+Acceptance + durable handoff (Notion/Stash). Agent PRs merge only through `tolowa-merge`, after green CI and independent review by a model from another company than the builder's (two for sensitive paths, `CLAUDE.md` and `AGENTS.md` included). A reviewer from the builder's own company never counts (SHOP-1778; Jeramey, 2027-01-01). No person has to release them (switchboard `docs/merge-hold.md`), but a `hold` label someone put on a PR is still a stop. A merge to `main` deploys production (standing approval, TOL-4011; it does not cover unmerged code or the human gates above), so check the live site afterwards.
 
 Notion: [Konative.com — Project Hub](https://www.notion.so/34232e0a547481b39bc1e081765d6df6).
