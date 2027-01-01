@@ -263,9 +263,9 @@ const results = (response, what) => {
  * counted once by id, must cover those counts. Read the campaigns first: a bounce that lands in between only adds a row.
  */
 function bounceRows(response, campaigns) {
-  const rows = results(response, 'bounces');
+  const rows = [...new Map(results(response, 'bounces').map((r) => [r.id, r])).values()];
   const read = new Map();
-  for (const b of new Map(rows.map((r) => [r.id, r])).values()) read.set(b.campaign?.id, (read.get(b.campaign?.id) ?? 0) + 1);
+  for (const b of rows) read.set(b.campaign?.id, (read.get(b.campaign?.id) ?? 0) + 1);
   for (const c of campaigns) {
     const found = read.get(c.id) ?? 0;
     if (found < c.bounces) {

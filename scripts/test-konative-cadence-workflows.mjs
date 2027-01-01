@@ -387,6 +387,9 @@ test('the pulse stays quiet on old history and speaks up for recent events', () 
   assert.deepEqual([still.cadenceSentTotal, still.sent24h, still.notify], [12, 0, false]);
   const complained = buildPulse({ ...old, campaigns: rows([]), bounces: rows([{ id: 1, type: 'complaint', created_at: NOW, campaign: null, email: 'a@b.test' }]) });
   assert.deepEqual([complained.complaints24h, complained.notify], [1, true]);
+  // The same bounce row twice is one complaint in the report.
+  const row = { id: 1, type: 'complaint', created_at: NOW, campaign: null, email: 'a@b.test' };
+  assert.equal(buildPulse({ ...old, campaigns: rows([]), bounces: rows([row, row]) }).complaints24h, 1);
   // A seed send goes to the TEST list, so it is not in sent24h, but it is still cadence activity.
   const seed = buildPulse({ ...old, campaigns: rows([campaign(1, '2027-01-12', { sent: 4, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' })]) });
   assert.deepEqual([seed.sent24h, seed.notify], [0, true]);
