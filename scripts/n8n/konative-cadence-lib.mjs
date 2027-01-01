@@ -242,7 +242,7 @@ const READABLE_ROW = {
     Number.isInteger(r.sent) && Number.isInteger(r.to_send) && Number.isInteger(r.bounces) && Array.isArray(r.lists) &&
     (r.started_at === null || isDate(r.started_at)),
   // A bounce need not belong to a campaign, but it must say whose it is or two would count as one.
-  bounces: (r) => typeof r.type === 'string' && isDate(r.created_at) &&
+  bounces: (r) => Number.isInteger(r.id) && typeof r.type === 'string' && isDate(r.created_at) &&
     (r.campaign === null || Number.isInteger(r.campaign?.id)) &&
     [r.subscriber_uuid, r.email].some((v) => typeof v === 'string' && v !== ''),
 };
@@ -259,11 +259,11 @@ const results = (response, what) => {
 
 /**
  * A bounce read cannot vouch for itself: a broken one can look exactly like "no bounces" (an empty page
- * with a total of 0). Each campaign row counts its own bounces from the same table, so the rows must
- * cover those counts. Read the campaigns first: a bounce that lands in between only adds a row.
+ * with a total of 0). Each campaign row counts its own bounces from the same table, so the rows, each
+ * counted once by id, must cover those counts. Read the campaigns first: a bounce that lands in between only adds a row.
  */
 function bounceRows(response, campaigns) {
-  const rows = results(response, 'bounces');
+  const rows = [...new Map(results(response, 'bounces').map((r) => [r.id, r])).values()];
   const read = new Map();
   for (const b of rows) read.set(b.campaign?.id, (read.get(b.campaign?.id) ?? 0) + 1);
   for (const c of campaigns) {
