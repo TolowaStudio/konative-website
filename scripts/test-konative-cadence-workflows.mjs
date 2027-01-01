@@ -25,6 +25,8 @@ const sub = (id, extra = {}) => ({
 });
 const page = (field, nodes, hasNextPage = false) => ({ data: { [field]: { pageInfo: { hasNextPage }, edges: nodes.map((node) => ({ node })) } } });
 const rows = (results) => ({ data: { results, total: results.length } });
+// Listmonk numbers every bounce row.
+const numbered = (list) => list.map((r, i) => ({ id: i + 1, ...r }));
 const master = { subject: 'S', body: 'Hi {{ UnsubscribeURL }} East Wenatchee', from_email: 'a@b.test', content_type: 'plain', template_id: 1 };
 const campaign = (id, day, extra = {}) => ({ id, name: `KON-CADENCE T1 ${day} s0`, status: 'finished', sent: 100, to_send: 100, bounces: 0, tags: [], lists: [{ id: 9 }], started_at: null, ...extra });
 const seeds = ['2027-01-05', '2027-01-06', '2027-01-07'].map((day, i) => campaign(i + 1, day, { name: `KON-CADENCE T1 ${day} s0 SEED`, sent: 4 }));
@@ -54,7 +56,7 @@ test('a due slot sends its share of the day cap', () => {
 });
 
 test('a bounce breach skips the next batch and raises an exception', () => {
-  const bounces = rows([1, 2, 3].map((n) => ({ type: 'hard', campaign: { id: 3 }, subscriber_uuid: `u${n}`, created_at: '2027-01-07T20:00:00Z' })));
+  const bounces = rows(numbered([1, 2, 3].map((n) => ({ type: 'hard', campaign: { id: 3 }, subscriber_uuid: `u${n}`, created_at: '2027-01-07T20:00:00Z' }))));
   const d = decideSend(input({ bounces }));
   assert.equal(d.action, 'skip');
   assert.equal(d.reason, 'guardrail-breach');
@@ -73,7 +75,7 @@ function listmonkBounces(url, stored, version) {
   const found = version === '6.2.0' && limit === 0 ? stored : stored.slice(0, limit);
   return { data: { results: found, total: found.length ? stored.length : 0 } };
 }
-const threeBounces = [1, 2, 3].map((n) => ({ type: 'hard', campaign: { id: 3 }, subscriber_uuid: `u${n}`, created_at: '2027-01-07T20:00:00Z' }));
+const threeBounces = [1, 2, 3].map((n) => ({ id: n, type: 'hard', campaign: { id: 3 }, subscriber_uuid: `u${n}`, created_at: '2027-01-07T20:00:00Z' }));
 const reporting = (count) => rows(seeds.map((c) => (c.id === 3 ? { ...c, bounces: count } : c)));
 const urlOf = (workflow, name) => workflow.nodes.find((n) => n.name === name).parameters.url;
 
@@ -103,6 +105,9 @@ test('a bounce read with fewer rows than the campaigns count sends nothing', () 
     assert.match(d.alerts[0].message, /campaign 3 reports 3 but \d were read/);
     assert.throws(() => buildPulse({ ...pulseInput(), campaigns: reporting(3), bounces, kitConnected: false }), /campaign 3 reports 3/);
   }
+  // The same row twice is not two rows: another one was lost.
+  const repeated = decideSend(input({ campaigns: reporting(3), bounces: rows([threeBounces[0], threeBounces[0], threeBounces[1]]) }));
+  assert.equal(repeated.reason, 'source-unreadable');
   // A test run's injected bounces never stand in for rows the real read lost.
   const injected = decideSend(input({ campaigns: reporting(3), bounces: blind, inject: { master, bounces: threeBounces } }));
   assert.equal(injected.reason, 'source-unreadable');
@@ -130,7 +135,7 @@ test('only a reply note counts as reply capture, not the other listmonk engageme
 
 test('one complaint breaches, and after the pause the ramp is one phase lower', () => {
   const history = [...seeds, campaign(4, '2027-01-12')];
-  const bounces = rows([{ type: 'complaint', campaign: { id: 4 }, subscriber_uuid: 'u', created_at: '2027-01-12T18:00:00Z' }]);
+  const bounces = rows([{ id: 1, type: 'complaint', campaign: { id: 4 }, subscriber_uuid: 'u', created_at: '2027-01-12T18:00:00Z' }]);
   const paused = decideSend(input({ campaigns: rows(history), bounces, now: '2027-01-13T16:00:00Z' }));
   assert.equal(paused.reason, 'guardrail-breach');
   // Thursday the 14th would be phase 1; dropped one phase it goes to the seed list only.
@@ -271,7 +276,7 @@ test('a listmonk row missing any field a decision rests on stops the send', () =
     lists: LIST3,
     subscribers: sub(1),
     campaigns: campaign(1, '2027-01-05', { started_at: null }),
-    bounces: { type: 'hard', created_at: NOW, campaign: null, email: 'a@b.test' },
+    bounces: { id: 1, type: 'hard', created_at: NOW, campaign: null, email: 'a@b.test' },
   };
   const without = (row, key) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== key));
   const unreadable = (key, row) => decideSend(input({ [key]: rows([row]) })).reason === 'source-unreadable';
@@ -279,7 +284,7 @@ test('a listmonk row missing any field a decision rests on stops the send', () =
     lists: ['id', 'name'],
     subscribers: ['id', 'email', 'status', 'lists'],
     campaigns: ['id', 'name', 'status', 'sent', 'to_send', 'bounces', 'lists', 'started_at'],
-    bounces: ['type', 'created_at', 'campaign', 'email'],
+    bounces: ['id', 'type', 'created_at', 'campaign', 'email'],
   };
   for (const [key, fields] of Object.entries(required)) {
     assert.equal(unreadable(key, good[key]), false, `${key}: the good row`);
@@ -371,7 +376,7 @@ test('pulse counts non-test sends, replies and bounces', () => {
   const busy = buildPulse({
     ...pulseInput(), kitConnected: false,
     replyNotes: { data: { notes: { totalCount: 2 } } }, captureNotes: { data: { notes: { totalCount: 5 } } },
-    bounces: rows([['hard', NOW], ['complaint', NOW], ['hard', '2027-01-01T00:00:00Z']].map(([type, created_at]) => ({ type, created_at, campaign: null, email: 'a@b.test' }))),
+    bounces: rows([['hard', NOW], ['complaint', NOW], ['hard', '2027-01-01T00:00:00Z']].map(([type, created_at], i) => ({ id: i + 1, type, created_at, campaign: null, email: 'a@b.test' }))),
   });
   assert.deepEqual([busy.responded24h, busy.bounced24h, busy.complaints24h, busy.replyCaptureConnected], [2, 1, 1, true]);
 });
@@ -380,7 +385,7 @@ test('the pulse stays quiet on old history and speaks up for recent events', () 
   const old = { ...pulseInput(), kitConnected: false, campaigns: rows(seeds.map((c) => ({ ...c, started_at: `${c.name.slice(-18, -8)}T16:00:00Z` }))) };
   const still = buildPulse(old);
   assert.deepEqual([still.cadenceSentTotal, still.sent24h, still.notify], [12, 0, false]);
-  const complained = buildPulse({ ...old, campaigns: rows([]), bounces: rows([{ type: 'complaint', created_at: NOW, campaign: null, email: 'a@b.test' }]) });
+  const complained = buildPulse({ ...old, campaigns: rows([]), bounces: rows([{ id: 1, type: 'complaint', created_at: NOW, campaign: null, email: 'a@b.test' }]) });
   assert.deepEqual([complained.complaints24h, complained.notify], [1, true]);
   // A seed send goes to the TEST list, so it is not in sent24h, but it is still cadence activity.
   const seed = buildPulse({ ...old, campaigns: rows([campaign(1, '2027-01-12', { sent: 4, lists: [{ id: 5 }], started_at: '2027-01-12T10:00:00Z' })]) });
@@ -399,7 +404,7 @@ test('the pulse reports the next send day, its phase and who is still untouched'
   // Friday looks ahead to Tuesday.
   assert.equal(buildPulse({ ...base, campaigns: rows(history), now: '2027-01-15T15:00:00Z' }).upcoming.nextSendDay, '2027-01-19');
 
-  const bounce = (at) => rows([{ type: 'complaint', campaign: { id: 8 }, subscriber_uuid: 'u', created_at: at }]);
+  const bounce = (at) => rows([{ id: 1, type: 'complaint', campaign: { id: 8 }, subscriber_uuid: 'u', created_at: at }]);
   const paused = buildPulse({ ...base, campaigns: rows(history), bounces: bounce('2027-01-11T20:00:00Z') });
   assert.deepEqual([paused.upcoming.paused, paused.upcoming.phase, paused.notify], [true, 0, true]);
   const reduced = buildPulse({ ...base, campaigns: rows(history), bounces: bounce('2027-01-11T20:00:00Z'), now: '2027-01-14T15:00:00Z' });
@@ -612,7 +617,7 @@ function fakeLive(fault = {}) {
       { id: 2, name: 'Earlier send', status: 'finished', sent: 2, lists: [{ id: 3 }], started_at: '2026-01-01T00:00:00Z' },
     ],
     lists: [{ id: 1, name: TEST_DRAFT_NAME }],
-    bounces: fault.bounce ? [{ type: 'hard', created_at: new Date().toISOString() }] : [],
+    bounces: fault.bounce ? [{ id: 1, type: 'hard', created_at: new Date().toISOString() }] : [],
   };
   let next = 100;
   const webhook = (path, init) => {
